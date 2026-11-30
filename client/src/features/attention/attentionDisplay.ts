@@ -40,9 +40,9 @@ export const RUN_LOOK: Record<RunState, { label: string; icon: LucideIcon; tone:
 };
 
 export const DAY_LOOK: Record<DayState, { cell: string; label: string; glyph: LucideIcon | null }> = {
-  done: { cell: 'rounded-md border-2 border-vivid-green bg-vivid-green/10 text-vivid-green-text', label: 'All filled', glyph: Check },
+  done: { cell: 'rounded-full border-2 border-vivid-green text-vivid-green', label: 'All filled', glyph: Check },
   partial: { cell: 'bg-vivid-sky text-white', label: 'Some not filled', glyph: Minus },
-  missed: { cell: 'rounded-md border-2 border-vivid-red bg-vivid-red/10 text-vivid-red-text', label: 'Not filled', glyph: X },
+  missed: { cell: 'rounded-full border-2 border-vivid-red text-vivid-red', label: 'Not filled', glyph: X },
   open: { cell: 'bg-primary-500/25 ring-1 ring-inset ring-primary-500/50', label: 'Still open', glyph: null },
   none: { cell: 'bg-border/60', label: 'Nothing due', glyph: null },
 };

@@ -39,8 +39,8 @@ const CELL_BOX = 'inline-flex items-center justify-center size-11 sm:size-10';
 
 // Right and wrong answers read as rounded badges: green tick for filled on time, red cross for not filled.
 const BADGE_TONE: Partial<Record<WeeklyCellState, string>> = {
-  done: 'border-vivid-green bg-vivid-green/10 text-vivid-green-text',
-  missed: 'border-vivid-red bg-vivid-red/10 text-vivid-red-text',
+  done: 'border-vivid-green text-vivid-green',
+  missed: 'border-vivid-red text-vivid-red',
 };
 
 export const FillCell = memo(({ cell, name }: { cell: WeeklyCell; name: string }) => {
@@ -97,7 +97,7 @@ export const FillCell = memo(({ cell, name }: { cell: WeeklyCell; name: string }
       className={cn(CELL_BOX, 'rounded-lg hover:bg-surface-hover transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40')}
     >
       {badge && Icon ? (
-        <span className={cn('flex size-7 items-center justify-center rounded-lg border-2', badge)}>
+        <span className={cn('flex size-7 items-center justify-center rounded-full border-2', badge)}>
           <Icon size={14} strokeWidth={3} aria-hidden />
         </span>
       ) : (
