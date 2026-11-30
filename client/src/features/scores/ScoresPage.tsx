@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { ArrowLeft, ChevronRight, SearchX, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, ChevronRight, SearchX } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { EmptyState, ExportMenu, InlineError, PANEL_CLASS, Skeleton } from '../../components';
 import { Button } from '../../components';
@@ -9,15 +9,13 @@ import type { ExplorerRow, ExplorerView } from '../../api/scores';
 import { exportTitle } from '../../lib/exportTable';
 import { MODULE_LABEL } from '../../lib/scoreLabels';
 import { useDepartmentsQuery, useStoresQuery } from '../tickets/hook';
-import { AnalyticsControlBar } from '../admin/analytics/GroupByControl';
 import { useAnalyticsRefresh } from '../admin/analytics/useAnalyticsQueries';
 import { useSearchPatch } from '../admin/analytics/useAnalyticsWindow';
-import { PeriodTabControl } from '../dashboard/PeriodTabControl';
-import { CARD_PAD, FIELD_LABEL_CLASS } from './controlStyles';
+import { CARD_PAD } from './controlStyles';
 import { HintPopover } from './HowCalculated';
 import { ScoreRowDialog } from './ScoreRowDialog';
-import { ScoresFilterBar } from './ScoresFilterBar';
-import { ScoresMobileList, ScoresTable } from './ScoresTable';
+import { ScoresToolbar } from './ScoresToolbar';
+import { ScoresTable } from './ScoresTable';
 import { ScoresFillMatrix } from './ScoresFillMatrix';
 import { DepartmentStanding } from './DepartmentStanding';
 import { ScoresTotalCard, ScoresTotalSkeleton } from './ScoresTotalCard';
@@ -30,10 +28,6 @@ import { useScoreWindow } from './useScoreWindow';
 
 const PersonDetailSection = lazy(() => import('./PersonDetailSection').then((m) => ({ default: m.PersonDetailSection })));
 
-type ChecklistShow = 'list' | 'matrix';
-const SHOW_OPTIONS: readonly ChecklistShow[] = ['list', 'matrix'];
-const SHOW_LABEL: Record<ChecklistShow, string> = { list: 'List', matrix: 'Fill matrix' };
-
 export const ScoresPage = () => {
   const { user } = useAuth();
   const orgWide = user?.role === 'ADMIN' || user?.role === 'PC' || user?.role === 'OWNER';
@@ -41,6 +35,7 @@ export const ScoresPage = () => {
   const patch = useSearchPatch();
   const win = useScoreWindow();
   const { updatedAt, isRefreshing, refresh } = useAnalyticsRefresh();
+  const setWindow = useCallback((from: string, to: string) => patch({ from, to, range: null, zf: null, zt: null }), [patch]);
 
   const trail = useMemo(() => parseTrail(params.get('trail')), [params]);
   const parent = trail[trail.length - 1] ?? null;
@@ -79,7 +74,6 @@ export const ScoresPage = () => {
   const [sortKey, setSortKey] = useState<SortKey>('overall');
   const [ascending, setAscending] = useState(true);
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const shownView = data?.view ?? view;
   const modules = useMemo(() => (shownView === 'checklist' ? (['checklist'] as const) : modulesForFilter(module)), [shownView, module]);
@@ -128,7 +122,6 @@ export const ScoresPage = () => {
   const sharing = data ? sharingLine(shownView, data.sharing) : null;
   const subjectParent = parent ? { kind: parent.kind, id: parent.id } : data?.scope.departmentLocked && data.scope.departmentId ? { kind: 'department' as const, id: data.scope.departmentId } : { kind: 'org' as const };
   const itemWindow = useMemo(() => ({ from: win.from, to: win.to, period: periodOf(win.from, win.to, win.today) }), [win.from, win.to, win.today]);
-  const fillMatrixHref = orgWide ? '/admin/checklist-weekly' : '/checklists/weekly';
 
   const matrixStoreId = storeId || ancestorStore?.id || '';
   const matrixDepartmentId = departmentId || (parent?.kind === 'department' ? parent.id : '');
@@ -142,115 +135,96 @@ export const ScoresPage = () => {
     filters: { Store: storeName, Department: departmentName, Module: module ? MODULE_LABEL[module] : null, 'Checklist kind': recurrence !== 'all' ? recurrenceLabel : null },
   });
 
+  const exportAction = matrix ? null : (
+    <ExportMenu
+      disabled={visibleRows.length === 0}
+      aria-label={`Export the scores by ${VIEW_LABEL[shownView].toLowerCase()}`}
+      label={`By ${VIEW_LABEL[shownView].toLowerCase()}`}
+      filename={`scores-${shownView}`}
+      title={exportMeta}
+      getRows={exportTable}
+      className="h-11 rounded-xl"
+    />
+  );
+
   return (
     <div className="flex w-full flex-col gap-3">
       <h1 className="sr-only">Scores</h1>
 
-      <AnalyticsControlBar
-        groupBy="week"
-        onGroupByChange={() => undefined}
-        hideGroupBy
+      {/* The totals lead the page, as in Checklist Fill. They follow the period and filters below. */}
+      {data ? (
+        <ScoresTotalCard total={data.total} modules={modulesForFilter(module)} title={totalTitle} windowLabel={win.label} capped={data.window.capped} />
+      ) : !query.isError && <ScoresTotalSkeleton />}
+
+      <ScoresToolbar
+        from={win.from}
+        to={win.to}
+        today={win.today}
+        label={win.label}
         range={win.range}
-        onRangeChange={win.handleRange}
+        onWindow={setWindow}
+        onRange={win.handleRange}
+        view={view}
+        views={allowedViews}
+        onView={(v) => patch({ view: v, matrix: null })}
+        canMatrix={canMatrix}
+        matrix={matrix}
+        onMatrix={(on) => patch({ matrix: on ? '1' : null })}
+        stores={orgWide && parent?.kind !== 'store' ? storeOptions : undefined}
+        departments={orgWide && !data?.scope.departmentLocked && view !== 'store' && !parent ? departmentOptions : undefined}
+        storeId={storeId}
+        departmentId={departmentId}
+        module={module}
+        recurrence={recurrence}
+        onChange={changeFilters}
+        onClear={clearFilters}
+        note={data?.scope.departmentLocked ? (data.scope.allDepartments ? 'Every department is shown so you can compare. Your own opens up to its people.' : 'You see your own department: its work, and the people on its record.') : undefined}
         updatedAt={updatedAt}
         isRefreshing={isRefreshing}
         onRefresh={() => void refresh()}
+        actions={exportAction}
       />
-
-      {orgWide || filtersOpen || filtered ? (
-        <ScoresFilterBar
-          stores={orgWide && parent?.kind !== 'store' ? storeOptions : undefined}
-          departments={orgWide && !data?.scope.departmentLocked && view !== 'store' && !parent ? departmentOptions : undefined}
-          storeId={storeId}
-          departmentId={departmentId}
-          module={module}
-          recurrence={recurrence}
-          departmentLockedNote={!!data?.scope.departmentLocked}
-          allDepartments={!!data?.scope.allDepartments}
-          onChange={changeFilters}
-          onClear={clearFilters}
-          filtered={filtered}
-        />
-      ) : (
-        <div className="flex">
-          <Button type="button" variant="ghost" size="sm" onClick={() => setFiltersOpen(true)} className="pointer-coarse:min-h-11">
-            <SlidersHorizontal size={14} aria-hidden="true" />
-            Filters
-          </Button>
-        </div>
-      )}
 
       {query.isError && !data ? (
         <InlineError message="Could not load the scores." onRetry={() => void query.refetch()} />
       ) : !data ? (
-        <>
-          <ScoresTotalSkeleton />
-          <div className={cn(PANEL_CLASS, 'flex flex-col gap-3', CARD_PAD)} role="status" aria-label="Loading the scores">
-            <Skeleton className="h-11 w-full rounded-lg" />
-            {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-14 rounded-lg" />)}
-          </div>
-        </>
+        <div className={cn(PANEL_CLASS, 'flex flex-col gap-3', CARD_PAD)} role="status" aria-label="Loading the scores">
+          <Skeleton className="h-11 w-full rounded-lg" />
+          {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-14 rounded-lg" />)}
+        </div>
       ) : (
         <>
-          <ScoresTotalCard total={data.total} modules={modulesForFilter(module)} title={totalTitle} windowLabel={win.label} capped={data.window.capped} />
-
           {data.scope.allDepartments && homeDepartmentId && shownView === 'department' && !matrix && (
             <DepartmentStanding rows={data.rows} ranks={ranks} homeId={homeDepartmentId} total={data.total} modules={modulesForFilter(module)} />
           )}
 
-          <section aria-label={`By ${VIEW_LABEL[shownView].toLowerCase()}`} className={cn(PANEL_CLASS, 'flex flex-col gap-4', CARD_PAD)}>
-            <nav aria-label="Where you are" className="flex flex-wrap items-center gap-1.5">
-              {trail.length > 0 && (
+          <section aria-label={`By ${VIEW_LABEL[shownView].toLowerCase()}`} aria-busy={query.updating} className={cn(PANEL_CLASS, 'flex flex-col gap-4', CARD_PAD)}>
+            {trail.length > 0 && (
+              <nav aria-label="Where you are" className="flex flex-wrap items-center gap-1.5">
                 <Button type="button" variant="ghost" size="sm" onClick={goBack} aria-label="Back one level" className="pointer-coarse:min-w-11">
                   <ArrowLeft size={14} aria-hidden="true" />
                   <span className="hidden sm:inline">Back</span>
                 </Button>
-              )}
-              {crumbs.map((item, i, all) => {
-                const last = i === all.length - 1;
-                return (
-                  <span key={`${item.id}-${i}`} className="inline-flex items-center gap-1.5">
-                    {i > 0 && <ChevronRight className="size-3.5 shrink-0 text-text-light" aria-hidden="true" />}
-                    {last ? (
-                      <span aria-current="page" className="t-card font-display font-bold text-text">{item.name}</span>
-                    ) : (
-                      <button type="button" onClick={() => goToCrumb(i - 1)} className="min-h-9 pointer-coarse:min-h-11 rounded-md px-1 t-card font-display font-semibold text-text-secondary outline-none hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40">
-                        {item.name}
-                      </button>
-                    )}
-                  </span>
-                );
-              })}
-            </nav>
-
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
-              <div className="flex min-w-0 flex-col gap-1.5">
-                <span className={FIELD_LABEL_CLASS}>View as</span>
-                <PeriodTabControl value={view} options={allowedViews} labels={VIEW_LABEL} onChange={(v) => patch({ view: v, matrix: null })} fill />
-              </div>
-              {canMatrix && (
-                <div className="flex min-w-0 flex-col gap-1.5">
-                  <span className={FIELD_LABEL_CLASS}>Show as</span>
-                  <PeriodTabControl value={matrix ? 'matrix' : 'list'} options={SHOW_OPTIONS} labels={SHOW_LABEL} onChange={(v) => patch({ matrix: v === 'matrix' ? '1' : null })} fill />
-                </div>
-              )}
-              {!matrix && (
-                <div className="flex items-center justify-between gap-2 lg:ml-auto lg:justify-end">
-                  <p role="status" className="t-meta text-text-muted tabular-nums">{query.updating ? 'Updating' : `${data.rows.length} ${data.rows.length === 1 ? 'row' : 'rows'}`}</p>
-                  <ExportMenu
-                    disabled={visibleRows.length === 0}
-                    aria-label={`Export the scores by ${VIEW_LABEL[shownView].toLowerCase()}`}
-                    label={`By ${VIEW_LABEL[shownView].toLowerCase()}`}
-                    filename={`scores-${shownView}`}
-                    title={exportMeta}
-                    getRows={exportTable}
-                  />
-                </div>
-              )}
-            </div>
+                {crumbs.map((item, i, all) => {
+                  const last = i === all.length - 1;
+                  return (
+                    <span key={`${item.id}-${i}`} className="inline-flex items-center gap-1.5">
+                      {i > 0 && <ChevronRight className="size-3.5 shrink-0 text-text-light" aria-hidden="true" />}
+                      {last ? (
+                        <span aria-current="page" className="t-card font-display font-bold text-text">{item.name}</span>
+                      ) : (
+                        <button type="button" onClick={() => goToCrumb(i - 1)} className="min-h-9 pointer-coarse:min-h-11 rounded-md px-1 t-card font-display font-semibold text-text-secondary outline-none hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40">
+                          {item.name}
+                        </button>
+                      )}
+                    </span>
+                  );
+                })}
+              </nav>
+            )}
 
             {sharing && !matrix && (
-              <div className="flex items-start gap-1.5">
+              <div className="hidden items-start gap-1.5 sm:flex">
                 <p className="t-meta text-text-secondary">{sharing}</p>
                 <HintPopover label="Why the rows can add up to more than the total">
                   <p className="t-card font-display font-bold text-text">Why rows can add up to more</p>
@@ -281,29 +255,19 @@ export const ScoresPage = () => {
                 action={filtered ? { label: 'Clear filters', onClick: clearFilters } : undefined}
               />
             ) : (
-              <div className="flex flex-col gap-3">
-                <ScoresMobileList view={shownView} rows={visibleRows} ranks={ranks} modules={modules} scope={data.scope} onOpen={(r) => setOpenKey(`${r.kind}:${r.id}`)} />
-                <ScoresTable
-                  view={shownView}
-                  rows={visibleRows}
-                  ranks={ranks}
-                  modules={modules}
-                  sortKey={sortKey}
-                  ascending={ascending}
-                  onSort={sortBy}
-                  onOpen={(r) => setOpenKey(`${r.kind}:${r.id}`)}
-                  onDrill={drill}
-                  scope={data.scope}
-                  caption={`Scores by ${VIEW_LABEL[shownView].toLowerCase()}, ${win.label}`}
-                />
-              </div>
-            )}
-
-            {shownView === 'checklist' && !matrix && (
-              <p className="t-meta text-text-muted">
-                Want to see who filled what, day by day? {canMatrix ? 'Switch to Fill matrix above, or open the' : 'Open the'}{' '}
-                <Link viewTransition to={fillMatrixHref} className="font-display font-semibold text-text underline-offset-2 hover:underline">Fill report</Link>
-              </p>
+              <ScoresTable
+                view={shownView}
+                rows={visibleRows}
+                ranks={ranks}
+                modules={modules}
+                sortKey={sortKey}
+                ascending={ascending}
+                onSort={sortBy}
+                onOpen={(r) => setOpenKey(`${r.kind}:${r.id}`)}
+                onDrill={drill}
+                scope={data.scope}
+                caption={`Scores by ${VIEW_LABEL[shownView].toLowerCase()}, ${win.label}`}
+              />
             )}
           </section>
 

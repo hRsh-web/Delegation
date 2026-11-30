@@ -43,8 +43,8 @@ export const ScoresTotalCard = ({ total, modules, title, windowLabel, capped }: 
       <div className="flex min-w-0 flex-col gap-0.5">
         <h2 className="t-section font-display font-bold text-text line-clamp-2">{title}</h2>
         <p className="t-meta text-text-muted">
-          {windowLabel}
-          {capped ? ', counted up to today' : ''}
+          <span className="sm:hidden">{windowLabel}{capped ? '. ' : ''}</span>
+          {capped && 'Counted up to today'}
         </p>
       </div>
       <div className="flex shrink-0 flex-col items-end">
