@@ -89,7 +89,10 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
   const range = windowFor(period, offset, today);
   const appliedStoreId = view === 'stores' ? undefined : storeId || undefined;
   const appliedDepartmentId = canPickDepartment ? departmentId || undefined : undefined;
-  const { data, isPending, isError, isPlaceholderData, refetch } = usePeriodReportQuery(range.from, range.to, appliedStoreId, appliedDepartmentId, view !== 'periods');
+  // One row per checklist, everyone's runs counted together. The per-person rows load alongside so each checklist can expand.
+  const { data, isPending, isError, isPlaceholderData, refetch } = usePeriodReportQuery(range.from, range.to, appliedStoreId, appliedDepartmentId, view !== 'periods', 'checklist');
+  const peopleReport = usePeriodReportQuery(range.from, range.to, appliedStoreId, appliedDepartmentId, view === 'checklists', 'scope');
+  const people = peopleReport.isPlaceholderData ? undefined : peopleReport.data?.rows;
 
   const departmentScores = useDepartmentScoresQuery(range.from, range.to, storeId || undefined, view === 'departments');
   const departmentItems = useMemo<ScoreboardItem[] | undefined>(
@@ -323,11 +326,11 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
           </div>
 
           {fillView === 'cards' ? (
-            <FillChecklistCards data={data} />
+            <FillChecklistCards data={data} people={people} />
           ) : (
             <>
-              <p className="t-meta font-display text-text-muted">Each row shows Completion (checklists filled out of due) and Compliance (answers right). Click Completion to download the full breakdown as CSV.</p>
-              <FillMatrix data={data} today={today} label={range.label} csvTitle={fillCsvTitle} />
+              <p className="t-meta font-display text-text-muted">Each row is one checklist with everyone's runs counted together. Tap the arrow to see each person. Completion is checklists filled out of due, and Compliance is answers right. Click Completion to download the full breakdown as CSV.</p>
+              <FillMatrix data={data} today={today} label={range.label} csvTitle={fillCsvTitle} people={people} />
             </>
           )}
 

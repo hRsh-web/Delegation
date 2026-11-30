@@ -14,7 +14,7 @@ import {
 } from '../../api/checklistDefinitions';
 import { checklistInstanceApi, checklistItemHistoryApi, type AlarmSnoozeMinutes, type ChecklistInstanceImage, type PhotoReviewReason, type ChecklistInstance, type ChecklistInstanceItem, type ChecklistInstanceStatus, type ChecklistVerificationStatus, type VerifyChecklistInstancePayload, type SendBackChecklistInstancePayload } from '../../api/checklistInstances';
 import { checklistInstanceItemSubmissionApi } from '../../api/checklistInstanceItemSubmissions';
-import type { ChecklistImagePurpose, ChecklistInstanceItemSubmissionAccessory, TestRunFilter } from '../../api/checklistInstances';
+import type { ChecklistImagePurpose, ChecklistInstanceItemSubmissionAccessory, PeriodReportGrouping, TestRunFilter } from '../../api/checklistInstances';
 import type { CaptureMethod } from '../../api/ticket';
 import { checklistBulkImportApi, type BulkImportPublishPayload } from '../../api/checklistBulkImport';
 import { checklistCreateImportApi, type CreateImportPublishPayload } from '../../api/checklistCreateImport';
@@ -452,11 +452,11 @@ export const useDepartmentScoresQuery = (from: string, to: string, storeId: stri
   });
 };
 
-export const usePeriodReportQuery = (from: string, to: string, storeId?: string, departmentId?: string, enabled = true) => {
+export const usePeriodReportQuery = (from: string, to: string, storeId?: string, departmentId?: string, enabled = true, groupBy: PeriodReportGrouping = 'scope') => {
   const { token } = useAuth();
   return useQuery({
-    queryKey: ['checklist-instances', 'period-report', from, to, storeId ?? '', departmentId ?? ''],
-    queryFn: () => checklistInstanceApi.getPeriodReport(from, to, storeId, departmentId).then(r => r.data),
+    queryKey: ['checklist-instances', 'period-report', from, to, storeId ?? '', departmentId ?? '', groupBy],
+    queryFn: () => checklistInstanceApi.getPeriodReport(from, to, storeId, departmentId, groupBy).then(r => r.data),
     enabled: !!token && enabled,
     retry: handleQueryRetry,
     placeholderData: keepPreviousData,

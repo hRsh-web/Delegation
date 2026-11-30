@@ -15,6 +15,7 @@ import {
     departments,
     auditLogs,
     holidays,
+    checklistDefinitions,
 
 } from "../../db/schema/index.js"
 import { eq, and, inArray, desc, asc, sql, gte, lte, lt } from "drizzle-orm"
@@ -31,6 +32,7 @@ import { isAdminOrPc } from "../../utils/roles.js"
 import { clockParts } from "../../utils/clock.js"
 import { parentNotDeletedExpr, paginate, buildMeta, isHod, instanceInDepartmentCondition, dayStartUtc } from "./checklistInstanceShared.js"
 import { addRunQuestions, emptyQuestionTally, fillCountsOf, type FillCounts, type QuestionTally } from "./fillCounts.js"
+import { foldDayStates } from "./foldDayStates.js"
 
 export const auditHistory = async (user: AccessTokenPayload, filter: { from?: string; to?: string; storeId?: string; personId?: string; page?: number; limit?: number }) => {
     const p = paginate(filter.page, filter.limit)
@@ -198,7 +200,12 @@ export const personRuns = async (personId: string, filter: { page?: number; limi
     }
 }
 
-export const periodReport = async (user: AccessTokenPayload, from: string, to: string, storeId?: string, departmentId?: string) => {
+// groupBy "scope" gives one row per checklist, store and assignee scope (a person's own copy shows up as its own row).
+// groupBy "checklist" folds every scope and store of one checklist into a single row.
+export type PeriodReportGrouping = "scope" | "checklist"
+
+export const periodReport = async (user: AccessTokenPayload, from: string, to: string, storeId?: string, departmentId?: string, groupBy: PeriodReportGrouping = "scope") => {
+    const byChecklist = groupBy === "checklist"
     const DAY = 86_400_000
     const startMs = Date.parse(`${from}T00:00:00.000Z`)
     const endMs = Date.parse(`${to}T00:00:00.000Z`)
@@ -323,7 +330,7 @@ export const periodReport = async (user: AccessTokenPayload, from: string, to: s
     const deadlineOf = (r: { periodStart: Date; periodEnd: Date; cutoffTime: string | null; opensTime: string | null }) =>
         runDeadlineMs(r, env.CHECKLIST_TIMEZONE_OFFSET_MINUTES)
 
-    type CellState = "done" | "late" | "missed" | "open" | "holiday" | "off" | "upcoming" | "summary"
+    type CellState = "done" | "late" | "missed" | "open" | "partial" | "holiday" | "off" | "upcoming" | "summary"
     type Run = typeof runs[number]
     const stateOf = (r: Run): "done" | "late" | "missed" | "open" => {
         const total = Number(r.total), done = Number(r.done)
@@ -356,14 +363,21 @@ export const periodReport = async (user: AccessTokenPayload, from: string, to: s
         return true
     })
 
-    type Group = { definitionId: string; scopeKey: string; name: string; storeId: string; runs: Run[] }
+    type Group = { definitionId: string; scopeKey: string; name: string; storeId: string; storeIds: Set<string>; runs: Run[] }
     const grouped = new Map<string, Group>()
     for (const r of countable) {
-        const key = `${r.definitionId}|${r.storeId}|${r.scopeKey}`
-        const g = grouped.get(key) ?? { definitionId: r.definitionId, scopeKey: r.scopeKey, name: r.title, storeId: r.storeId, runs: [] }
+        const key = byChecklist ? r.definitionId : `${r.definitionId}|${r.storeId}|${r.scopeKey}`
+        const g = grouped.get(key) ?? { definitionId: r.definitionId, scopeKey: byChecklist ? "" : r.scopeKey, name: r.title, storeId: r.storeId, storeIds: new Set<string>(), runs: [] }
         g.runs.push(r)
+        g.storeIds.add(r.storeId)
         g.name = r.title
         grouped.set(key, g)
+    }
+    // A run's title can carry the assignee's name, so a folded row takes the checklist's own name.
+    if (byChecklist && grouped.size) {
+        const defs = await db.select({ id: checklistDefinitions.id, name: checklistDefinitions.name }).from(checklistDefinitions).where(inArray(checklistDefinitions.id, [...grouped.keys()]))
+        const defNames = new Map(defs.map((d) => [d.id, d.name]))
+        for (const g of grouped.values()) g.name = defNames.get(g.definitionId) ?? g.name
     }
 
     type Tally = { outcomes: RunOutcome[]; scored: number; good: number; questions: QuestionTally }
@@ -379,15 +393,15 @@ export const periodReport = async (user: AccessTokenPayload, from: string, to: s
     const storeTotals = new Map<string, Tally>()
     const rows = [...grouped.values()].map((g) => {
         const acc = newTally()
-        const byDay = new Map<string, Run>()
+        const byDay = new Map<string, Run[]>()
         const byMonth = new Map<string, Tally>()
-        const store = storeTotals.get(g.storeId) ?? newTally()
-        storeTotals.set(g.storeId, store)
         for (const r of g.runs) {
             const date = r.periodStart.toISOString().slice(0, 10)
-            byDay.set(date, r)
+            byDay.set(date, [...(byDay.get(date) ?? []), r])
             const month = byMonth.get(date.slice(0, 7)) ?? newTally()
             byMonth.set(date.slice(0, 7), month)
+            const store = storeTotals.get(r.storeId) ?? newTally()
+            storeTotals.set(r.storeId, store)
             for (const t of [acc, month, store, totals]) addRun(t, r)
         }
 
@@ -396,19 +410,30 @@ export const periodReport = async (user: AccessTokenPayload, from: string, to: s
                 return { date: col.key, state: "summary" as CellState, runId: null as string | null, done: 0, total: 0, ...figuresOfTally(byMonth.get(col.key)) }
             }
             const date = col.key
-            const r = byDay.get(date)
-            if (!r) {
+            const dayRuns = byDay.get(date)
+            if (!dayRuns) {
                 const state: CellState = holidayByDate[date] ? "holiday" : date >= today ? "upcoming" : "off"
                 return { date, state, runId: null as string | null, done: 0, total: 0, compliance: null as number | null }
             }
-            return { date, state: stateOf(r) as CellState, runId: r.id, done: Number(r.done), total: Number(r.total), compliance: pctOf(Number(r.wGood), Number(r.wScored)) }
+            // One scope has one run a day. A folded checklist can have many, so the cell sums them.
+            const last = dayRuns[dayRuns.length - 1]
+            if (last && (!byChecklist || dayRuns.length === 1)) {
+                return { date, state: stateOf(last) as CellState, runId: last.id, done: Number(last.done), total: Number(last.total), compliance: pctOf(Number(last.wGood), Number(last.wScored)) }
+            }
+            return {
+                date, state: foldDayStates(dayRuns.map(stateOf)) as CellState, runId: null as string | null,
+                done: dayRuns.reduce((n, r) => n + Number(r.done), 0),
+                total: dayRuns.reduce((n, r) => n + Number(r.total), 0),
+                compliance: pctOf(dayRuns.reduce((n, r) => n + Number(r.wGood), 0), dayRuns.reduce((n, r) => n + Number(r.wScored), 0)),
+            }
         })
+        const onlyStore = g.storeIds.size === 1 ? g.storeId : ""
         return {
             definitionId: g.definitionId,
             scopeKey: g.scopeKey,
             name: g.name,
-            storeId: g.storeId,
-            storeName: storeNames.get(g.storeId) ?? "Store",
+            storeId: onlyStore,
+            storeName: g.storeIds.size > 1 ? `${g.storeIds.size} stores` : storeNames.get(g.storeId) ?? "Store",
             cells,
             ...figuresOfTally(acc),
         }

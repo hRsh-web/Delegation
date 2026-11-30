@@ -1,13 +1,13 @@
-import { memo } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { CalendarOff, Download, Minus } from 'lucide-react';
+import { CalendarOff, ChevronRight, Download, Minus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PANEL_CLASS } from '../../../components';
 import { Popover, PopoverContent, PopoverTrigger } from '../../../components/ui/popover';
 import { formatWholePct } from '../../../lib/percent';
 import { downloadCsvNow } from '../../../lib/exportTable';
 import type { WeeklyCell, WeeklyCellState, WeeklyReport } from '../../../api/checklistInstances';
-import { STATE, fillMatrixRows } from './fillMatrixState';
+import { STATE, fillMatrixRows, groupByChecklist } from './fillMatrixState';
 import { FillCountCell } from './FillCountCell';
 import { COUNT_CELL_CLASS, COUNT_HEAD_CLASS, fillTone, formatCount } from './fillCount';
 
@@ -41,7 +41,11 @@ const CELL_BOX = 'inline-flex items-center justify-center size-11 sm:size-10';
 const BADGE_TONE: Partial<Record<WeeklyCellState, string>> = {
   done: 'border-vivid-green text-vivid-green',
   missed: 'border-vivid-red text-vivid-red',
+  partial: 'border-vivid-sky text-vivid-sky',
 };
+
+// States that mean a checklist was due that day, as opposed to a holiday, a day off or one still to come.
+const DUE_STATES: ReadonlySet<WeeklyCellState> = new Set<WeeklyCellState>(['done', 'late', 'missed', 'open', 'partial']);
 
 export const FillCell = memo(({ cell, name }: { cell: WeeklyCell; name: string }) => {
   const s = STATE[cell.state];
@@ -80,7 +84,7 @@ export const FillCell = memo(({ cell, name }: { cell: WeeklyCell; name: string }
     );
   }
 
-  if (!cell.runId) {
+  if (!cell.runId && !DUE_STATES.has(cell.state)) {
     return (
       <span role="img" className={cn(CELL_BOX, 'text-text-light')} title={`${shortDate(cell.date)}: ${s.label}`} aria-label={label}>
         {cell.state === 'holiday' ? <Ring percent={0} tone={s.tone} dashed><CalendarOff size={12} /></Ring> : <Minus size={14} aria-hidden />}
@@ -89,6 +93,17 @@ export const FillCell = memo(({ cell, name }: { cell: WeeklyCell; name: string }
   }
   const full = cell.state === 'done' || cell.state === 'late';
   const badge = BADGE_TONE[cell.state];
+  const mark = badge && Icon ? (
+    <span className={cn('flex size-7 items-center justify-center rounded-full border-2', badge)}>
+      <Icon size={14} strokeWidth={3} aria-hidden />
+    </span>
+  ) : (
+    <Ring percent={full ? 100 : percent} tone={s.tone}>{Icon && <Icon size={12} strokeWidth={3} />}</Ring>
+  );
+  // A folded checklist day covers several runs, so there is no single run to open.
+  if (!cell.runId) {
+    return <span role="img" title={label} aria-label={label} className={CELL_BOX}>{mark}</span>;
+  }
   return (
     <Link
       to={`/checklists/${cell.runId}`}
@@ -96,13 +111,7 @@ export const FillCell = memo(({ cell, name }: { cell: WeeklyCell; name: string }
       aria-label={label}
       className={cn(CELL_BOX, 'rounded-lg hover:bg-surface-hover transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40')}
     >
-      {badge && Icon ? (
-        <span className={cn('flex size-7 items-center justify-center rounded-full border-2', badge)}>
-          <Icon size={14} strokeWidth={3} aria-hidden />
-        </span>
-      ) : (
-        <Ring percent={full ? 100 : percent} tone={s.tone}>{Icon && <Icon size={12} strokeWidth={3} />}</Ring>
-      )}
+      {mark}
     </Link>
   );
 });
@@ -110,11 +119,37 @@ FillCell.displayName = 'FillCell';
 
 const openNote = (open: number) => (open ? `+${open} open` : undefined);
 
-const MatrixRow = memo(({ row, onDownload }: { row: WeeklyReportRow; onDownload: () => void }) => (
-  <tr className="group border-b border-border/60 transition-colors duration-150 last:border-0 hover:bg-surface-hover/40">
-    <th scope="row" className="sticky left-0 z-10 bg-surface px-3 sm:px-4 py-2.5 font-normal transition-colors duration-150 group-hover:bg-surface-hover">
-      <span className="block w-36 sm:w-56 t-card font-display font-semibold text-text leading-snug line-clamp-2 break-words">{row.name}</span>
-      <span className="block t-meta text-text-muted line-clamp-1">{row.storeName}</span>
+interface MatrixRowProps {
+  row: WeeklyReportRow;
+  onDownload: () => void;
+  /** A folded checklist that has people to show underneath. */
+  expandable?: boolean;
+  expanded?: boolean;
+  onToggle?: () => void;
+  /** A person's row shown under its checklist. */
+  nested?: boolean;
+}
+
+const MatrixRow = memo(({ row, onDownload, expandable = false, expanded = false, onToggle, nested = false }: MatrixRowProps) => (
+  <tr className={cn('group border-b border-border/60 transition-colors duration-150 last:border-0 hover:bg-surface-hover/40', nested && 'bg-surface-hover/30')}>
+    <th scope="row" className={cn('sticky left-0 z-10 bg-surface py-2.5 pr-3 font-normal transition-colors duration-150 group-hover:bg-surface-hover sm:pr-4', nested ? 'pl-8 sm:pl-10' : 'pl-3 sm:pl-4')}>
+      <span className="flex items-start gap-1">
+        {expandable && (
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-expanded={expanded}
+            aria-label={`${expanded ? 'Hide' : 'Show'} the people on ${row.name}`}
+            className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-text-muted outline-none transition-colors duration-150 hover:bg-surface-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:size-8"
+          >
+            <ChevronRight className={cn('size-4 transition-transform duration-200', expanded && 'rotate-90')} aria-hidden />
+          </button>
+        )}
+        <span className="flex flex-col">
+          <span className={cn('block w-36 sm:w-56 font-display font-semibold text-text leading-snug line-clamp-2 break-words', nested ? 't-meta' : 't-card')}>{row.name}</span>
+          <span className="block t-meta text-text-muted line-clamp-1">{row.storeName}</span>
+        </span>
+      </span>
     </th>
     {row.cells.map(cell => (
       <td key={cell.date} className="px-1 py-1 text-center align-middle"><FillCell cell={cell} name={row.name} /></td>
@@ -142,10 +177,19 @@ interface FillMatrixProps {
   today: string;
   label: string;
   csvTitle: string | readonly string[];
+  /** One row per person's copy of a checklist. When given, a checklist with several people can expand to show them. */
+  people?: readonly WeeklyReportRow[];
 }
 
-export const FillMatrix = ({ data, today, label, csvTitle }: FillMatrixProps) => {
+export const FillMatrix = ({ data, today, label, csvTitle, people }: FillMatrixProps) => {
   const isMonthView = data.kind === 'month';
+  const peopleByChecklist = useMemo(() => groupByChecklist(people), [people]);
+  const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const toggle = (id: string) => setExpandedIds((prev) => {
+    const next = new Set(prev);
+    if (!next.delete(id)) next.add(id);
+    return next;
+  });
   const downloadCsv = () => downloadCsvNow('checklist-fill', fillMatrixRows(data), csvTitle);
   return (
     <>
@@ -183,7 +227,15 @@ export const FillMatrix = ({ data, today, label, csvTitle }: FillMatrixProps) =>
             </tr>
           </thead>
           <tbody>
-            {data.rows.map((row) => <MatrixRow key={`${row.definitionId}-${row.storeId}-${row.scopeKey}`} row={row} onDownload={downloadCsv} />)}
+            {data.rows.flatMap((row) => {
+              const kids = peopleByChecklist.get(row.definitionId);
+              const expandable = !!kids && kids.length > 1;
+              const expanded = expandable && expandedIds.has(row.definitionId);
+              return [
+                <MatrixRow key={`${row.definitionId}-${row.storeId}-${row.scopeKey}`} row={row} onDownload={downloadCsv} expandable={expandable} expanded={expanded} onToggle={() => toggle(row.definitionId)} />,
+                ...(kids && expanded ? kids.map((kid) => <MatrixRow key={`${kid.definitionId}-${kid.storeId}-${kid.scopeKey}`} row={kid} onDownload={downloadCsv} nested />) : []),
+              ];
+            })}
           </tbody>
         </table>
       </div>
@@ -196,6 +248,7 @@ export const FillMatrix = ({ data, today, label, csvTitle }: FillMatrixProps) =>
 export const FillLegend = ({ data }: { data: WeeklyReport }) => {
   const isMonthView = data.kind === 'month';
   const holidayDays = Object.keys(data.holidays).sort();
+  const hasPartial = data.rows.some((r) => r.cells.some((c) => c.state === 'partial'));
   return (
     <>
       {holidayDays.length > 0 && (
@@ -208,7 +261,7 @@ export const FillLegend = ({ data }: { data: WeeklyReport }) => {
         <p className="t-meta font-display text-text-muted">Each month shows the share of its due runs that got filled. Tap a month for the split.</p>
       ) : (
         <ul className="flex flex-wrap gap-x-4 gap-y-2 t-meta text-text-muted font-display" aria-label="Legend">
-          {(['done', 'late', 'missed', 'open', 'holiday'] as WeeklyCellState[]).map((k) => {
+          {(['done', 'late', 'missed', ...(hasPartial ? ['partial' as const] : []), 'open', 'holiday'] as WeeklyCellState[]).map((k) => {
             const s = STATE[k];
             const Icon = s.icon;
             return (

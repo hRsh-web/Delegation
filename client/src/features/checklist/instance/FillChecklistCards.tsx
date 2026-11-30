@@ -4,7 +4,10 @@ import { cn } from '@/lib/utils';
 import { Collapse, EmptyState, SelectDropdown, SlidingTabs, type SlidingTabOption } from '../../../components';
 import type { WeeklyReport } from '../../../api/checklistInstances';
 import { FAIR_FROM } from '../../../lib/scoreBands';
+import { formatWholePct } from '../../../lib/percent';
 import { FillCell, FillLegend } from './FillMatrix';
+import { fillTone } from './fillCount';
+import { groupByChecklist } from './fillMatrixState';
 import { MetricBar, ScoreBadge, ScoreTrack, StackBar } from './fillParts';
 import { FILL_SORT_OPTIONS, sortByScore, type FillSort } from './fillView';
 
@@ -19,7 +22,7 @@ const matchesFilter = (row: FillRow, filter: Filter) => {
 
 const rowKey = (row: FillRow) => `${row.definitionId}-${row.storeId}-${row.scopeKey}`;
 
-const ChecklistFillCard = memo(({ row }: { row: FillRow }) => {
+const ChecklistFillCard = memo(({ row, people }: { row: FillRow; people?: readonly FillRow[] }) => {
   const [open, setOpen] = useState(false);
   const detailId = useId();
   return (
@@ -73,6 +76,24 @@ const ChecklistFillCard = memo(({ row }: { row: FillRow }) => {
           <MetricBar label="Met deadline" done={row.onTime} due={row.due} pct={row.rate} unit={row.due === 1 ? 'day' : 'days'} />
           <MetricBar label="On time, of those filled" done={row.onTime} due={row.completed} pct={row.onTimeOfFinishedPct} />
           <MetricBar label="Answers right" done={row.answersGood} due={row.answersChecked} pct={row.compliance} />
+          {people && people.length > 1 && (
+            <div className="flex flex-col gap-2">
+              <p className="t-meta font-display font-semibold text-text-secondary">People</p>
+              <ul className="flex flex-col divide-y divide-border/60 rounded-xl border border-border/60">
+                {people.map((p) => (
+                  <li key={rowKey(p)} className="flex items-center justify-between gap-3 px-3 py-2">
+                    <span className="flex min-w-0 flex-col">
+                      <span className="line-clamp-2 t-meta font-display font-semibold leading-snug text-text">{p.name}</span>
+                      {p.missed > 0 && <span className="t-meta font-medium text-danger">{p.missed} not filled</span>}
+                    </span>
+                    <span className={cn('shrink-0 t-card font-display font-bold tabular-nums', p.completion == null ? 'text-text-light' : fillTone(p.completion).text)}>
+                      {formatWholePct(p.completion)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </Collapse>
     </li>
@@ -80,9 +101,10 @@ const ChecklistFillCard = memo(({ row }: { row: FillRow }) => {
 });
 ChecklistFillCard.displayName = 'ChecklistFillCard';
 
-export const FillChecklistCards = ({ data }: { data: WeeklyReport }) => {
+export const FillChecklistCards = ({ data, people }: { data: WeeklyReport; people?: readonly FillRow[] }) => {
   const [filter, setFilter] = useState<Filter>('all');
   const [sort, setSort] = useState<FillSort>('low');
+  const peopleByChecklist = useMemo(() => groupByChecklist(people), [people]);
   const counts = useMemo(() => ({
     all: data.rows.length,
     behind: data.rows.filter((r) => matchesFilter(r, 'behind')).length,
@@ -111,7 +133,7 @@ export const FillChecklistCards = ({ data }: { data: WeeklyReport }) => {
         <EmptyState size="compact" icon={ClipboardList} title="No checklists here" description="Try another filter." action={{ label: 'Show all', onClick: () => setFilter('all') }} />
       ) : (
         <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
-          {shown.map((row) => <ChecklistFillCard key={rowKey(row)} row={row} />)}
+          {shown.map((row) => <ChecklistFillCard key={rowKey(row)} row={row} people={peopleByChecklist.get(row.definitionId)} />)}
         </ul>
       )}
       <FillLegend data={data} />
