@@ -49,8 +49,9 @@ export const usePersonAttention = (userId: string | null) => {
   });
 };
 
-export const useFillHeatmap = (from: string, to: string, departmentId = '', storeId = '') => {
-  const enabled = useCanOversee();
+// The day grid is capped at two months on the server, so callers turn it off for longer ranges.
+export const useFillHeatmap = (from: string, to: string, departmentId = '', storeId = '', active = true) => {
+  const enabled = useCanOversee() && active;
   return useQuery({
     queryKey: ATTENTION_KEYS.heatmap(from, to, departmentId, storeId),
     queryFn: () => peopleApi.heatmap(from, to, { departmentId: departmentId || undefined, storeId: storeId || undefined }),
