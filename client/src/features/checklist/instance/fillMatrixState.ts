@@ -1,4 +1,4 @@
-import { CalendarOff, Check, Clock, X } from 'lucide-react';
+import { CalendarOff, Check, Clock, Minus, X } from 'lucide-react';
 import { exportWholePct, type TableRows } from '../../../lib/exportTable';
 import type { WeeklyCell, WeeklyCellState, WeeklyReport } from '../../../api/checklistInstances';
 import { countText } from './fillCount';
@@ -8,10 +8,24 @@ export const STATE: Record<WeeklyCellState, { label: string; tone: string; icon:
   late: { label: 'Filled late', tone: 'text-warning', icon: Clock },
   missed: { label: 'Not filled', tone: 'text-danger', icon: X },
   open: { label: 'In progress', tone: 'text-primary-500', icon: null },
+  partial: { label: 'Some not filled', tone: 'text-vivid-sky', icon: Minus },
   holiday: { label: 'Holiday', tone: 'text-text-light', icon: CalendarOff },
   off: { label: 'No run', tone: 'text-text-light', icon: null },
   upcoming: { label: 'Not due yet', tone: 'text-text-light', icon: null },
   summary: { label: 'Month total', tone: 'text-text', icon: null },
+};
+
+type ReportRow = WeeklyReport['rows'][number];
+
+// People rows (one per person's copy of a checklist) grouped under their checklist.
+export const groupByChecklist = (rows: readonly ReportRow[] | undefined): Map<string, ReportRow[]> => {
+  const byChecklist = new Map<string, ReportRow[]>();
+  for (const row of rows ?? []) {
+    const list = byChecklist.get(row.definitionId);
+    if (list) list.push(row);
+    else byChecklist.set(row.definitionId, [row]);
+  }
+  return byChecklist;
 };
 
 const cellText = (cell: WeeklyCell): string | number | null => {

@@ -388,7 +388,10 @@ export type ChecklistPendingApproval = {
   waitingSince: string;
 };
 
-export type WeeklyCellState = 'done' | 'late' | 'missed' | 'open' | 'holiday' | 'off' | 'upcoming' | 'summary';
+// 'partial' is a day of a folded checklist where some people filled it and some did not.
+export type WeeklyCellState = 'done' | 'late' | 'missed' | 'open' | 'partial' | 'holiday' | 'off' | 'upcoming' | 'summary';
+// 'scope' gives one row per person's copy of a checklist. 'checklist' folds them into one row per checklist.
+export type PeriodReportGrouping = 'scope' | 'checklist';
 export type WeeklyCell = {
   date: string;
   state: WeeklyCellState;
@@ -529,8 +532,8 @@ export const checklistInstanceApi = {
     apiFetch<ApiResponse<ChecklistInstance>>(`/checklist-instances/${id}`)
       .then(r => ({ ...r, data: normalizeInstance(r.data) })),
 
-  getPeriodReport: (from: string, to: string, storeId?: string, departmentId?: string) =>
-    apiFetch<ApiResponse<WeeklyReport>>(`/checklist-instances/reports/period${buildQuery({ from, to, storeId, departmentId })}`),
+  getPeriodReport: (from: string, to: string, storeId?: string, departmentId?: string, groupBy?: PeriodReportGrouping) =>
+    apiFetch<ApiResponse<WeeklyReport>>(`/checklist-instances/reports/period${buildQuery({ from, to, storeId, departmentId, groupBy })}`),
 
   getDepartmentScores: (from: string, to: string, storeId?: string) =>
     apiFetch<ApiResponse<DepartmentScore[]>>(`/checklist-instances/reports/departments${buildQuery({ from, to, storeId })}`),

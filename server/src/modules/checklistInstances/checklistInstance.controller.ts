@@ -143,8 +143,8 @@ export const checklistInstanceController = {
     }),
 
     periodReport: asyncHandler(async (req: Request, res: Response) => {
-        const { from, to, storeId, departmentId } = periodReportQuerySchema.parse(req.query)
-        res.json({ success: true, data: await cachedReport("period", req, () => checklistInstanceService.periodReport(req.user!, from, to, storeId, departmentId)) })
+        const { from, to, storeId, departmentId, groupBy } = periodReportQuerySchema.parse(req.query)
+        res.json({ success: true, data: await cachedReport("period", req, () => checklistInstanceService.periodReport(req.user!, from, to, storeId, departmentId, groupBy)) })
     }),
     departmentScores: asyncHandler(async (req: Request, res: Response) => {
         const { from, to, storeId } = periodReportQuerySchema.parse(req.query)

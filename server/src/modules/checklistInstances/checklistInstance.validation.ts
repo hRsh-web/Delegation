@@ -142,6 +142,7 @@ export const periodReportQuerySchema = z.object({
     to: reportDay,
     storeId: z.string().min(1).optional(),
     departmentId: z.string().min(1).optional(),
+    groupBy: z.enum(["scope", "checklist"]).optional(),
 }).refine((q) => q.from <= q.to, "From must be on or before To")
   .refine((q) => Date.parse(q.to + "T00:00:00Z") - Date.parse(q.from + "T00:00:00Z") <= 366 * 86_400_000, "Pick at most one year")
 
