@@ -18,6 +18,7 @@ import { answerRightsOf } from './answerRights';
 import { AuditScorePanel } from './AuditScorePanel';
 import { isPointsScored } from '../pointsScore';
 import { ReviewEditsProvider } from './ReviewEditsProvider';
+import { PhotoRemovalProvider, isSubmittedStatus } from './PhotoRemovalContext';
 import { ReviewEditBar } from './ReviewEditBar';
 import { CompleteAllAction } from './CompleteAllAction';
 import { SelfCompleteAllAction } from './SelfCompleteAllAction';
@@ -176,6 +177,7 @@ export const ChecklistInstanceDetail = () => {
   const closedWhen = describeInstanceEnd(instance.endedAt ? new Date(instance.endedAt).getTime() : instanceClosing(instance));
   const canWorkRaw = isAdminOrPC || (!!user && instance.assigneeIds.includes(user.id) && !isMissed);
   const isLocked = instance.verificationStatus === 'APPROVED';
+  const photosRemovable = !isSubmittedStatus(instance.verificationStatus);
   const canWaive = canWaiveRun(user, instance);
   const correctionById = new Map(runCorrectionItems(instance.items).map((c) => [c.id, c]));
   const togglePick = (id: string) => {
@@ -265,6 +267,7 @@ export const ChecklistInstanceDetail = () => {
       enabled={rights.liveWhileReviewing && canReview && canWorkRaw}
       canUnanswer={rights.unanswer}
     >
+    <PhotoRemovalProvider value={photosRemovable}>
     <div className="flex flex-col gap-6 w-full">
       <div className={'flex items-center justify-between gap-3 max-md:hidden'}>
         <Button variant="ghost" size="sm" className="max-md:hidden" onClick={goBackToList} aria-label="Back">
@@ -553,6 +556,7 @@ export const ChecklistInstanceDetail = () => {
         )}
       </div>
     </div>
+    </PhotoRemovalProvider>
     </ReviewEditsProvider>
   );
 };
