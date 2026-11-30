@@ -199,14 +199,15 @@ export const ItemRemarksField = memo(function ItemRemarksField({ item, instanceI
                   });
                   if (ok) setMode('remark');
                 }}
-                className={`inline-flex items-center gap-1.5 min-h-11 sm:min-h-8 pointer-coarse:min-h-11 px-3 rounded-full t-meta font-display font-semibold transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 [-webkit-tap-highlight-color:transparent] ${
+                aria-label={missing ? 'Add reason (overdue)' : 'Add remark'}
+                title={missing ? 'Add reason (overdue)' : 'Add remark'}
+                className={`inline-flex size-11 items-center justify-center rounded-full border transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:size-8 pointer-coarse:size-11 [-webkit-tap-highlight-color:transparent] ${
                   missing
-                    ? 'bg-danger/10 text-danger hover:bg-danger/15 border border-danger/25'
-                    : 'bg-surface-hover/70 text-text-muted hover:text-text hover:bg-surface-hover border border-transparent'
+                    ? 'bg-danger/10 text-danger hover:bg-danger/15 border-danger/25'
+                    : 'bg-surface-hover/70 text-text-muted hover:text-text hover:bg-surface-hover border-transparent'
                 }`}
               >
-                {missing ? <MessageSquareWarning size={13} /> : <MessageSquare size={13} />}
-                {missing ? 'Add reason (overdue)' : 'Add remark'}
+                {missing ? <MessageSquareWarning size={16} aria-hidden /> : <MessageSquare size={16} aria-hidden />}
               </button>
             )}
             {canMarkNa && (

@@ -101,7 +101,7 @@ const ComplianceRow = memo(({ instance, storeName, nameById, namesLoading }: Com
         <p className="min-w-0 flex-1 truncate t-card font-display font-bold leading-snug text-text">{instance.title}</p>
         <div className="flex shrink-0 flex-wrap items-center gap-1.5">
           <ApprovalStatusChip status={instance.verificationStatus} />
-          {overdue && <StatusChip status="overdue" />}
+          {overdue && <StatusChip status="overdue" iconOnlyOnMobile />}
           {flagged > 0 && <IconChip icon={AlertTriangle} tone="bg-danger" label={`${flagged} flagged`} />}
         </div>
       </div>

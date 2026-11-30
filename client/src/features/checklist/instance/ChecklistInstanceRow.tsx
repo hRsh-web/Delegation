@@ -37,7 +37,7 @@ export const ChecklistInstanceRow = memo(({ instance, storeName }: ChecklistInst
             </p>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            {!closed && <StatusChip status={chipStatus} />}
+            {!closed && <StatusChip status={chipStatus} iconOnlyOnMobile />}
 <OpensChip opensOn={opensOn} dueInDays={dueInDays} />
 {closed && <IconChip icon={AlarmClockOff} tone="bg-danger" label={closedAt ? `Missed, closed ${closedAt}` : 'Missed'} />}
             {doneLate && <IconChip icon={Clock} tone="bg-warning" label="Done late" />}
@@ -88,7 +88,7 @@ export const ChecklistInstanceRow = memo(({ instance, storeName }: ChecklistInst
       </div>
 
       {overdue && !closed ? (
-        <span className="shrink-0"><StatusChip status="overdue" /></span>
+        <span className="shrink-0"><StatusChip status="overdue" iconOnlyOnMobile /></span>
       ) : (
         <span className="t-meta text-text-muted font-display shrink-0">{formatDateTime(instance.generatedAt)}</span>
       )}
