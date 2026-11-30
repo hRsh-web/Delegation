@@ -83,7 +83,9 @@ export const FillBottomBar = ({ progress, canSubmit, resubmit, submit, onNext, o
   >
     <ChecklistSubmitError submit={submit} />
     <PhotosMissingBadge progress={progress} onGoTo={onGoToPhoto} className="w-full justify-center" />
-    <ChecklistProgressBar done={progress.done} total={progress.total} tone={progress.overdue ? 'danger' : 'auto'} bare thin />
+    <div className="hidden sm:block">
+      <ChecklistProgressBar done={progress.done} total={progress.total} tone={progress.overdue ? 'danger' : 'auto'} bare thin />
+    </div>
     <div className="flex items-center gap-3">
       <FillProgressText progress={progress} className="flex-1" />
       {late}
@@ -96,6 +98,6 @@ export const FillBottomBar = ({ progress, canSubmit, resubmit, submit, onNext, o
         </Button>
       ) : null}
     </div>
-    {selfCompleteAll && <div className="pt-0.5">{selfCompleteAll}</div>}
+    {selfCompleteAll && <div className="hidden pt-0.5 sm:block">{selfCompleteAll}</div>}
   </div>
 );
