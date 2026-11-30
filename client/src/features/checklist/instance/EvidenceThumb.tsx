@@ -8,6 +8,7 @@ import { formatTimeOnly } from '../checklistDisplay';
 import { REVIEW_REASONS, failureLabel, failureTitle, isFailedPhoto, qualityFlagsOf, qualityLabel, qualityTitle } from '../photoQuality';
 import { usePhotoReviewMutation } from '../usePhotoReviewMutation';
 import { usePhotoReview, type PhotoReviewState } from './photoReviewContext';
+import { usePhotosRemovable } from './PhotoRemovalContext';
 import { answerRightsOf } from './answerRights';
 import type { CaptureMethod } from '../../../api/ticket';
 import type { PhotoReviewReason, PhotoReviewStatus } from '../../../api/checklistInstances';
@@ -132,7 +133,8 @@ export const EvidenceThumb = memo(function EvidenceThumb({ image, fallbackAlt = 
   const failed = !isVideo && isFailedPhoto(image);
   const canDeleteFailed = isVerifier;
   const photoTools = answerRightsOf(user?.role).photoTools;
-  const showDelete = !!onDelete && (!failed || canDeleteFailed) && (!earlier || canDeleteFailed);
+  const removable = usePhotosRemovable();
+  const showDelete = removable && !!onDelete && (!failed || canDeleteFailed) && (!earlier || canDeleteFailed);
 
   return (
     <div className="flex flex-col items-start gap-1.5">

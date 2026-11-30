@@ -183,6 +183,10 @@ export const checklistInstanceImageService = {
             throw AppError.forbidden("Only an assignee of this checklist can upload evidence for it");
         }
 
+        if (instance && (instance.verificationStatus === "PENDING_APPROVAL" || instance.verificationStatus === "APPROVED")) {
+            throw AppError.badRequest("This checklist has been submitted, so its photos can no longer be removed.");
+        }
+
         if (isFailedPhoto(image) && !isAdminOrPc(user.role)) {
             throw AppError.forbidden(FAILED_PHOTO_DELETE_MESSAGE);
         }
