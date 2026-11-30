@@ -3,7 +3,7 @@ import { AlertTriangle, Download, Grid3x3, Search, Trophy } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Combobox, EmptyState, ExportMenu, InlineError, Input, NoticeBanner, PageHeader, PeriodStepper, SelectDropdown, Skeleton, SlidingTabs } from '../../components';
 import { useStoredChoice } from '../../lib/useStoredChoice';
-import { FILL_SORT_OPTIONS, FILL_VIEWS, FILL_VIEW_OPTIONS, sortByScore, type FillSort, type FillView } from '../checklist/instance/fillView';
+import { FILL_SORTS, FILL_SORT_OPTIONS, FILL_VIEWS, FILL_VIEW_OPTIONS, sortByScore, type FillSort, type FillView } from '../checklist/instance/fillView';
 import { FillPeopleCards } from './FillPeopleCards';
 import { fillFilterCounts, fillFilterOptions, matchesFillFilter, type FillFilter } from './fillFilter';
 import { downloadCsvNow, exportPct, exportTitle, type TableRows } from '../../lib/exportTable';
@@ -16,6 +16,7 @@ import { useDepartmentsQuery, useStoresQuery } from '../tickets/hook';
 import { useOrgToday } from '../checklist/useOrgToday';
 import { windowFor } from '../dashboard/scorePeriods';
 import { PeriodTabControl } from '../dashboard/PeriodTabControl';
+import { useUrlFilters } from '../../lib/useUrlFilters';
 import { FilterChips, FilterPanel, FilterSection, type FilterChipItem } from './FilterPanel';
 
 type FillScope = 'week' | 'month' | 'year' | 'all';
@@ -24,6 +25,14 @@ const FILL_SCOPE_LABEL: Record<FillScope, string> = { week: 'Week', month: 'Mont
 // Week and Month show the day grid. Year and All show one total per person, so they start from the first day on record.
 const ALL_DATA_FROM = '2000-01-01';
 type PeriodKey = 'completion' | 'people' | 'perfect' | 'notFilled';
+
+// Every filter lives in the URL, so Back from a person or a checklist lands on the same view.
+const URL_DEFAULTS = { scope: 'month', back: '0', dept: '', store: '', show: 'all', sort: 'low', q: '' };
+const FILL_FILTERS: readonly FillFilter[] = ['all', 'behind', 'streak', 'perfect'];
+const parseBack = (v: string): number => {
+  const n = Number(v);
+  return Number.isInteger(n) && n <= 0 && n > -1000 ? n : 0;
+};
 import { useCanOversee, useFillHeatmap } from './useAttention';
 import { FillPeriodTable } from './FillPeriodTable';
 import { useScoreExplorer } from '../scores/useScoreExplorer';
@@ -37,19 +46,33 @@ const LEGEND: DayState[] = ['done', 'partial', 'missed', 'open', 'none'];
 
 type SummaryKey = 'fill' | 'people' | 'perfect' | 'repeat';
 
-export const FillHeatmapPage = ({ leading, viewLabel }: { leading?: ReactNode; viewLabel?: string } = {}) => {
+export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
   const { user } = useAuth();
   const orgWide = user?.role === 'ADMIN' || user?.role === 'PC' || user?.role === 'OWNER';
   const today = useOrgToday();
-  const [offset, setOffset] = useState(0);
-  const [scope, setScope] = useState<FillScope>('month');
-  const [departmentId, setDepartmentId] = useState('');
-  const [storeId, setStoreId] = useState('');
-  const [query, setQuery] = useState('');
+  const [f, patch] = useUrlFilters(URL_DEFAULTS);
+  const scope = FILL_SCOPES.find((x) => x === f.scope) ?? 'month';
+  const offset = scope === 'all' ? 0 : parseBack(f.back);
+  const departmentId = f.dept;
+  const storeId = f.store;
+  const filter = FILL_FILTERS.find((x) => x === f.show) ?? 'all';
+  const sort = FILL_SORTS.find((x) => x === f.sort) ?? 'low';
+  const setScope = (next: FillScope) => patch({ scope: next, back: '0' });
+  const setOffset = (next: number | ((o: number) => number)) => patch({ back: String(typeof next === 'function' ? next(offset) : next) });
+  const setDepartmentId = (id: string) => patch({ dept: id });
+  const setStoreId = (id: string) => patch({ store: id });
+  const setFilter = (next: FillFilter) => patch({ show: next });
+  const setSort = (next: FillSort) => patch({ sort: next });
+  // Typing stays local and reaches the URL after a short pause, so the list reacts at once and Back still remembers the search.
+  const [query, setQuery] = useState(f.q);
+  useEffect(() => {
+    const next = query.trim();
+    if (next === f.q) return;
+    const timer = setTimeout(() => patch({ q: next }), 250);
+    return () => clearTimeout(timer);
+  }, [query, f.q, patch]);
   const [openPerson, setOpenPerson] = useState<string | null>(null);
   const [view, setView] = useStoredChoice<FillView>('fill-people-view', FILL_VIEWS, 'cards');
-  const [filter, setFilter] = useState<FillFilter>('all');
-  const [sort, setSort] = useState<FillSort>('low');
   const isDayScope = scope === 'week' || scope === 'month';
   const win = scope === 'all' ? { from: ALL_DATA_FROM, to: today, label: 'All data' } : windowFor(scope, offset, today);
   const heatmap = useFillHeatmap(win.from, win.to, departmentId, storeId, isDayScope);
@@ -182,9 +205,8 @@ export const FillHeatmapPage = ({ leading, viewLabel }: { leading?: ReactNode; v
   });
   const downloadCompletionCsv = () => downloadCsvNow('fill-by-person', exportRows(), exportTitleLines);
   const activeFilterCount = (departmentId ? 1 : 0) + (storeId ? 1 : 0) + (filter !== 'all' ? 1 : 0);
-  const resetFilters = () => { setDepartmentId(''); setStoreId(''); setFilter('all'); };
+  const resetFilters = () => patch({ dept: '', store: '', show: 'all' });
   const chips: FilterChipItem[] = [
-    ...(viewLabel ? [{ key: 'view', label: viewLabel }] : []),
     ...(departmentId ? [{ key: 'department', label: departments.data?.find((d) => d.id === departmentId)?.name ?? 'Department', onClear: () => setDepartmentId('') }] : []),
     ...(storeId ? [{ key: 'store', label: stores.data?.find((st) => st.id === storeId)?.name ?? 'Store', onClear: () => setStoreId('') }] : []),
     ...(isDayScope && filter !== 'all' ? [{ key: 'show', label: fillFilterOptions(filterCounts).find((o) => o.value === filter)?.label ?? 'Filtered', onClear: () => setFilter('all') }] : []),
@@ -221,7 +243,7 @@ export const FillHeatmapPage = ({ leading, viewLabel }: { leading?: ReactNode; v
           {leading && <FilterSection title="View">{leading}</FilterSection>}
           <FilterSection title="Period">
             {/* Week and Month show the day grid. Year and All show one total per person. */}
-            <PeriodTabControl value={scope} options={FILL_SCOPES} labels={FILL_SCOPE_LABEL} onChange={(next) => { setScope(next); setOffset(0); }} className="w-full" fill />
+            <PeriodTabControl value={scope} options={FILL_SCOPES} labels={FILL_SCOPE_LABEL} onChange={setScope} className="w-full" fill />
             {scope !== 'all' && (
               <PeriodStepper
                 label={win.label}

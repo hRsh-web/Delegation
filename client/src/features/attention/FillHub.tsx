@@ -46,10 +46,10 @@ export const FillHub = ({ tab }: { tab?: 'compliance' }) => {
   const switcher = <PeriodTabControl value={current} options={options} labels={LABELS} onChange={choose} className="w-full" fill />;
   return (
     <div className="flex flex-col gap-5">
-      {current === 'person' && <FillHeatmapPage leading={switcher} viewLabel={LABELS[current]} />}
+      {current === 'person' && <FillHeatmapPage leading={switcher} />}
       {current === 'checklist' && (
         <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
-          <ChecklistWeeklyReport leading={switcher} viewLabel={LABELS[current]} />
+          <ChecklistWeeklyReport leading={switcher} />
         </Suspense>
       )}
       {current === 'compliance' && (
