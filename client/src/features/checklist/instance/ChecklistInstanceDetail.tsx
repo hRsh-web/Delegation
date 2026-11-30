@@ -4,12 +4,12 @@ import { haptic } from '../../../lib/haptics';
 import { useRefreshOnNewDay } from '../useRefreshOnNewDay';
 import { useParams, useNavigate } from 'react-router';
 import { useGoBack } from '../../../lib/historyBack';
-import { ArrowDown, ArrowLeft, CheckCheck, ShieldCheck, ShieldQuestion, CornerUpLeft, Pencil, Clock, ClipboardX, ListTodo, Eye } from 'lucide-react';
+import { ArrowDown, ArrowLeft, CheckCheck, ShieldQuestion, CornerUpLeft, Pencil, Clock, ClipboardX, ListTodo, Eye } from 'lucide-react';
 import { PeriodTabControl } from '../../dashboard/PeriodTabControl';
 import { useMyExtraWorkingDaysQuery } from '../../admin/holidays/hook';
 import { cn } from '@/lib/utils';
 import {
-  Button, ChecklistProgressBar, EmptyState, IconChip, InlineError, NoticeBanner, PANEL_CLASS, Skeleton, StatusChip, VerificationNoteBanner, ActionLabel, ApprovalStatusChip, VerifiedByChip, VerifiedAtChip, } from '../../../components';
+  Button, EmptyState, IconChip, InlineError, NoticeBanner, PANEL_CLASS, Skeleton, StatusChip, VerificationNoteBanner, ActionLabel, ApprovalStatusChip, VerifiedByChip, VerifiedAtChip, } from '../../../components';
 import { useChecklistInstanceQuery } from '../hook';
 import { useReviewDraft } from '../../verification/useReviewDraft';
 import { pickDefaults, runCorrectionItems } from '../../verification/correctionItems';
@@ -30,7 +30,7 @@ import { CorrectionRoundContext, sentBackAtOf } from './correctionRound';
 import { PhotoReviewContext } from './photoReviewContext';
 import { DetailItemRow } from './ChecklistDetailItemRow';
 import {
-  complianceToneClass, describeInstanceEnd, dueTooltip, formatDateTime, getInstanceView, instanceClosing, instanceProgressToneClass, isInstanceEnded, instanceOpensOnLaterDay, isInstanceInLateWindow, isInstanceNotYetOpen,
+  describeInstanceEnd, dueTooltip, formatDateTime, getInstanceView, instanceClosing, isInstanceEnded, instanceOpensOnLaterDay, isInstanceInLateWindow, isInstanceNotYetOpen,
   RECURRENCE_LABEL, formatPeriodSpan, displayTitle } from '../checklistDisplay';
 import { useNow } from '../../../lib/useNow';
 import { useDoneLast } from '../../../lib/useDoneLast';
@@ -41,6 +41,7 @@ import { LateCountdownChip, LateWindowBanner } from './LateWindowBanner';
 import { useAuth } from '../../../context/AuthContext';
 import { useSubmitRun } from './fill/useSubmitRun';
 import { FillBottomBar } from './fill/FillBottomBar';
+import { ChecklistHeadline } from './ChecklistHeadline';
 import { FillAside } from './fill/FillAside';
 import { auditPeopleProgress, photosMissingOf, type FillProgress } from './fill/fillProgress';
 
@@ -168,7 +169,7 @@ export const ChecklistInstanceDetail = () => {
     );
   }
 
-  const { done, total, progress, isComplete, overdue, chipStatus, compliance, scored, good, verification, doneLate } = getInstanceView(instance, now);
+  const { done, total, progress, isComplete, overdue, chipStatus, compliance, verification, doneLate } = getInstanceView(instance, now);
   const labels = instance as typeof instance & RunLabels;
   const isMine = !!user && instance.assigneeIds.includes(user.id);
   const inLateWindow = isInstanceInLateWindow(instance, isComplete, now);
@@ -331,40 +332,12 @@ export const ChecklistInstanceDetail = () => {
           )}
         </div>
 
-        <div className={cn('grid grid-cols-2 gap-2 tabular-nums sm:hidden', compliance === null && 'grid-cols-1')}>
-          <span className="flex min-w-0 items-center gap-1.5 rounded-lg border border-border/60 bg-surface px-2.5 py-2">
-            <CheckCheck className="size-3.5 shrink-0 text-text-muted" aria-hidden />
-            <span className={cn('t-stat font-display font-bold leading-none', instanceProgressToneClass(overdue, isComplete))}>{progress}%</span>
-            <span className="t-meta text-text-muted truncate">{done}/{total}</span>
-          </span>
-          {compliance !== null && (
-            <span className="flex min-w-0 items-center gap-1.5 rounded-lg border border-border/60 bg-surface px-2.5 py-2">
-              <ShieldCheck className="size-3.5 shrink-0 text-text-muted" aria-hidden />
-              <span className={cn('t-stat font-display font-bold leading-none', complianceToneClass(compliance))}>{compliance}%</span>
-              <span className="t-meta text-text-muted truncate">{good}/{scored}</span>
-            </span>
-          )}
+        <div className="rounded-xl border border-border/60 bg-surface p-3.5 sm:hidden">
+          <ChecklistHeadline done={done} total={total} progress={progress} overdue={overdue} isComplete={isComplete} compliance={compliance} />
         </div>
 
-        <div className={cn('hidden gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid lg:hidden', compliance !== null && 'sm:grid-cols-2')}>
-          {compliance !== null && (
-            <div className="flex flex-col gap-1.5 bg-surface p-4">
-              <span className="t-meta font-display font-semibold text-text-muted">Compliance</span>
-              <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 tabular-nums">
-                <span className={cn('t-stat font-display font-bold leading-none', complianceToneClass(compliance))}>{compliance}%</span>
-                <span className="t-meta font-medium text-text-secondary">{good} of {scored} answered well</span>
-              </span>
-              <ChecklistProgressBar done={good} total={scored} tone="auto" bare />
-            </div>
-          )}
-          <div className="flex flex-col gap-1.5 bg-surface p-4">
-            <span className="t-meta font-display font-semibold text-text-muted">Completion</span>
-            <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 tabular-nums">
-              <span className={cn('t-stat font-display font-bold leading-none', instanceProgressToneClass(overdue, isComplete))}>{progress}%</span>
-              <span className="t-meta font-medium text-text-secondary">{done} of {total} done</span>
-            </span>
-            <ChecklistProgressBar done={done} total={total} tone={overdue ? 'danger' : 'auto'} bare />
-          </div>
+        <div className="hidden rounded-xl border border-border/60 bg-surface p-4 sm:block lg:hidden">
+          <ChecklistHeadline done={done} total={total} progress={progress} overdue={overdue} isComplete={isComplete} compliance={compliance} />
         </div>
 
         {filling && (
@@ -543,8 +516,6 @@ export const ChecklistInstanceDetail = () => {
             completion={progress}
             isComplete={isComplete}
             compliance={compliance}
-            good={good}
-            scored={scored}
             late={lateChip}
             canSubmit={canSubmit && !canReview}
             resubmit={resubmit}
