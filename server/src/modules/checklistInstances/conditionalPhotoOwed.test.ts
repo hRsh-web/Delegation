@@ -33,6 +33,6 @@ describe("conditionalPhotoOwed", () => {
 
     it("does not count a rejected or failed photo", () => {
         expect(conditionalPhotoOwed({ booleanAnswer: "NO", yesActions: [], noActions: ["REQUIRE_PHOTO"], requiresLivePhoto: false }, [{ ...live, reviewStatus: "REJECTED" }])).toBe(true)
-        expect(conditionalPhotoOwed({ booleanAnswer: "NO", yesActions: [], noActions: ["REQUIRE_PHOTO"], requiresLivePhoto: false }, [{ ...live, qualityFlags: "BLURRY" }])).toBe(true)
+        expect(conditionalPhotoOwed({ booleanAnswer: "NO", yesActions: [], noActions: ["REQUIRE_PHOTO"], requiresLivePhoto: false }, [{ ...live, qualityFlags: "BLURRY" }])).toBe(false)
     })
 })

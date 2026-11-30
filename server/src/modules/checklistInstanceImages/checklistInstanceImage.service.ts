@@ -183,10 +183,6 @@ export const checklistInstanceImageService = {
             throw AppError.forbidden("Only an assignee of this checklist can upload evidence for it");
         }
 
-        if (item?.isDone) {
-            throw AppError.badRequest("This item is already done — reopen it first to change its evidence");
-        }
-
         if (isFailedPhoto(image) && !isAdminOrPc(user.role)) {
             throw AppError.forbidden(FAILED_PHOTO_DELETE_MESSAGE);
         }

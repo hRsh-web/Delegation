@@ -27,12 +27,13 @@ describe("photosStillOwed", () => {
         expect(photosStillOwed({ requiredImageCount: 1, requiresLivePhoto: false }, [{ ...live, reviewStatus: "REJECTED" }])).toBe(1)
     })
 
-    it("does not count a photo that failed the quality check", () => {
-        expect(photosStillOwed({ requiredImageCount: 1, requiresLivePhoto: false }, [{ ...live, qualityFlags: "BLURRY" }])).toBe(1)
+    it("counts a photo flagged blurry or dark, since flags never fail a photo", () => {
+        expect(photosStillOwed({ requiredImageCount: 1, requiresLivePhoto: false }, [{ ...live, qualityFlags: "BLURRY" }])).toBe(0)
+        expect(photosStillOwed({ requiredImageCount: 1, requiresLivePhoto: false }, [{ ...live, qualityFlags: "DARK" }])).toBe(0)
     })
 
-    it("counts a flagged photo a reviewer accepted anyway", () => {
-        expect(photosStillOwed({ requiredImageCount: 1, requiresLivePhoto: false }, [{ ...live, qualityFlags: "BLURRY", reviewStatus: "ACCEPTED" }])).toBe(0)
+    it("does not count a photo a reviewer rejected even if it was accepted by the system", () => {
+        expect(photosStillOwed({ requiredImageCount: 1, requiresLivePhoto: false }, [{ ...live, qualityFlags: "BLURRY", reviewStatus: "REJECTED" }])).toBe(1)
     })
 
     it("never reads below zero when there are more photos than asked for", () => {

@@ -3,7 +3,8 @@ import { withImageSlot } from "./imageWork.js"
 
 export type ImageQualityFlag = "BLURRY" | "DARK" | "BRIGHT" | "TEXT_UNREADABLE" | "CROPPED"
 
-export const FAILING_FLAGS: readonly ImageQualityFlag[] = ["BLURRY", "TEXT_UNREADABLE", "CROPPED"]
+// Flags are recorded for reviewers and never fail a photo on their own. Only an approver's
+// rejection does, so a dark or blurry upload always saves cleanly for the person taking it.
 
 export type ImageQuality = {
     flags: ImageQualityFlag[]
@@ -198,8 +199,3 @@ export const assessImageQuality = async (input: string | Buffer): Promise<ImageQ
 
 export const serializeQualityFlags = (quality: ImageQuality | null): string | null =>
     quality && quality.flags.length > 0 ? quality.flags.join(",") : null
-
-export const failingFlagsOf = (qualityFlags: string | null | undefined): ImageQualityFlag[] =>
-    (qualityFlags ?? "")
-        .split(",")
-        .filter((flag): flag is ImageQualityFlag => (FAILING_FLAGS as readonly string[]).includes(flag))

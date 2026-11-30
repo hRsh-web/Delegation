@@ -1,6 +1,6 @@
 import sharp from "sharp"
 import { describe, expect, it } from "vitest"
-import { assessImageQuality, failingFlagsOf, measureQuality, serializeQualityFlags } from "./imageQuality.js"
+import { assessImageQuality, measureQuality, serializeQualityFlags } from "./imageQuality.js"
 
 const WIDTH = 640
 const HEIGHT = 480
@@ -106,14 +106,6 @@ describe("text photos", () => {
         for (let i = 0; i < raw.length; i++) raw[i] = 60 + Math.floor(next() * 140)
         const quality = await assessImageQuality(await png(raw))
         expect(quality?.flags).toEqual([])
-    })
-})
-
-describe("failingFlagsOf", () => {
-    it("keeps only the flags that fail a photo", () => {
-        expect(failingFlagsOf("DARK,BLURRY,CROPPED")).toEqual(["BLURRY", "CROPPED"])
-        expect(failingFlagsOf("DARK,BRIGHT")).toEqual([])
-        expect(failingFlagsOf(null)).toEqual([])
     })
 })
 
