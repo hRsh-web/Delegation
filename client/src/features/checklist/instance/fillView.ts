@@ -1,12 +1,4 @@
-import { LayoutGrid, Table2 } from 'lucide-react';
 import type { SlidingTabOption } from '../../../components';
-
-export type FillView = 'cards' | 'table';
-export const FILL_VIEWS: readonly FillView[] = ['cards', 'table'];
-export const FILL_VIEW_OPTIONS: SlidingTabOption<FillView>[] = [
-  { value: 'cards', label: 'Cards', icon: LayoutGrid },
-  { value: 'table', label: 'Table', icon: Table2 },
-];
 
 export const sortByScore = <T,>(rows: T[], pctOf: (row: T) => number | null | undefined, nameOf: (row: T) => string, sort: FillSort): T[] => {
   const copy = [...rows];

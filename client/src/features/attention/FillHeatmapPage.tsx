@@ -2,9 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AlertTriangle, Download, Grid3x3, Search, Trophy } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Combobox, EmptyState, ExportMenu, InlineError, Input, NoticeBanner, PageHeader, PeriodStepper, SelectDropdown, Skeleton, SlidingTabs } from '../../components';
-import { useStoredChoice } from '../../lib/useStoredChoice';
-import { FILL_SORTS, FILL_SORT_OPTIONS, FILL_VIEWS, FILL_VIEW_OPTIONS, sortByScore, type FillSort, type FillView } from '../checklist/instance/fillView';
-import { FillPeopleCards } from './FillPeopleCards';
+import { FILL_SORTS, FILL_SORT_OPTIONS, sortByScore, type FillSort } from '../checklist/instance/fillView';
 import { fillFilterCounts, fillFilterOptions, matchesFillFilter, type FillFilter } from './fillFilter';
 import { downloadCsvNow, exportPct, exportTitle, type TableRows } from '../../lib/exportTable';
 import { StatusFigureStats, type StatusFigureItem } from '../dashboard/StatusFigureStats';
@@ -72,7 +70,6 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
     return () => clearTimeout(timer);
   }, [query, f.q, patch]);
   const [openPerson, setOpenPerson] = useState<string | null>(null);
-  const [view, setView] = useStoredChoice<FillView>('fill-people-view', FILL_VIEWS, 'cards');
   const isDayScope = scope === 'week' || scope === 'month';
   const win = scope === 'all' ? { from: ALL_DATA_FROM, to: today, label: 'All data' } : windowFor(scope, offset, today);
   const heatmap = useFillHeatmap(win.from, win.to, departmentId, storeId, isDayScope);
@@ -165,7 +162,7 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
     if (!el) return;
     const th = el.querySelector<HTMLElement>('[data-today="true"]');
     el.scrollLeft = th ? Math.max(0, th.offsetLeft + th.offsetWidth + 72 - el.clientWidth) : 0;
-  }, [data?.today, data?.from, hasRows, view]);
+  }, [data?.today, data?.from, hasRows]);
 
   const forbidden = heatmap.error instanceof ApiError && heatmap.error.status === 403;
 
@@ -287,11 +284,6 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
               <SelectDropdown aria-label="Sort" label="Sort" value={sort} options={FILL_SORT_OPTIONS} onChange={setSort} />
             </FilterSection>
           )}
-          {isDayScope && (
-            <FilterSection title="Layout">
-              <SlidingTabs label="Layout" value={view} options={FILL_VIEW_OPTIONS} onChange={setView} size="sm" fill />
-            </FilterSection>
-          )}
         </FilterPanel>
         <FilterChips chips={chips} />
         <span className="hidden sm:block sm:flex-1" aria-hidden />
@@ -326,7 +318,7 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
           />
           <section aria-label="People" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="t-section font-display font-bold text-text">{view === 'cards' ? 'People' : 'Day by day'}</h2>
+              <h2 className="t-section font-display font-bold text-text">Day by day</h2>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -348,8 +340,6 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
               <EmptyState size="compact" icon={Grid3x3} title={query ? 'Nobody matches' : 'No daily checklists in this month'} description={query ? 'Try another name.' : 'Pick another month or check who the daily checklists are assigned to.'} />
             ) : shown.length === 0 ? (
               <EmptyState size="compact" icon={Trophy} title="Nobody here" description="Try another filter." action={{ label: 'Show everyone', onClick: () => setFilter('all') }} />
-            ) : view === 'cards' ? (
-              <FillPeopleCards people={shown} today={data!.today} onOpen={setOpenPerson} />
             ) : (
               <div ref={scrollerRef} className={cn('relative max-h-[min(72svh,56rem)] overflow-auto overscroll-x-contain rounded-2xl border border-border/60 bg-surface custom-scrollbar transition-opacity duration-200', heatmap.isFetching && 'opacity-80')}>
                 <table className="w-max min-w-full border-collapse">
