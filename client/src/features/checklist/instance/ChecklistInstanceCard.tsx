@@ -80,7 +80,7 @@ export const ChecklistInstanceCard = memo(({ instance }: ChecklistInstanceCardPr
       </div>
 
       <div className="flex items-center gap-1.5 flex-wrap">
-        {!closed && <StatusChip status={chipStatus} title={dueTooltip(instance, chipStatus, now)} />}
+        {!closed && <StatusChip status={chipStatus} title={dueTooltip(instance, chipStatus, now)} iconOnlyOnMobile />}
 <OpensChip opensOn={opensOn} dueInDays={dueInDays} />
 {closed && <IconChip icon={AlarmClockOff} tone="bg-danger" label={closedAt ? `Missed, closed ${closedAt}` : 'Missed'} />}
         {doneLate && <IconChip icon={Clock} tone="bg-warning" label="Done late" />}

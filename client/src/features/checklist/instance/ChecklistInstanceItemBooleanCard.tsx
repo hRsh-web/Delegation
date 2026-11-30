@@ -18,6 +18,8 @@ import { FailedPhotoNote } from './FailedPhotoNote';
 import { isFailedPhoto, passingPhotos } from '../photoQuality';
 import { CaptureButton, UploadingHint } from './CaptureButton';
 import { StagedPhotoTile } from './StagedPhotoTile';
+import { AnswerGuide, type AnswerGuideLine } from './AnswerGuide';
+import { PhotoStatusIcon } from './PhotoStatusIcon';
 import { useStagedPhotos } from './stagedPhotos';
 import { MAX_LIVE_PHOTOS } from './cameraSupport';
 import { isFlaggedAnswer } from '../checklistDisplay';
@@ -328,17 +330,15 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
         </div>
       )}
 
-      {needsPhoto && (
-        <p className="t-meta font-display text-text-muted">
-          {photoReady
-            ? `${passingPhotos(images).length} ${passingPhotos(images).length === 1 ? 'photo' : 'photos'} added.${pendingAnswer ? ' Add more if you like, then tap Save.' : ' Add more if you like.'}`
-            : pendingAnswer
-              ? 'Take at least one clear photo, then tap Save.'
-              : 'Submit stays blocked until a photo is added for this answer.'}
-        </p>
-      )}
     </div>
   );
+
+  const guideLines: AnswerGuideLine[] = ([
+    ['YES', labels.yes, photoRequiredOnYesAnyway && !yesActions.includes('REQUIRE_PHOTO') ? [...yesActions, 'REQUIRE_PHOTO' as const] : yesActions],
+    ['NO', labels.no, noActions],
+  ] as const)
+    .filter(([, , actions]) => actions.length > 0)
+    .map(([key, label, actions]) => ({ key, answer: label, need: actions.map((a) => FOLLOW_UP[a].label.toLowerCase()).join(', ') }));
 
   const answerButton = (value: Answer) => {
     const label = value === 'YES' ? labels.yes : labels.no;
@@ -378,19 +378,23 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
         <p className="t-meta text-text-muted">You answered {previousAnswer} last time. Please take another look and answer again.</p>
       )}
 
-      <div className={cn('grid gap-1.5 sm:gap-2 sm:max-w-lg', canMarkNa ? 'grid-cols-[1fr_1fr_auto] sm:grid-cols-3' : 'grid-cols-2')} role="group" aria-label={`Answer: ${item.label}`}>
-        {answerButton('YES')}
-        {answerButton('NO')}
-        {canMarkNa && (
-          <button
-            type="button"
-            onClick={() => { haptic('tap'); setNaOpen(true); }}
-            aria-label={`Mark not applicable: ${item.label}`}
-            className={cn(ANSWER_BASE, TONE_LOOK.muted.idle, 'cursor-pointer')}
-          >
-            N/A
-          </button>
-        )}
+      <div className="flex items-center gap-2">
+        <div className={cn('grid w-60 max-w-full gap-1.5 sm:w-full sm:max-w-lg sm:flex-1 sm:gap-2', canMarkNa ? 'grid-cols-[1fr_1fr_auto] sm:grid-cols-3' : 'grid-cols-2')} role="group" aria-label={`Answer: ${item.label}`}>
+          {answerButton('YES')}
+          {answerButton('NO')}
+          {canMarkNa && (
+            <button
+              type="button"
+              onClick={() => { haptic('tap'); setNaOpen(true); }}
+              aria-label={`Mark not applicable: ${item.label}`}
+              className={cn(ANSWER_BASE, TONE_LOOK.muted.idle, 'cursor-pointer')}
+            >
+              N/A
+            </button>
+          )}
+        </div>
+        {needsPhoto && <PhotoStatusIcon count={passingPhotos(images).length} />}
+        {interactive && guideLines.length > 0 && <AnswerGuide label={item.label} lines={guideLines} />}
       </div>
       {resetTo && interactive && (
         <div className="view-enter flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -424,19 +428,6 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
           missing={false}
           onClose={() => setNoOpen(false)}
         />
-      )}
-
-      {!shownAnswer && interactive && (yesActions.length > 0 || noActions.length > 0 || photoRequiredOnYesAnyway) && (
-        <ul className="flex flex-wrap gap-1.5" aria-label="What each answer asks for">
-          {([
-            ['YES', labels.yes, photoRequiredOnYesAnyway && !yesActions.includes('REQUIRE_PHOTO') ? [...yesActions, 'REQUIRE_PHOTO' as const] : yesActions],
-            ['NO', labels.no, noActions],
-          ] as const).filter(([, , a]) => a.length > 0).map(([key, label, actions]) => (
-            <li key={key}>
-              <IconChip icon={Check} tone={key === 'YES' ? 'bg-success' : 'bg-danger'} label={`${label}: ${actions.map((a) => FOLLOW_UP[a].label.toLowerCase()).join(', ')}`} />
-            </li>
-          ))}
-        </ul>
       )}
 
       {canFollowUp && pendingAnswer === null && showFollowUp && (
