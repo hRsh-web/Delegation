@@ -596,27 +596,41 @@ export const useSetChecklistInstanceItemDoneMutation = (instanceId: string) => {
 const UPLOAD_BATCH = 3;
 
 const showUploadedPhotos = (queryClient: QueryClient, instanceId: string, itemId: string, images: ChecklistInstanceImage[]) => {
+  const fresh = new Set(images.map((img) => img.id));
   queryClient.setQueryData<ChecklistInstance>(KEYS.instanceDetail(instanceId), (current) => current && ({
     ...current,
     items: current.items.map((item) => (item.id === itemId
-      ? { ...item, images: [...(item.images ?? []).filter((img) => !images.some((fresh) => fresh.id === img.id)), ...images] }
+      ? { ...item, images: [...(item.images ?? []).filter((img) => !fresh.has(img.id)), ...images] }
       : item)),
   }));
+};
+
+// Picks the next run of files from `from`. The upload card passes its own picker so that photos
+// the user removed before their batch is sent are skipped.
+export type PhotoBatchPicker = (files: File[], from: number, size: number) => { batch: File[]; next: number };
+
+const nextSequentialBatch: PhotoBatchPicker = (files, from, size) => {
+  const next = Math.min(files.length, from + size);
+  return { batch: files.slice(from, next), next };
 };
 
 export const useUploadChecklistInstanceImagesMutation = (instanceId: string) => {
   const queryClient = useQueryClient();
   const [progress, setProgress] = useState<number | null>(null);
   const mutation = useEntityMutation({
-    mutationFn: async ({ itemId, files, captureMethod, purpose }: { itemId: string; files: File[]; captureMethod: CaptureMethod; purpose?: ChecklistImagePurpose }) => {
+    mutationFn: async ({ itemId, files, captureMethod, purpose, pickBatch = nextSequentialBatch }: { itemId: string; files: File[]; captureMethod: CaptureMethod; purpose?: ChecklistImagePurpose; pickBatch?: PhotoBatchPicker }) => {
       setProgress(0);
       const saved: ChecklistInstanceImage[] = [];
       let skipped = 0;
       try {
-        for (let start = 0; start < files.length; start += UPLOAD_BATCH) {
-          const batch = files.slice(start, start + UPLOAD_BATCH);
+        let cursor = 0;
+        while (cursor < files.length) {
+          const base = cursor;
+          const { batch, next } = pickBatch(files, cursor, UPLOAD_BATCH);
+          cursor = next;
+          if (batch.length === 0) continue;
           const reply = await checklistInstanceApi.uploadImages(itemId, batch, captureMethod, purpose, (percent) => {
-            setProgress(Math.round(((start + (percent / 100) * batch.length) / files.length) * 100));
+            setProgress(Math.round(((base + (percent / 100) * (next - base)) / files.length) * 100));
           });
           const images = reply.data;
           skipped += reply.skipped ?? 0;
@@ -639,7 +653,7 @@ export const useUploadChecklistInstanceImagesMutation = (instanceId: string) => 
       }
     },
     invalidateKeys: [KEYS.instanceDetail(instanceId)],
-    successMessage: (images) => (weakPhotoMessage(images) ? null : 'Photos uploaded'),
+    successMessage: (images) => (images.length === 0 || weakPhotoMessage(images) ? null : 'Photos uploaded'),
     errorFallback: "Couldn't upload the photos. Try again.",
     retryable: true,
   });

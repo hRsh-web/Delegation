@@ -1,4 +1,5 @@
 import { memo, useCallback, useId, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { haptic } from '../../../lib/haptics';
 import { AlertTriangle, Camera, Check, ImageUp, MessageSquareText, Pencil, RotateCcw, TicketPlus, BellRing, X, type LucideIcon } from 'lucide-react';
 import {
@@ -16,6 +17,8 @@ import { EvidenceThumb } from './EvidenceThumb';
 import { FailedPhotoNote } from './FailedPhotoNote';
 import { isFailedPhoto, passingPhotos } from '../photoQuality';
 import { CaptureButton, UploadingHint } from './CaptureButton';
+import { StagedPhotoTile } from './StagedPhotoTile';
+import { useStagedPhotos } from './stagedPhotos';
 import { MAX_LIVE_PHOTOS } from './cameraSupport';
 import { isFlaggedAnswer } from '../checklistDisplay';
 import { RemarkDialog } from './ItemRemarksField';
@@ -83,6 +86,7 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
   const edits = useReviewEdits();
   const uploadImages = useUploadChecklistInstanceImagesMutation(instanceId);
   const deleteImage = useDeleteChecklistInstanceImageMutation(instanceId);
+  const staging = useStagedPhotos();
   const labels = LABELS_BY_ITEM_TYPE[item.itemType] ?? LABELS_BY_ITEM_TYPE.YES_NO!;
   const interactive = canWork && !isLocked;
 
@@ -208,7 +212,19 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
 
   const handleFiles = (files: FileList | null, captureMethod: CaptureMethod) => {
     if (!files || !files.length || !conditionalPurpose) return;
-    uploadImages.mutate({ itemId: item.id, files: Array.from(files), captureMethod, purpose: conditionalPurpose });
+    const picked = Array.from(files);
+    const fits = picked.slice(0, photoRoom);
+    if (fits.length < picked.length) {
+      toast.warning(photoRoom > 0
+        ? `Only ${photoRoom} more ${photoRoom === 1 ? 'photo fits' : 'photos fit'} on this question. The rest were left out.`
+        : 'This question already has the most photos it allows.');
+    }
+    if (fits.length === 0) return;
+    staging.stage(fits);
+    uploadImages.mutate(
+      { itemId: item.id, files: fits, captureMethod, purpose: conditionalPurpose, pickBatch: staging.takeBatch },
+      { onSettled: staging.clear },
+    );
   };
 
   const savedReason = pendingAnswer === null && item.isDone ? item.conditionalReasonValue : null;
@@ -281,8 +297,11 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
 
       {needsPhoto && (
         <div className="flex flex-col gap-2">
-          {images.length > 0 && (
+          {(images.length > 0 || staging.list.length > 0) && (
             <div className="flex flex-wrap gap-2">
+              {staging.list.map((photo) => (
+                <StagedPhotoTile key={photo.url} photo={photo} onRemove={staging.remove} />
+              ))}
               {images.map((img) => (
                 <EvidenceThumb
                   key={img.id}
@@ -301,7 +320,7 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
             <div className={cn('grid gap-2 sm:flex sm:flex-wrap sm:items-center', item.requiresLivePhoto ? 'grid-cols-1' : 'grid-cols-2')}>
               <CaptureButton icon={Camera} label="Take photo" ariaLabel={`Take photo: ${item.label}`} live burst limit={photoRoom} accept="image/*" disabled={uploading || photoRoom <= 0} onFiles={handleFiles} />
               {!item.requiresLivePhoto && (
-                <CaptureButton icon={ImageUp} label="Gallery" ariaLabel={`Gallery photo: ${item.label}`} live={false} accept="image/*" disabled={uploading} onFiles={handleFiles} />
+                <CaptureButton icon={ImageUp} label="Gallery" ariaLabel={`Gallery photo: ${item.label}`} live={false} accept="image/*" disabled={uploading || photoRoom <= 0} onFiles={handleFiles} />
               )}
               {uploadImages.isPending && <UploadingHint progress={uploadImages.progress} />}
             </div>
