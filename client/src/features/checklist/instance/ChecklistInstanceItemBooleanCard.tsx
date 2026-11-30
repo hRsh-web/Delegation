@@ -309,7 +309,7 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
                   siblings={images}
                   large
                   earlier={isEarlierPhoto(img, roundStart)}
-                  onDelete={pendingAnswer && (!editingSaved || sessionIds.has(img.id)) ? deleteImage.mutate : undefined}
+                  onDelete={interactive && (!editingSaved || sessionIds.has(img.id)) ? deleteImage.mutate : undefined}
                   deleting={deleteImage.isPending && deleteImage.variables === img.id}
                 />
               ))}

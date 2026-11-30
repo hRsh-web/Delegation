@@ -126,9 +126,10 @@ export const EvidenceThumb = memo(function EvidenceThumb({ image, fallbackAlt = 
   );
   const isVideo = image.mimeType.startsWith('video/');
   const alt = image.originalFilename ?? fallbackAlt;
-  const weak = isVideo ? [] : qualityFlagsOf(image);
-  const failed = !isVideo && isFailedPhoto(image);
   const isVerifier = user?.role === 'ADMIN' || user?.role === 'PC';
+  // Quality flags are advice for the approver only, so the person taking the photo never sees them.
+  const weak = !isVideo && isVerifier ? qualityFlagsOf(image) : [];
+  const failed = !isVideo && isFailedPhoto(image);
   const canDeleteFailed = isVerifier;
   const photoTools = answerRightsOf(user?.role).photoTools;
   const showDelete = !!onDelete && (!failed || canDeleteFailed) && (!earlier || canDeleteFailed);
@@ -180,7 +181,7 @@ export const EvidenceThumb = memo(function EvidenceThumb({ image, fallbackAlt = 
           </span>
         )}
         {failed ? (
-          <span className="pointer-events-none absolute bottom-3 left-1 px-1.5 rounded-full bg-danger t-meta font-display font-semibold text-white" title={failureTitle(image)}>
+          <span className="pointer-events-none absolute bottom-3 left-1 px-1.5 rounded-full bg-danger t-meta font-display font-semibold text-white" title={failureTitle()}>
             {failureLabel(image)}
           </span>
         ) : weak.length > 0 && (

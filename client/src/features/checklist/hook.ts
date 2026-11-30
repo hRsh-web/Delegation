@@ -16,7 +16,6 @@ import { checklistInstanceApi, checklistItemHistoryApi, type AlarmSnoozeMinutes,
 import { checklistInstanceItemSubmissionApi } from '../../api/checklistInstanceItemSubmissions';
 import type { ChecklistImagePurpose, ChecklistInstanceItemSubmissionAccessory, TestRunFilter } from '../../api/checklistInstances';
 import type { CaptureMethod } from '../../api/ticket';
-import { weakPhotoMessage } from './photoQuality';
 import { checklistBulkImportApi, type BulkImportPublishPayload } from '../../api/checklistBulkImport';
 import { checklistCreateImportApi, type CreateImportPublishPayload } from '../../api/checklistCreateImport';
 import { useEntityMutation, notifyError, handleQueryRetry, invalidateScoreCaches } from '../../lib/queryHelpers';
@@ -636,8 +635,6 @@ export const useUploadChecklistInstanceImagesMutation = (instanceId: string) => 
           skipped += reply.skipped ?? 0;
           saved.push(...images);
           showUploadedPhotos(queryClient, instanceId, itemId, images);
-          const weak = weakPhotoMessage(images);
-          if (weak) toast.warning(weak, { duration: 10000 });
         }
         if (skipped > 0) {
           toast.warning(
@@ -653,7 +650,7 @@ export const useUploadChecklistInstanceImagesMutation = (instanceId: string) => 
       }
     },
     invalidateKeys: [KEYS.instanceDetail(instanceId)],
-    successMessage: (images) => (images.length === 0 || weakPhotoMessage(images) ? null : 'Photos uploaded'),
+    successMessage: (images) => (images.length === 0 ? null : 'Photos uploaded'),
     errorFallback: "Couldn't upload the photos. Try again.",
     retryable: true,
   });
@@ -670,9 +667,25 @@ export const useReviewChecklistInstanceImageMutation = (instanceId: string) =>
     retryable: true,
   });
 
+// Drops one photo from whichever item holds it. Only that item gets a new object, so the other
+// item cards keep their references and skip re-rendering.
+const withoutImage = (instance: ChecklistInstance | undefined, imageId: string): ChecklistInstance | undefined => {
+  if (!instance) return instance;
+  return {
+    ...instance,
+    items: instance.items.map((item) => (item.images?.some((img) => img.id === imageId)
+      ? { ...item, images: item.images.filter((img) => img.id !== imageId) }
+      : item)),
+  };
+};
+
 export const useDeleteChecklistInstanceImageMutation = (instanceId: string) =>
   useEntityMutation({
     mutationFn: (id: string) => checklistInstanceApi.deleteImage(id),
+    optimisticUpdate: {
+      keyPrefixes: [KEYS.instanceDetail(instanceId)],
+      apply: (id: string) => (old) => withoutImage(old as ChecklistInstance | undefined, id),
+    },
     invalidateKeys: [KEYS.instanceDetail(instanceId)],
     successMessage: 'Photo deleted',
     errorFallback: "Couldn't delete the photo. Try again.",

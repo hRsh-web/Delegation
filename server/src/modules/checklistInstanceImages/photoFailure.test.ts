@@ -25,21 +25,15 @@ describe("correction round photos", () => {
 })
 
 describe("isFailedPhoto", () => {
-    it("fails a photo the system flagged as blurry, unreadable or cropped", () => {
-        expect(isFailedPhoto({ qualityFlags: "BLURRY", reviewStatus: "NONE" })).toBe(true)
-        expect(isFailedPhoto({ qualityFlags: "TEXT_UNREADABLE", reviewStatus: "NONE" })).toBe(true)
-        expect(isFailedPhoto({ qualityFlags: "DARK,CROPPED", reviewStatus: "NONE" })).toBe(true)
-    })
-    it("leaves dark and bright photos as advice only", () => {
-        expect(isFailedPhoto({ qualityFlags: "DARK", reviewStatus: "NONE" })).toBe(false)
+    it("never fails a photo on quality flags alone", () => {
+        expect(isFailedPhoto({ qualityFlags: "BLURRY", reviewStatus: "NONE" })).toBe(false)
+        expect(isFailedPhoto({ qualityFlags: "TEXT_UNREADABLE", reviewStatus: "NONE" })).toBe(false)
+        expect(isFailedPhoto({ qualityFlags: "DARK,CROPPED", reviewStatus: "NONE" })).toBe(false)
         expect(isFailedPhoto({ qualityFlags: "BRIGHT", reviewStatus: "NONE" })).toBe(false)
-        expect(isFailedPhoto({ qualityFlags: null, reviewStatus: "NONE" })).toBe(false)
     })
-    it("fails whatever the approver rejected, even with no flags", () => {
+    it("fails whatever the approver rejected", () => {
         expect(isFailedPhoto({ qualityFlags: null, reviewStatus: "REJECTED" })).toBe(true)
-    })
-    it("lets the approver accept a flagged photo", () => {
-        expect(isFailedPhoto({ qualityFlags: "BLURRY", reviewStatus: "ACCEPTED" })).toBe(false)
+        expect(isFailedPhoto({ qualityFlags: "BLURRY", reviewStatus: "REJECTED" })).toBe(true)
     })
 })
 
@@ -51,12 +45,12 @@ describe("passingPhotos", () => {
             { id: "c", qualityFlags: null, reviewStatus: "REJECTED" },
             { id: "d", qualityFlags: "CROPPED", reviewStatus: "ACCEPTED" },
         ])
-        expect(kept.map((p) => p.id)).toEqual(["a", "d"])
+        expect(kept.map((p) => p.id)).toEqual(["a", "b", "d"])
     })
 })
 
 const clear = (n: number) => Array.from({ length: n }, () => ({ qualityFlags: null, reviewStatus: "NONE" }))
-const failed = (n: number) => Array.from({ length: n }, () => ({ qualityFlags: "BLURRY", reviewStatus: "NONE" }))
+const failed = (n: number) => Array.from({ length: n }, () => ({ qualityFlags: null, reviewStatus: "REJECTED" }))
 
 describe("photoRoomError", () => {
     it("allows up to 25 clear photos when the item sets no limit", () => {
