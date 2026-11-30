@@ -16,6 +16,11 @@ import { useAuth } from '../../context/AuthContext';
 import { useDepartmentsQuery, useStoresQuery } from '../tickets/hook';
 import { useOrgToday } from '../checklist/useOrgToday';
 import { windowFor } from '../dashboard/scorePeriods';
+import { PeriodTabControl } from '../dashboard/PeriodTabControl';
+
+type FillScope = 'week' | 'month';
+const FILL_SCOPES: readonly FillScope[] = ['week', 'month'];
+const FILL_SCOPE_LABEL: Record<FillScope, string> = { week: 'Week', month: 'Month' };
 import { useFillHeatmap } from './useAttention';
 import { PersonAttentionSheet } from './PersonAttentionSheet';
 import { LevelAvatar } from './AttentionParts';
@@ -31,6 +36,7 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
   const orgWide = user?.role === 'ADMIN' || user?.role === 'PC' || user?.role === 'OWNER';
   const today = useOrgToday();
   const [offset, setOffset] = useState(0);
+  const [scope, setScope] = useState<FillScope>('month');
   const [departmentId, setDepartmentId] = useState('');
   const [storeId, setStoreId] = useState('');
   const [query, setQuery] = useState('');
@@ -38,7 +44,7 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
   const [view, setView] = useStoredChoice<FillView>('fill-people-view', FILL_VIEWS, 'cards');
   const [filter, setFilter] = useState<FillFilter>('all');
   const [sort, setSort] = useState<FillSort>('low');
-  const win = windowFor('month', offset, today);
+  const win = windowFor(scope, offset, today);
   const heatmap = useFillHeatmap(win.from, win.to, departmentId, storeId);
   const departments = useDepartmentsQuery(orgWide);
   const stores = useStoresQuery(orgWide);
@@ -145,14 +151,16 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
             </button>
           </PopoverTrigger>
           <PopoverContent align="start" className="flex w-80 max-w-[90vw] flex-col gap-3">
+            {/* The server serves the day grid for up to two months, so Week and Month are the scopes here. */}
+            <PeriodTabControl value={scope} options={FILL_SCOPES} labels={FILL_SCOPE_LABEL} onChange={(next) => { setScope(next); setOffset(0); }} className="w-full" fill />
             <PeriodStepper
               label={win.label}
               onPrev={() => setOffset((o) => o - 1)}
               onNext={() => setOffset((o) => Math.min(0, o + 1))}
               nextDisabled={offset >= 0}
-              prevLabel="Previous month"
-              nextLabel="Next month"
-              todayLabel={offset !== 0 ? 'This month' : undefined}
+              prevLabel={`Previous ${FILL_SCOPE_LABEL[scope].toLowerCase()}`}
+              nextLabel={`Next ${FILL_SCOPE_LABEL[scope].toLowerCase()}`}
+              todayLabel={offset !== 0 ? `This ${FILL_SCOPE_LABEL[scope].toLowerCase()}` : undefined}
               onToday={offset !== 0 ? () => setOffset(0) : undefined}
             />
             {orgWide && (
