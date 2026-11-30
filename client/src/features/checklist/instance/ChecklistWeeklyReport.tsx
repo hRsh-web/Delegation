@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AlertTriangle, BarChart3, Building2, CalendarCheck2, CalendarRange, ChevronRight, Grid3x3, ListChecks, MoreHorizontal, Search, SearchX, Store, XCircle } from 'lucide-react';
+import { AlertTriangle, BarChart3, Building2, CalendarRange, ChevronRight, Grid3x3, ListChecks, MoreHorizontal, Search, SearchX, Store, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Combobox, Dropdown, EmptyState, ExportMenu, InlineError, Input, PageHeader, PANEL_CLASS, PeriodStepper, SelectDropdown, Skeleton, SlidingTabs, type SlidingTabOption } from '../../../components';
+import { Combobox, Dropdown, EmptyState, ExportMenu, InlineError, Input, PANEL_CLASS, PeriodStepper, SelectDropdown, Skeleton, SlidingTabs, type SlidingTabOption } from '../../../components';
 import { exportWholePct, exportTitle, type TableRows } from '../../../lib/exportTable';
 import { formatWholePct } from '../../../lib/percent';
 import { useStoresQuery, usePeriodReportQuery, useDepartmentScoresQuery } from '../hook';
@@ -201,7 +201,6 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
   const showStoreFilter = view !== 'stores';
   const showDepartmentFilter = canPickDepartment && view !== 'departments';
   const departmentName = canPickDepartment ? departments.find((d) => d.id === departmentId)?.name : undefined;
-  const fillCsvTitle = exportTitle({ what: 'Checklist fill', from: range.from, to: range.to, period: range.label, filters: { Store: storeName, Department: departmentName } });
   const controlsBadgeCount = (offset !== 0 ? 1 : 0) + (storeId ? 1 : 0) + (departmentId ? 1 : 0) + (show !== 'all' ? 1 : 0);
   const filterChips: FilterChipItem[] = [
     ...(storeId && showStoreFilter ? [{ key: 'store', label: storeName ?? 'Store', onClear: () => setStoreId('') }] : []),
@@ -213,8 +212,6 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <PageHeader icon={CalendarCheck2} title="Report" subtitle="Checklist scores by checklist, department and store, with the winner for each week, month or year. Tickets and delegations are in Scores." />
-
       {/* The stats lead the page. They are worked out from the rows below, so search and Show change them too. */}
       {view === 'checklists' && isPending && <StatsSkeleton />}
       {view === 'checklists' && data && !!rows?.length && summary && (
@@ -240,7 +237,18 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
       )}
 
       <section aria-label="Report controls" className="flex flex-wrap items-center gap-2">
-        <FilterPanel label={view === 'periods' ? 'Filters' : range.label} count={controlsBadgeCount} onReset={() => patch({ storeId: '', departmentId: '', rshow: 'all' })}>
+        <FilterPanel
+          label={view === 'periods' ? 'Filters' : range.label}
+          count={controlsBadgeCount}
+          onReset={() => patch({ storeId: '', departmentId: '', rshow: 'all' })}
+          step={view === 'periods' ? undefined : {
+            onPrev: () => setOffset((o) => o - 1),
+            onNext: () => setOffset((o) => Math.min(0, o + 1)),
+            nextDisabled: offset >= 0,
+            prevLabel: `Previous ${periodWord}`,
+            nextLabel: `Next ${periodWord}`,
+          }}
+        >
           {leading && <FilterSection title="View">{leading}</FilterSection>}
           <FilterSection title="Report">
             <SelectDropdown aria-label="Report" label="Report" value={view} options={VIEW_CHOICES} onChange={setView} />
@@ -248,16 +256,23 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
           {view !== 'periods' && (
             <FilterSection title="Period">
               <SelectDropdown aria-label="Period" label="Period" value={period} options={PERIOD_OPTIONS} onChange={setPeriod} />
-              <PeriodStepper
-                label={range.label}
-                onPrev={() => setOffset((o) => o - 1)}
-                onNext={() => setOffset((o) => Math.min(0, o + 1))}
-                nextDisabled={offset >= 0}
-                prevLabel={`Previous ${periodWord}`}
-                nextLabel={`Next ${periodWord}`}
-                todayLabel={offset !== 0 ? `This ${periodWord}` : undefined}
-                onToday={() => setOffset(0)}
-              />
+              <div className="sm:hidden">
+                <PeriodStepper
+                  label={range.label}
+                  onPrev={() => setOffset((o) => o - 1)}
+                  onNext={() => setOffset((o) => Math.min(0, o + 1))}
+                  nextDisabled={offset >= 0}
+                  prevLabel={`Previous ${periodWord}`}
+                  nextLabel={`Next ${periodWord}`}
+                  todayLabel={offset !== 0 ? `This ${periodWord}` : undefined}
+                  onToday={() => setOffset(0)}
+                />
+              </div>
+              {offset !== 0 && (
+                <button type="button" onClick={() => setOffset(0)} className="hidden min-h-8 w-fit cursor-pointer items-center rounded-lg t-meta font-display font-semibold text-primary-700 outline-none hover:text-primary-900 focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:inline-flex dark:text-primary-300">
+                  Back to this {periodWord}
+                </button>
+              )}
             </FilterSection>
           )}
           {(showStoreFilter || showDepartmentFilter) && (
@@ -366,7 +381,7 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
                 {visibleRows.length === rows.length ? `${rows.length} ${rows.length === 1 ? 'checklist' : 'checklists'}` : `${visibleRows.length} of ${rows.length} checklists`}
               </p>
               <p className="t-meta font-display text-text-muted">Each row is one checklist with everyone's runs counted together. Tap the arrow to see each person. Completion is checklists filled out of due, and Compliance is answers right. Click Completion to download the full breakdown as CSV.</p>
-              <FillMatrix data={shownData} today={today} label={range.label} csvTitle={fillCsvTitle} people={people} />
+              <FillMatrix data={shownData} today={today} label={range.label} people={people} />
             </>
           )}
 

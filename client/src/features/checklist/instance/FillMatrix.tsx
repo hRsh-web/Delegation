@@ -121,7 +121,8 @@ const openNote = (open: number) => (open ? `+${open} open` : undefined);
 
 interface MatrixRowProps {
   row: WeeklyReportRow;
-  onDownload: () => void;
+  /** Only the Scores page offers a CSV from the table. Elsewhere the page's Export is the one way out. */
+  onDownload?: () => void;
   /** A folded checklist that has people to show underneath. */
   expandable?: boolean;
   expanded?: boolean;
@@ -154,16 +155,20 @@ const MatrixRow = memo(({ row, onDownload, expandable = false, expanded = false,
     {row.cells.map(cell => (
       <td key={cell.date} className="px-1 py-1 text-center align-middle"><FillCell cell={cell} name={row.name} /></td>
     ))}
-    <td className={cn(COUNT_CELL_CLASS, 'p-0')}>
-      <button
-        type="button"
-        onClick={onDownload}
-        title={`Download ${row.name}'s fill as CSV`}
-        aria-label="Download the fill table as CSV"
-        className="flex w-full cursor-pointer justify-end rounded-lg px-3 py-2.5 outline-none transition-colors duration-150 hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500/40"
-      >
+    <td className={cn(COUNT_CELL_CLASS, onDownload && 'p-0')}>
+      {onDownload ? (
+        <button
+          type="button"
+          onClick={onDownload}
+          title={`Download ${row.name}'s fill as CSV`}
+          aria-label="Download the fill table as CSV"
+          className="flex w-full cursor-pointer justify-end rounded-lg px-3 py-2.5 outline-none transition-colors duration-150 hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500/40"
+        >
+          <FillCountCell done={row.completed} due={row.due} pct={row.completion} note={openNote(row.open)} unit={row.due === 1 ? 'day' : 'days'} />
+        </button>
+      ) : (
         <FillCountCell done={row.completed} due={row.due} pct={row.completion} note={openNote(row.open)} unit={row.due === 1 ? 'day' : 'days'} />
-      </button>
+      )}
     </td>
     <td className={cn(COUNT_CELL_CLASS, 'border-l border-border/60')}>
       <FillCountCell done={row.answersGood} due={row.answersChecked} pct={row.compliance} emptyTitle="No answers were checked in this period" />
@@ -176,7 +181,8 @@ interface FillMatrixProps {
   data: WeeklyReport;
   today: string;
   label: string;
-  csvTitle: string | readonly string[];
+  /** Give a title to turn on the Completion header's CSV download. */
+  csvTitle?: string | readonly string[];
   /** One row per person's copy of a checklist. When given, a checklist with several people can expand to show them. */
   people?: readonly WeeklyReportRow[];
 }
@@ -190,7 +196,7 @@ export const FillMatrix = ({ data, today, label, csvTitle, people }: FillMatrixP
     if (!next.delete(id)) next.add(id);
     return next;
   });
-  const downloadCsv = () => downloadCsvNow('checklist-fill', fillMatrixRows(data), csvTitle);
+  const downloadCsv = csvTitle ? () => downloadCsvNow('checklist-fill', fillMatrixRows(data), csvTitle) : undefined;
   return (
     <>
       <div role="region" aria-label="Fill matrix, scrolls sideways" tabIndex={0} className={cn(PANEL_CLASS, 'max-h-[min(72svh,56rem)] overflow-auto overscroll-x-contain outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40')}>
@@ -212,16 +218,18 @@ export const FillMatrix = ({ data, today, label, csvTitle, people }: FillMatrixP
                   )}
                 </th>
               ))}
-              <th scope="col" className={cn(COUNT_HEAD_CLASS, 'sticky top-0 z-20 border-b border-border bg-surface p-0')}>
-                <button
-                  type="button"
-                  onClick={downloadCsv}
-                  title="Checklists filled out of checklists due. Click to download as CSV"
-                  className="group flex h-full w-full cursor-pointer items-center justify-end gap-1 px-3 py-2.5 outline-none transition-colors duration-150 hover:text-primary-700 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500/40 dark:hover:text-primary-300"
-                >
-                  Completion
-                  <Download className="size-3.5 shrink-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100" aria-hidden="true" />
-                </button>
+              <th scope="col" className={cn(COUNT_HEAD_CLASS, 'sticky top-0 z-20 border-b border-border bg-surface', downloadCsv && 'p-0')} title="Checklists filled out of checklists due">
+                {downloadCsv ? (
+                  <button
+                    type="button"
+                    onClick={downloadCsv}
+                    title="Checklists filled out of checklists due. Click to download as CSV"
+                    className="group flex h-full w-full cursor-pointer items-center justify-end gap-1 px-3 py-2.5 outline-none transition-colors duration-150 hover:text-primary-700 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500/40 dark:hover:text-primary-300"
+                  >
+                    Completion
+                    <Download className="size-3.5 shrink-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100" aria-hidden="true" />
+                  </button>
+                ) : 'Completion'}
               </th>
               <th scope="col" className={cn(COUNT_HEAD_CLASS, 'sticky top-0 z-20 border-l border-b border-border bg-surface')} title="Good answers out of checked answers. Critical questions count twice">Compliance</th>
             </tr>
