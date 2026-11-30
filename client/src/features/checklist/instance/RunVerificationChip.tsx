@@ -6,9 +6,12 @@ import type { ChecklistInstance } from '../../../api/checklistInstances';
 export const RunVerificationChip = memo(function RunVerificationChip({
   instance,
   className,
+  compactOnMobile = false,
 }: {
   instance: ChecklistInstance;
   className?: string;
+  /** On phones the status icon stands in for the words. */
+  compactOnMobile?: boolean;
 }) {
   const { verification, isComplete } = getInstanceView(instance);
   const statusKey =
@@ -21,6 +24,7 @@ export const RunVerificationChip = memo(function RunVerificationChip({
       status={statusKey}
       label={verification.label}
       className={className}
+      compactOnMobile={compactOnMobile}
     />
   );
 });
