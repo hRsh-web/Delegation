@@ -125,6 +125,10 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
     : shownAnswer ? actionsFor(shownAnswer) : [];
   const needsPhoto = activeActions.includes('REQUIRE_PHOTO') || (shownAnswer === 'YES' && photoRequiredOnYesAnyway);
   const needsReason = activeActions.includes('ASK_REASON');
+  // Before an answer is picked, the photo icon still shows if either answer needs a photo, so the
+  // person can see at a glance that this question needs one.
+  const photoOnSomeAnswer = yesActions.includes('REQUIRE_PHOTO') || noActions.includes('REQUIRE_PHOTO') || photoRequiredOnYesAnyway;
+  const showPhotoIcon = needsPhoto || (interactive && !shownAnswer && photoOnSomeAnswer);
   const conditionalPurpose = shownAnswer ? (`CONDITIONAL_${shownAnswer}` as const) : null;
   const images = (item.images ?? []).filter((img) => img.purpose === conditionalPurpose);
   const sessionPhotos = images.filter((img) => !baselinePhotos.current.has(img.id));
@@ -396,7 +400,7 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
             </button>
           )}
         </div>
-        {needsPhoto && <PhotoStatusIcon count={passingPhotos(images).length} />}
+        {showPhotoIcon && <PhotoStatusIcon count={passingPhotos(images).length} />}
         {remarkControl}
         {interactive && guideLines.length > 0 && <AnswerGuide label={item.label} lines={guideLines} />}
       </div>
