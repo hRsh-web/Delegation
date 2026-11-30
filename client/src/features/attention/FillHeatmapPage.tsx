@@ -246,14 +246,14 @@ export const FillHeatmapPage = () => {
                     <tr>
                       <th scope="col" className="sticky left-0 top-0 z-30 border-b border-border/60 bg-surface px-3 py-2 text-left t-meta font-display font-semibold text-text-secondary">Person</th>
                       {data!.days.map((d) => (
-                        <th key={d} scope="col" data-today={d === data!.today} className={cn('sticky top-0 z-20 w-7 min-w-7 border-b border-border/60 bg-surface px-0.5 py-2 text-center', d === data!.today && 'bg-[color-mix(in_oklab,var(--color-primary-500)_10%,var(--color-surface))]')}>
+                        <th key={d} scope="col" data-today={d === data!.today} className={cn('sticky top-0 z-20 w-6 min-w-6 border-b border-border/60 bg-surface px-0 py-2 text-center', d === data!.today && 'bg-[color-mix(in_oklab,var(--color-primary-500)_10%,var(--color-surface))]')}>
                           <span className="flex flex-col items-center leading-tight">
                             <span className="t-meta font-semibold tabular-nums text-text-secondary">{Number(d.slice(8))}</span>
                             <span className="t-meta text-text-muted">{weekdayOf(d).slice(0, 1)}</span>
                           </span>
                         </th>
                       ))}
-                      <th scope="col" className={cn(COUNT_HEAD_CLASS, 'sticky top-0 z-20 border-b border-border/60 bg-surface p-0')}>
+                      <th scope="col" className={cn(COUNT_HEAD_CLASS, 'w-28 min-w-28 sticky top-0 z-20 border-b border-border/60 bg-surface p-0')}>
                         <button
                           type="button"
                           onClick={downloadCompletionCsv}
@@ -264,7 +264,7 @@ export const FillHeatmapPage = () => {
                           <Download className="size-3.5 shrink-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100" aria-hidden="true" />
                         </button>
                       </th>
-                      <th scope="col" className={cn(COUNT_HEAD_CLASS, 'sticky top-0 z-20 border-l border-b border-border/60 bg-surface')} title="Good answers out of checked answers they gave. Critical questions count twice. Separated out: it measures accuracy, not fill">Compliance</th>
+                      <th scope="col" className={cn(COUNT_HEAD_CLASS, 'w-28 min-w-28 sticky top-0 z-20 border-l border-b border-border/60 bg-surface')} title="Good answers out of checked answers they gave. Critical questions count twice. Separated out: it measures accuracy, not fill">Compliance</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/60">
@@ -288,7 +288,7 @@ export const FillHeatmapPage = () => {
                           </button>
                         </th>
                         {p.cells.map((c) => (
-                          <td key={c.date} className={cn('px-0.5 py-1.5 text-center', c.date === data!.today && 'bg-primary-500/10')}>
+                          <td key={c.date} className={cn('px-0 py-1.5 text-center', c.date === data!.today && 'bg-primary-500/10')}>
                             <span
                               title={`${dayMonthOf(c.date)}: ${DAY_LOOK[c.state].label}${c.total ? ` (${c.done} of ${c.total})` : ''}`}
                               className={cn('mx-auto flex size-5 sm:size-6 items-center justify-center rounded-md', DAY_LOOK[c.state].cell)}
@@ -298,7 +298,7 @@ export const FillHeatmapPage = () => {
                             <span className="sr-only">{`${dayMonthOf(c.date)} ${DAY_LOOK[c.state].label}`}</span>
                           </td>
                         ))}
-                        <td className={cn(COUNT_CELL_CLASS, 'p-0')}>
+                        <td className={cn(COUNT_CELL_CLASS, 'w-28 min-w-28 p-0')}>
                           <button
                             type="button"
                             onClick={downloadCompletionCsv}
@@ -309,7 +309,7 @@ export const FillHeatmapPage = () => {
                             <FillCountCell done={p.due - p.missed} due={p.due} pct={p.fillRate} unit={p.due === 1 ? 'day' : 'days'} />
                           </button>
                         </td>
-                        <td className={cn(COUNT_CELL_CLASS, 'border-l border-border/60')}>
+                        <td className={cn(COUNT_CELL_CLASS, 'w-28 min-w-28 border-l border-border/60')}>
                           <FillCountCell done={p.answersGood} due={p.answersChecked} pct={p.compliancePct} emptyTitle="No answers of theirs were checked in this month" />
                         </td>
                       </tr>
