@@ -42,14 +42,23 @@ export const FillHub = ({ tab }: { tab?: 'compliance' }) => {
     }, { replace: true });
   };
 
+  // The toggle lives inside each view's filter panel. Compliance has no panel, so it keeps its own row.
+  const switcher = <PeriodTabControl value={current} options={options} labels={LABELS} onChange={choose} className="w-full" fill />;
   return (
     <div className="flex flex-col gap-5">
-      <PeriodTabControl value={current} options={options} labels={LABELS} onChange={choose} className="w-full sm:w-fit" fill />
-      {current === 'person' && <FillHeatmapPage />}
-      {current !== 'person' && (
+      {current === 'person' && <FillHeatmapPage leading={switcher} />}
+      {current === 'checklist' && (
         <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
-          {current === 'checklist' ? <ChecklistWeeklyReport /> : <ChecklistComplianceBoard />}
+          <ChecklistWeeklyReport leading={switcher} />
         </Suspense>
+      )}
+      {current === 'compliance' && (
+        <>
+          {switcher}
+          <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
+            <ChecklistComplianceBoard />
+          </Suspense>
+        </>
       )}
     </div>
   );

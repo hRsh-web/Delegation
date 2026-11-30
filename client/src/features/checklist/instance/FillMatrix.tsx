@@ -37,6 +37,12 @@ const Ring = ({ percent, tone, dashed, size = 28, children }: { percent: number;
 
 const CELL_BOX = 'inline-flex items-center justify-center size-11 sm:size-10';
 
+// Right and wrong answers read as rounded badges: green tick for filled on time, red cross for not filled.
+const BADGE_TONE: Partial<Record<WeeklyCellState, string>> = {
+  done: 'border-vivid-green bg-vivid-green/10 text-vivid-green-text',
+  missed: 'border-vivid-red bg-vivid-red/10 text-vivid-red-text',
+};
+
 export const FillCell = memo(({ cell, name }: { cell: WeeklyCell; name: string }) => {
   const s = STATE[cell.state];
   const percent = cell.total ? Math.round((cell.done / cell.total) * 100) : 0;
@@ -82,6 +88,7 @@ export const FillCell = memo(({ cell, name }: { cell: WeeklyCell; name: string }
     );
   }
   const full = cell.state === 'done' || cell.state === 'late';
+  const badge = BADGE_TONE[cell.state];
   return (
     <Link
       to={`/checklists/${cell.runId}`}
@@ -89,7 +96,13 @@ export const FillCell = memo(({ cell, name }: { cell: WeeklyCell; name: string }
       aria-label={label}
       className={cn(CELL_BOX, 'rounded-lg hover:bg-surface-hover transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40')}
     >
-      <Ring percent={full ? 100 : percent} tone={s.tone}>{Icon && <Icon size={12} strokeWidth={3} />}</Ring>
+      {badge && Icon ? (
+        <span className={cn('flex size-7 items-center justify-center rounded-lg border-2', badge)}>
+          <Icon size={14} strokeWidth={3} aria-hidden />
+        </span>
+      ) : (
+        <Ring percent={full ? 100 : percent} tone={s.tone}>{Icon && <Icon size={12} strokeWidth={3} />}</Ring>
+      )}
     </Link>
   );
 });
