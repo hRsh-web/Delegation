@@ -31,6 +31,7 @@ const VIEW_OPTIONS: SlidingTabOption<ReportView>[] = [
   { value: 'stores', label: 'Stores', icon: Store },
   { value: 'periods', label: 'Week to year', shortLabel: 'Trend', icon: CalendarRange },
 ];
+const VIEW_CHOICES = VIEW_OPTIONS.map(({ value, label }) => ({ value, label }));
 const PERIOD_OPTIONS = PERIODS.map((value) => ({ value, label: PERIOD_LABEL[value] }));
 
 const STRIP = cn(PANEL_CLASS, 'grid grid-cols-2 sm:grid-cols-4 gap-px bg-border overflow-hidden');
@@ -166,9 +167,7 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
       <PageHeader icon={CalendarCheck2} title="Report" subtitle="Checklist scores by checklist, department and store, with the winner for each week, month or year. Tickets and delegations are in Scores." />
 
       <section aria-label="Report controls" className={cn(PANEL_CLASS, 'flex flex-col gap-3 p-3 sm:p-4')}>
-        {leading}
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <SlidingTabs label="Report view" value={view} options={VIEW_OPTIONS} onChange={setView} size="sm" fill="phone" className="max-sm:w-full" />
         <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
           <Popover>
             <PopoverTrigger asChild>
@@ -182,7 +181,14 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
                 <CountBadge count={controlsBadgeCount} label={`${controlsBadgeCount} filters applied`} />
               </button>
             </PopoverTrigger>
-            <PopoverContent align="start" className="flex w-80 max-w-[90vw] flex-col gap-3">
+            <PopoverContent align="start" className="flex max-h-[80svh] w-80 max-w-[90vw] flex-col gap-3 overflow-y-auto">
+              {leading && (
+                <div className="flex flex-col gap-1.5">
+                  <span className="t-meta font-display font-semibold text-text-secondary">View</span>
+                  {leading}
+                </div>
+              )}
+              <SelectDropdown aria-label="Report" label="Report" value={view} options={VIEW_CHOICES} onChange={setView} />
               {view !== 'periods' && (
                 <div className="flex flex-col gap-2">
                   <SelectDropdown aria-label="Period" label="Period" value={period} options={PERIOD_OPTIONS} onChange={(next) => { setPeriod(next); setOffset(0); }} />

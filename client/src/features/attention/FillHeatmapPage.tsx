@@ -210,7 +210,6 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
       <PageHeader icon={Grid3x3} title="Checklist Fill" subtitle="Who filled their daily checklists, day by day. Tap a name for their live view." />
 
       <section aria-label="Filters" className={cn(PANEL_CLASS, 'flex flex-col gap-3 p-3 sm:p-4')}>
-        {leading}
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <Popover>
           <PopoverTrigger asChild>
@@ -224,8 +223,20 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
               <CountBadge count={activeFilterCount} label={`${activeFilterCount} filters applied`} />
             </button>
           </PopoverTrigger>
-          <PopoverContent align="start" className="flex w-80 max-w-[90vw] flex-col gap-3">
-            {/* The server serves the day grid for up to two months, so Week and Month are the scopes here. */}
+          <PopoverContent align="start" className="flex max-h-[80svh] w-80 max-w-[90vw] flex-col gap-3 overflow-y-auto">
+            {leading && (
+              <div className="flex flex-col gap-1.5">
+                <span className="t-meta font-display font-semibold text-text-secondary">View</span>
+                {leading}
+              </div>
+            )}
+            {isDayScope && (
+              <div className="flex flex-col gap-1.5">
+                <span className="t-meta font-display font-semibold text-text-secondary">Layout</span>
+                <SlidingTabs label="Layout" value={view} options={FILL_VIEW_OPTIONS} onChange={setView} size="sm" fill />
+              </div>
+            )}
+            {/* Week and Month show the day grid. Year and All show one total per person. */}
             <PeriodTabControl value={scope} options={FILL_SCOPES} labels={FILL_SCOPE_LABEL} onChange={(next) => { setScope(next); setOffset(0); }} className="w-full" fill />
             {scope !== 'all' && (
               <PeriodStepper
@@ -276,7 +287,6 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
           <div className="flex-1 sm:w-64 sm:flex-none">
             <Input id="fill-search" icon={Search} placeholder="Search a name" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" aria-label="Search people" />
           </div>
-          {isDayScope && <SlidingTabs label="View" value={view} options={FILL_VIEW_OPTIONS} onChange={setView} size="sm" />}
           <ExportMenu
             disabled={isDayScope ? !rows.length : !periodRows.length}
             aria-label="Export the fill chart"
