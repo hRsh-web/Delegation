@@ -5,6 +5,9 @@ import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
 import { useIsMobile } from '../../lib/useMediaQuery';
 import { usePrefetchRoute } from '../../lib/routePrefetch';
+import { useOrgToday } from '../../features/checklist/useOrgToday';
+import { useChecklistReportDownload } from '../../features/checklist/report/useChecklistReport';
+import { windowFor } from '../../features/dashboard/scorePeriods';
 import { useSwipeToClose } from '../../lib/useSwipeToClose';
 import { useTaskSummaryQuery } from '../../features/tasks/hook';
 import { useTicketSummaryQuery } from '../../features/tickets/hook';
@@ -41,7 +44,16 @@ interface NavChild {
   to: string;
   label: string;
   soon?: boolean;
+  /** An action instead of a link. `to` is then only a unique key. */
+  onSelect?: () => void;
 }
+
+const FILL_EXPORT_RANGES = [
+  { key: 'week', label: 'Export weekly' },
+  { key: 'month', label: 'Export monthly' },
+  { key: 'year', label: 'Export yearly' },
+  { key: 'all', label: 'Export all time' },
+] as const;
 
 interface NavItem {
   to: string;
@@ -131,6 +143,17 @@ const SidebarImpl = ({ isOpen, user, onNavigate, onToggleCollapse }: SidebarProp
   const isManager = user?.role === 'MANAGER';
   const isSenior = user?.role === 'SENIOR';
   const isOwner = user?.role === 'OWNER';
+  // Checklist-only exports, straight from the sidebar. Each downloads one workbook for its range.
+  const fillToday = useOrgToday();
+  const fillDownload = useChecklistReportDownload();
+  const fillExportChildren: NavChild[] = FILL_EXPORT_RANGES.map((r) => ({
+    to: `/team/fill?export=${r.key}`,
+    label: r.label,
+    onSelect: () => {
+      const range = r.key === 'all' ? { from: '2000-01-01', to: fillToday } : windowFor(r.key, 0, fillToday);
+      fillDownload.mutate({ params: { from: range.from, to: range.to, groupBy: 'both' }, format: 'xlsx' });
+    },
+  }));
   const canBeNamedReviewer = !!user && !isAdmin && !isPC && !isManager && !isSenior && user.role !== 'APPROVAL_MANAGER';
   const { data: reviewQueue } = usePendingVerificationChecklistInstancesQuery(1, canBeNamedReviewer);
   const hasReviewsWaiting = canBeNamedReviewer && (reviewQueue?.pages[0]?.meta?.total ?? 0) > 0;
@@ -267,14 +290,14 @@ const SidebarImpl = ({ isOpen, user, onNavigate, onToggleCollapse }: SidebarProp
     { to: '/admin/owner', icon: Crown, label: 'Owner view', tint: 'primary' },
     { to: '/admin', icon: LayoutDashboard, label: 'Overview', tint: 'info' },
     { to: '/admin/scores', icon: ListOrdered, label: 'Scores', tint: 'warning' },
-    { to: '/team/fill', icon: Grid3x3, label: 'Checklist Fill', tint: 'success' },
+    { to: '/team/fill', icon: Grid3x3, label: 'Checklist Fill', tint: 'success', children: fillExportChildren },
     { to: '/leave', icon: CalendarOff, label: 'Leave', tint: 'success' },
   ];
 
   const adminNavItems: NavItem[] = isOwner ? ownerNavItems : [
     ...(isManager || isSenior ? [{ to: '/analytics', icon: BarChart3, label: 'Analytics', tint: 'info' }] : []),
     ...(isManager || isSenior ? [{ to: '/admin/scores', icon: ListOrdered, label: 'Scores', tint: 'warning' }] : []),
-    ...(isManager || isSenior ? [{ to: '/team/fill', icon: Grid3x3, label: 'Checklist Fill', tint: 'success' }] : []),
+    ...(isManager || isSenior ? [{ to: '/team/fill', icon: Grid3x3, label: 'Checklist Fill', tint: 'success', children: fillExportChildren }] : []),
     ...(isManager || isSenior ? [{ to: '/tickets/approvals', icon: ShieldQuestion, label: 'Team approvals', tint: 'coral' }] : []),
     ...(user?.role === 'APPROVAL_MANAGER'
       ? [{ to: '/verify', icon: ShieldQuestion, label: 'Verification Queue', tint: 'coral' }]
@@ -474,6 +497,19 @@ const SidebarImpl = ({ isOpen, user, onNavigate, onToggleCollapse }: SidebarProp
             <div className="min-h-0">
               <div className="flex flex-col gap-1 pt-1 pb-2 pl-8">
                 {children!.map((child) => {
+                  if (child.onSelect) {
+                    return (
+                      <button
+                        key={child.to}
+                        type="button"
+                        onClick={() => { child.onSelect?.(); handleNavClick(); }}
+                        className={`rounded-lg px-3 t-meta font-medium text-text-secondary text-left outline-none cursor-pointer transition-colors duration-150 hover:bg-surface-hover hover:text-text focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500/40 ${isDrawer ? 'flex min-h-11 items-center py-2.5' : 'py-1.5'}`}
+                      >
+                        {child.label}
+                      </button>
+                    );
+                  }
+
                   if (child.soon) {
                     return (
                       <span

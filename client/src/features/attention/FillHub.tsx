@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, useNavigate } from 'react-router';
+import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { Skeleton } from '../../components';
 import { ADMIN_AREA_ROLES } from '../../api/auth';
 import { useAuth } from '../../context/AuthContext';
@@ -12,21 +12,43 @@ const ChecklistComplianceBoard = lazy(() => import('../checklist').then((m) => (
 type FillTab = 'person' | 'checklist' | 'compliance';
 
 const LABELS: Record<FillTab, string> = { person: 'By person', checklist: 'By checklist', compliance: 'Compliance' };
-const PATH: Record<FillTab, string> = { person: '/team/fill', checklist: '/team/fill/checklists', compliance: '/team/fill/compliance' };
 
-export const FillHub = ({ tab }: { tab: FillTab }) => {
+// By person and By checklist share one page. The grouping lives in `?by=checklist`, so switching
+// swaps the body in place and never changes the page. Compliance keeps its own route.
+export const FillHub = ({ tab }: { tab?: 'compliance' }) => {
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
   const { user } = useAuth();
   const canSeeCompliance = !!user && ADMIN_AREA_ROLES.includes(user.role);
-  const tabs: readonly FillTab[] = canSeeCompliance ? ['person', 'checklist', 'compliance'] : ['person', 'checklist'];
-  if (tab === 'compliance' && user && !canSeeCompliance) return <Navigate to="/team/fill/checklists" replace />;
+  if (tab === 'compliance' && user && !canSeeCompliance) return <Navigate to="/team/fill" replace />;
+
+  const current: FillTab = tab === 'compliance' ? 'compliance' : params.get('by') === 'checklist' ? 'checklist' : 'person';
+  const options: readonly FillTab[] = canSeeCompliance ? ['person', 'checklist', 'compliance'] : ['person', 'checklist'];
+
+  const choose = (next: FillTab) => {
+    if (next === 'compliance') {
+      void navigate('/team/fill/compliance');
+      return;
+    }
+    if (tab === 'compliance') {
+      void navigate({ pathname: '/team/fill', search: next === 'checklist' ? '?by=checklist' : '' });
+      return;
+    }
+    setParams((prev) => {
+      const solo = new URLSearchParams(prev);
+      if (next === 'checklist') solo.set('by', 'checklist');
+      else solo.delete('by');
+      return solo;
+    }, { replace: true });
+  };
+
   return (
     <div className="flex flex-col gap-5">
-      <PeriodTabControl value={tab} options={tabs} labels={LABELS} onChange={(next) => void navigate(PATH[next])} className="w-full sm:w-fit" fill />
-      {tab === 'person' && <FillHeatmapPage />}
-      {tab !== 'person' && (
+      <PeriodTabControl value={current} options={options} labels={LABELS} onChange={choose} className="w-full sm:w-fit" fill />
+      {current === 'person' && <FillHeatmapPage />}
+      {current !== 'person' && (
         <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
-          {tab === 'checklist' ? <ChecklistWeeklyReport /> : <ChecklistComplianceBoard />}
+          {current === 'checklist' ? <ChecklistWeeklyReport /> : <ChecklistComplianceBoard />}
         </Suspense>
       )}
     </div>

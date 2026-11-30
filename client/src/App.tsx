@@ -332,8 +332,8 @@ const router = createBrowserRouter([
         path: '/team/fill',
         element: <ScoresLayout />,
         children: [
-          { index: true, element: <FillHub tab="person" /> },
-          { path: 'checklists', element: <FillHub tab="checklist" /> },
+          { index: true, element: <FillHub /> },
+          { path: 'checklists', element: <Navigate to="/team/fill?by=checklist" replace /> },
           { path: 'compliance', element: <FillHub tab="compliance" /> },
         ],
       },
