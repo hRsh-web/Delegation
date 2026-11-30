@@ -18,10 +18,16 @@ import { useOrgToday } from '../checklist/useOrgToday';
 import { windowFor } from '../dashboard/scorePeriods';
 import { PeriodTabControl } from '../dashboard/PeriodTabControl';
 
-type FillScope = 'week' | 'month';
-const FILL_SCOPES: readonly FillScope[] = ['week', 'month'];
-const FILL_SCOPE_LABEL: Record<FillScope, string> = { week: 'Week', month: 'Month' };
-import { useFillHeatmap } from './useAttention';
+type FillScope = 'week' | 'month' | 'year' | 'all';
+const FILL_SCOPES: readonly FillScope[] = ['week', 'month', 'year', 'all'];
+const FILL_SCOPE_LABEL: Record<FillScope, string> = { week: 'Week', month: 'Month', year: 'Year', all: 'All' };
+// Week and Month show the day grid. Year and All show one total per person, so they start from the first day on record.
+const ALL_DATA_FROM = '2000-01-01';
+type PeriodKey = 'completion' | 'people' | 'perfect' | 'notFilled';
+import { useCanOversee, useFillHeatmap } from './useAttention';
+import { FillPeriodTable } from './FillPeriodTable';
+import { useScoreExplorer } from '../scores/useScoreExplorer';
+import { sortRows } from '../scores/scoresDisplay';
 import { PersonAttentionSheet } from './PersonAttentionSheet';
 import { LevelAvatar } from './AttentionParts';
 import { DAY_LOOK, dayMonthOf, pctText, weekdayOf } from './attentionDisplay';
@@ -44,8 +50,9 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
   const [view, setView] = useStoredChoice<FillView>('fill-people-view', FILL_VIEWS, 'cards');
   const [filter, setFilter] = useState<FillFilter>('all');
   const [sort, setSort] = useState<FillSort>('low');
-  const win = windowFor(scope, offset, today);
-  const heatmap = useFillHeatmap(win.from, win.to, departmentId, storeId);
+  const isDayScope = scope === 'week' || scope === 'month';
+  const win = scope === 'all' ? { from: ALL_DATA_FROM, to: today, label: 'All data' } : windowFor(scope, offset, today);
+  const heatmap = useFillHeatmap(win.from, win.to, departmentId, storeId, isDayScope);
   const departments = useDepartmentsQuery(orgWide);
   const stores = useStoresQuery(orgWide);
 
@@ -82,6 +89,51 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
     { key: 'perfect', kind: 'completed', label: 'Never missed', short: 'Perfect', help: 'People who filled every day that was due' },
     { key: 'repeat', kind: 'late', label: 'People missing 2+ days', short: '2+ days', help: 'People who missed two or more days in a row' },
   ], [summary.fill]);
+
+  // Year and All: each person's totals for the whole range, from the scores explorer (no two-month cap).
+  const canOversee = useCanOversee();
+  const periodParams = isDayScope || !canOversee
+    ? null
+    : { from: win.from, to: win.to, view: 'person' as const, departmentId: departmentId || undefined, storeId: storeId || undefined };
+  const periodExplorer = useScoreExplorer(periodParams, !!periodParams);
+  const periodRows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const all = (periodExplorer.data?.rows ?? []).filter((r) => r.kind === 'person');
+    const matched = q ? all.filter((r) => r.name.toLowerCase().includes(q) || r.departmentName?.toLowerCase().includes(q)) : all;
+    return sortRows(matched, 'checklist.completion', true);
+  }, [periodExplorer.data, query]);
+
+  const periodSummary = useMemo(() => {
+    const withDue = periodRows.filter((r) => r.checklist.due > 0);
+    const due = withDue.reduce((n, r) => n + r.checklist.due, 0);
+    const done = withDue.reduce((n, r) => n + r.checklist.done, 0);
+    return {
+      completion: due > 0 ? (done / due) * 100 : null,
+      people: withDue.length,
+      perfect: withDue.filter((r) => r.checklist.notDone === 0).length,
+      notFilled: withDue.reduce((n, r) => n + r.checklist.notDone, 0),
+    };
+  }, [periodRows]);
+
+  const periodItems = useMemo<StatusFigureItem<PeriodKey>[]>(() => [
+    { key: 'completion', kind: fillKind(periodSummary.completion), label: 'Completion', help: 'Checklists filled out of checklists due, for everyone shown in this period' },
+    { key: 'people', kind: 'total', label: 'People', help: 'People with a checklist due in this period' },
+    { key: 'perfect', kind: 'completed', label: 'Never missed', short: 'Perfect', help: 'People who filled every checklist due in this period' },
+    { key: 'notFilled', kind: 'late', label: 'Not filled', help: 'Checklists due in this period that were not filled' },
+  ], [periodSummary.completion]);
+
+  const exportPeriodRows = (): TableRows => [
+    ['Person', 'Department', 'Checklists due', 'Checklists filled', 'Completion %', 'Not filled', 'Answers right %'],
+    ...periodRows.map((r) => [
+      r.name,
+      r.departmentName ?? '',
+      r.checklist.due,
+      r.checklist.done,
+      exportPct(r.checklist.completion),
+      r.checklist.notDone,
+      exportPct(r.checklist.compliance),
+    ]),
+  ];
 
   const scrollerRef = useRef<HTMLDivElement>(null);
   const hasRows = rows.length > 0;
@@ -131,6 +183,28 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
   const downloadCompletionCsv = () => downloadCsvNow('fill-by-person', exportRows(), exportTitleLines);
   const activeFilterCount = (departmentId ? 1 : 0) + (storeId ? 1 : 0) + (filter !== 'all' ? 1 : 0);
 
+  const periodBody = (
+    <>
+      <StatusFigureStats
+        label="Fill summary"
+        items={periodItems}
+        counts={{ completion: Math.round(periodSummary.completion ?? 0), people: periodSummary.people, perfect: periodSummary.perfect, notFilled: periodSummary.notFilled }}
+        display={{ completion: pctText(periodSummary.completion) }}
+        isLoading={periodExplorer.isPending}
+      />
+      <section aria-label="People" className="flex flex-col gap-3">
+        <h2 className="t-section font-display font-bold text-text">People</h2>
+        {periodExplorer.isError && !periodExplorer.data ? (
+          <InlineError message="Couldn't load this period." onRetry={() => void periodExplorer.refetch()} />
+        ) : !periodExplorer.isPending && periodRows.length === 0 ? (
+          <EmptyState size="compact" icon={Grid3x3} title={query ? 'Nobody matches' : 'Nobody has a checklist due here'} description={query ? 'Try another name.' : 'Pick another period, department or store.'} />
+        ) : (
+          <FillPeriodTable rows={periodRows} loading={periodExplorer.isPending} onOpen={setOpenPerson} />
+        )}
+      </section>
+    </>
+  );
+
   return (
     <div className="flex w-full flex-col gap-4 pt-2.5 sm:gap-6">
       <PageHeader icon={Grid3x3} title="Checklist Fill" subtitle="Who filled their daily checklists, day by day. Tap a name for their live view." />
@@ -153,16 +227,18 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
           <PopoverContent align="start" className="flex w-80 max-w-[90vw] flex-col gap-3">
             {/* The server serves the day grid for up to two months, so Week and Month are the scopes here. */}
             <PeriodTabControl value={scope} options={FILL_SCOPES} labels={FILL_SCOPE_LABEL} onChange={(next) => { setScope(next); setOffset(0); }} className="w-full" fill />
-            <PeriodStepper
-              label={win.label}
-              onPrev={() => setOffset((o) => o - 1)}
-              onNext={() => setOffset((o) => Math.min(0, o + 1))}
-              nextDisabled={offset >= 0}
-              prevLabel={`Previous ${FILL_SCOPE_LABEL[scope].toLowerCase()}`}
-              nextLabel={`Next ${FILL_SCOPE_LABEL[scope].toLowerCase()}`}
-              todayLabel={offset !== 0 ? `This ${FILL_SCOPE_LABEL[scope].toLowerCase()}` : undefined}
-              onToday={offset !== 0 ? () => setOffset(0) : undefined}
-            />
+            {scope !== 'all' && (
+              <PeriodStepper
+                label={win.label}
+                onPrev={() => setOffset((o) => o - 1)}
+                onNext={() => setOffset((o) => Math.min(0, o + 1))}
+                nextDisabled={offset >= 0}
+                prevLabel={`Previous ${FILL_SCOPE_LABEL[scope].toLowerCase()}`}
+                nextLabel={`Next ${FILL_SCOPE_LABEL[scope].toLowerCase()}`}
+                todayLabel={offset !== 0 ? `This ${FILL_SCOPE_LABEL[scope].toLowerCase()}` : undefined}
+                onToday={offset !== 0 ? () => setOffset(0) : undefined}
+              />
+            )}
             {orgWide && (
               <div className="flex flex-col gap-2">
                 <Combobox
@@ -187,10 +263,12 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
                 />
               </div>
             )}
-            <div className="flex flex-col gap-2 border-t border-border/50 pt-3">
-              <SlidingTabs label="Show" value={filter} options={fillFilterOptions(filterCounts)} onChange={setFilter} size="sm" fill="phone" />
-              <SelectDropdown aria-label="Sort" label="Sort" value={sort} options={FILL_SORT_OPTIONS} onChange={setSort} />
-            </div>
+            {isDayScope && (
+              <div className="flex flex-col gap-2 border-t border-border/50 pt-3">
+                <SlidingTabs label="Show" value={filter} options={fillFilterOptions(filterCounts)} onChange={setFilter} size="sm" fill="phone" />
+                <SelectDropdown aria-label="Sort" label="Sort" value={sort} options={FILL_SORT_OPTIONS} onChange={setSort} />
+              </div>
+            )}
           </PopoverContent>
         </Popover>
         <span className="hidden sm:block sm:flex-1" aria-hidden />
@@ -198,21 +276,21 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
           <div className="flex-1 sm:w-64 sm:flex-none">
             <Input id="fill-search" icon={Search} placeholder="Search a name" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" aria-label="Search people" />
           </div>
-          <SlidingTabs label="View" value={view} options={FILL_VIEW_OPTIONS} onChange={setView} size="sm" />
+          {isDayScope && <SlidingTabs label="View" value={view} options={FILL_VIEW_OPTIONS} onChange={setView} size="sm" />}
           <ExportMenu
-            disabled={!rows.length}
+            disabled={isDayScope ? !rows.length : !periodRows.length}
             aria-label="Export the fill chart"
             filename="fill-by-person"
             sheetName="Fill"
             title={exportTitleLines}
-            getRows={exportRows}
+            getRows={isDayScope ? exportRows : exportPeriodRows}
             className="h-11 rounded-lg shrink-0"
           />
         </div>
         </div>
       </section>
 
-      {forbidden ? (
+      {!isDayScope ? periodBody : forbidden ? (
         <NoticeBanner tone="neutral" icon={AlertTriangle}>The fill chart is for department heads, PC and Admin.</NoticeBanner>
       ) : heatmap.isError && !data ? (
         <InlineError message="Couldn't load the fill chart." onRetry={() => void heatmap.refetch()} />
