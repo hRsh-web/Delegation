@@ -1,7 +1,7 @@
 import { memo, useCallback, useId, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { haptic } from '../../../lib/haptics';
-import { AlertTriangle, Camera, Check, ImageUp, MessageSquareText, Pencil, RotateCcw, TicketPlus, BellRing, X, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, Camera, Check, CircleSlash, ImageUp, MessageSquareText, Pencil, RotateCcw, TicketPlus, BellRing, X, type LucideIcon } from 'lucide-react';
 import {
   useSetChecklistInstanceItemDoneMutation,
   useUploadChecklistInstanceImagesMutation,
@@ -388,8 +388,10 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
               type="button"
               onClick={() => { haptic('tap'); setNaOpen(true); }}
               aria-label={`Mark not applicable: ${item.label}`}
-              className={cn(ANSWER_BASE, TONE_LOOK.muted.idle, 'cursor-pointer')}
+              title="Not applicable"
+              className="group flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-border/60 bg-surface-hover/50 px-3 font-display text-sm font-semibold text-text-secondary outline-none transition-colors duration-150 ease-out hover:border-border-hover hover:bg-surface-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.97] sm:t-card pointer-coarse:min-h-11 [-webkit-tap-highlight-color:transparent]"
             >
+              <CircleSlash size={14} aria-hidden className="shrink-0 text-text-light transition-colors duration-150 group-hover:text-text" />
               N/A
             </button>
           )}
