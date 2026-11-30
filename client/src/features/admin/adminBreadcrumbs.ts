@@ -8,7 +8,17 @@ const OWN_BREADCRUMB_PATTERNS = [
   /^\/admin\/scheduled-checklists\/[^/]+$/,
 ];
 
-export function getAdminBreadcrumbs(pathname: string): BreadcrumbTrailItem[] | null {
+// The Checklist Fill page has several views behind one address, so its last crumb names the one on screen.
+const FILL_REPORT_CRUMB: Record<string, string> = { departments: 'Departments', stores: 'Stores', periods: 'Week to year' };
+
+const fillViewCrumb = (pathname: string, search: string): string | null => {
+  if (pathname === '/team/fill/compliance') return 'Compliance';
+  const params = new URLSearchParams(search);
+  if (params.get('by') !== 'checklist') return null;
+  return FILL_REPORT_CRUMB[params.get('report') ?? ''] ?? 'By checklist';
+};
+
+export function getAdminBreadcrumbs(pathname: string, search = ''): BreadcrumbTrailItem[] | null {
   if (OWN_BREADCRUMB_PATTERNS.some((pattern) => pattern.test(pathname))) {
     return null;
   }
@@ -28,7 +38,11 @@ export function getAdminBreadcrumbs(pathname: string): BreadcrumbTrailItem[] | n
     return [DASHBOARD, { label: 'Overview', to: '/admin' }, { label: 'Scores', to: '/admin/scores' }, { label: 'Data check' }];
   }
   if (pathname.startsWith('/team/fill')) {
-    return [DASHBOARD, { label: 'Overview', to: '/admin' }, { label: 'Checklist Fill' }];
+    const view = fillViewCrumb(pathname, search);
+    const overview = { label: 'Overview', to: '/admin' };
+    return view
+      ? [DASHBOARD, overview, { label: 'Checklist Fill', to: '/team/fill' }, { label: view }]
+      : [DASHBOARD, overview, { label: 'Checklist Fill' }];
   }
   if (pathname === '/admin/rankings') {
     return [DASHBOARD, { label: 'Overview', to: '/admin' }, { label: 'Rankings' }];

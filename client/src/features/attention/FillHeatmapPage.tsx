@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AlertTriangle, Download, Grid3x3, Search, Trophy } from 'lucide-react';
+import { AlertTriangle, Grid3x3, Search, Trophy } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Combobox, EmptyState, ExportMenu, InlineError, Input, NoticeBanner, PageHeader, PeriodStepper, SelectDropdown, Skeleton, SlidingTabs } from '../../components';
-import { useStoredChoice } from '../../lib/useStoredChoice';
-import { FILL_SORTS, FILL_SORT_OPTIONS, FILL_VIEWS, FILL_VIEW_OPTIONS, sortByScore, type FillSort, type FillView } from '../checklist/instance/fillView';
-import { FillPeopleCards } from './FillPeopleCards';
+import { Combobox, EmptyState, ExportMenu, InlineError, Input, NoticeBanner, PeriodStepper, SelectDropdown, Skeleton, SlidingTabs } from '../../components';
+import { FILL_SORTS, FILL_SORT_OPTIONS, sortByScore, type FillSort } from '../checklist/instance/fillView';
 import { fillFilterCounts, fillFilterOptions, matchesFillFilter, type FillFilter } from './fillFilter';
-import { downloadCsvNow, exportPct, exportTitle, type TableRows } from '../../lib/exportTable';
+import { exportPct, exportTitle, type TableRows } from '../../lib/exportTable';
 import { StatusFigureStats, type StatusFigureItem } from '../dashboard/StatusFigureStats';
 import { FillCountCell } from '../checklist/instance/FillCountCell';
 import { COUNT_CELL_CLASS, COUNT_HEAD_CLASS, countText, fillKind } from '../checklist/instance/fillCount';
@@ -72,7 +70,6 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
     return () => clearTimeout(timer);
   }, [query, f.q, patch]);
   const [openPerson, setOpenPerson] = useState<string | null>(null);
-  const [view, setView] = useStoredChoice<FillView>('fill-people-view', FILL_VIEWS, 'cards');
   const isDayScope = scope === 'week' || scope === 'month';
   const win = scope === 'all' ? { from: ALL_DATA_FROM, to: today, label: 'All data' } : windowFor(scope, offset, today);
   const heatmap = useFillHeatmap(win.from, win.to, departmentId, storeId, isDayScope);
@@ -165,7 +162,7 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
     if (!el) return;
     const th = el.querySelector<HTMLElement>('[data-today="true"]');
     el.scrollLeft = th ? Math.max(0, th.offsetLeft + th.offsetWidth + 72 - el.clientWidth) : 0;
-  }, [data?.today, data?.from, hasRows, view]);
+  }, [data?.today, data?.from, hasRows]);
 
   const forbidden = heatmap.error instanceof ApiError && heatmap.error.status === 403;
 
@@ -203,7 +200,6 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
       Search: query.trim() || null,
     },
   });
-  const downloadCompletionCsv = () => downloadCsvNow('fill-by-person', exportRows(), exportTitleLines);
   const activeFilterCount = (departmentId ? 1 : 0) + (storeId ? 1 : 0) + (filter !== 'all' ? 1 : 0);
   const resetFilters = () => patch({ dept: '', store: '', show: 'all' });
   const chips: FilterChipItem[] = [
@@ -212,15 +208,26 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
     ...(isDayScope && filter !== 'all' ? [{ key: 'show', label: fillFilterOptions(filterCounts).find((o) => o.value === filter)?.label ?? 'Filtered', onClear: () => setFilter('all') }] : []),
   ];
 
+  const statsNode = !isDayScope ? (
+    <StatusFigureStats
+      label="Fill summary"
+      items={periodItems}
+      counts={{ completion: Math.round(periodSummary.completion ?? 0), people: periodSummary.people, perfect: periodSummary.perfect, notFilled: periodSummary.notFilled }}
+      display={{ completion: pctText(periodSummary.completion) }}
+      isLoading={periodExplorer.isPending}
+    />
+  ) : forbidden || (heatmap.isError && !data) ? null : (
+    <StatusFigureStats
+      label="Fill summary"
+      items={summaryItems}
+      counts={{ fill: Math.round(summary.fill ?? 0), people: summary.people, perfect: summary.perfect, repeat: summary.repeat }}
+      display={{ fill: pctText(summary.fill) }}
+      isLoading={heatmap.isPending}
+    />
+  );
+
   const periodBody = (
     <>
-      <StatusFigureStats
-        label="Fill summary"
-        items={periodItems}
-        counts={{ completion: Math.round(periodSummary.completion ?? 0), people: periodSummary.people, perfect: periodSummary.perfect, notFilled: periodSummary.notFilled }}
-        display={{ completion: pctText(periodSummary.completion) }}
-        isLoading={periodExplorer.isPending}
-      />
       <section aria-label="People" className="flex flex-col gap-3">
         <h2 className="t-section font-display font-bold text-text">People</h2>
         {periodExplorer.isError && !periodExplorer.data ? (
@@ -236,25 +243,44 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
 
   return (
     <div className="flex w-full flex-col gap-4 pt-2.5 sm:gap-6">
-      <PageHeader icon={Grid3x3} title="Checklist Fill" subtitle="Who filled their daily checklists, day by day. Tap a name for their live view." />
+      {/* The stats lead the page, as in By checklist, so the two views read the same. */}
+      {statsNode}
 
       <section aria-label="Filters" className="flex flex-wrap items-center gap-2">
-        <FilterPanel label={win.label} count={activeFilterCount} onReset={resetFilters}>
+        <FilterPanel
+          label={win.label}
+          count={activeFilterCount}
+          onReset={resetFilters}
+          step={scope === 'all' ? undefined : {
+            onPrev: () => setOffset((o) => o - 1),
+            onNext: () => setOffset((o) => Math.min(0, o + 1)),
+            nextDisabled: offset >= 0,
+            prevLabel: `Previous ${FILL_SCOPE_LABEL[scope].toLowerCase()}`,
+            nextLabel: `Next ${FILL_SCOPE_LABEL[scope].toLowerCase()}`,
+          }}
+        >
           {leading && <FilterSection title="View">{leading}</FilterSection>}
           <FilterSection title="Period">
             {/* Week and Month show the day grid. Year and All show one total per person. */}
             <PeriodTabControl value={scope} options={FILL_SCOPES} labels={FILL_SCOPE_LABEL} onChange={setScope} className="w-full" fill />
             {scope !== 'all' && (
-              <PeriodStepper
-                label={win.label}
-                onPrev={() => setOffset((o) => o - 1)}
-                onNext={() => setOffset((o) => Math.min(0, o + 1))}
-                nextDisabled={offset >= 0}
-                prevLabel={`Previous ${FILL_SCOPE_LABEL[scope].toLowerCase()}`}
-                nextLabel={`Next ${FILL_SCOPE_LABEL[scope].toLowerCase()}`}
-                todayLabel={offset !== 0 ? `This ${FILL_SCOPE_LABEL[scope].toLowerCase()}` : undefined}
-                onToday={offset !== 0 ? () => setOffset(0) : undefined}
-              />
+              <div className="flex flex-col gap-2 sm:hidden">
+                <PeriodStepper
+                  label={win.label}
+                  onPrev={() => setOffset((o) => o - 1)}
+                  onNext={() => setOffset((o) => Math.min(0, o + 1))}
+                  nextDisabled={offset >= 0}
+                  prevLabel={`Previous ${FILL_SCOPE_LABEL[scope].toLowerCase()}`}
+                  nextLabel={`Next ${FILL_SCOPE_LABEL[scope].toLowerCase()}`}
+                  todayLabel={offset !== 0 ? `This ${FILL_SCOPE_LABEL[scope].toLowerCase()}` : undefined}
+                  onToday={offset !== 0 ? () => setOffset(0) : undefined}
+                />
+              </div>
+            )}
+            {scope !== 'all' && offset !== 0 && (
+              <button type="button" onClick={() => setOffset(0)} className="hidden min-h-8 w-fit cursor-pointer items-center rounded-lg t-meta font-display font-semibold text-primary-700 outline-none hover:text-primary-900 focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:inline-flex dark:text-primary-300">
+                Back to this {FILL_SCOPE_LABEL[scope].toLowerCase()}
+              </button>
             )}
           </FilterSection>
           {orgWide && (
@@ -287,11 +313,6 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
               <SelectDropdown aria-label="Sort" label="Sort" value={sort} options={FILL_SORT_OPTIONS} onChange={setSort} />
             </FilterSection>
           )}
-          {isDayScope && (
-            <FilterSection title="Layout">
-              <SlidingTabs label="Layout" value={view} options={FILL_VIEW_OPTIONS} onChange={setView} size="sm" fill />
-            </FilterSection>
-          )}
         </FilterPanel>
         <FilterChips chips={chips} />
         <span className="hidden sm:block sm:flex-1" aria-hidden />
@@ -317,16 +338,9 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
         <InlineError message="Couldn't load the fill chart." onRetry={() => void heatmap.refetch()} />
       ) : (
         <>
-          <StatusFigureStats
-            label="Fill summary"
-            items={summaryItems}
-            counts={{ fill: Math.round(summary.fill ?? 0), people: summary.people, perfect: summary.perfect, repeat: summary.repeat }}
-            display={{ fill: pctText(summary.fill) }}
-            isLoading={heatmap.isPending}
-          />
           <section aria-label="People" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="t-section font-display font-bold text-text">{view === 'cards' ? 'People' : 'Day by day'}</h2>
+              <h2 className="t-section font-display font-bold text-text">Day by day</h2>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -348,8 +362,6 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
               <EmptyState size="compact" icon={Grid3x3} title={query ? 'Nobody matches' : 'No daily checklists in this month'} description={query ? 'Try another name.' : 'Pick another month or check who the daily checklists are assigned to.'} />
             ) : shown.length === 0 ? (
               <EmptyState size="compact" icon={Trophy} title="Nobody here" description="Try another filter." action={{ label: 'Show everyone', onClick: () => setFilter('all') }} />
-            ) : view === 'cards' ? (
-              <FillPeopleCards people={shown} today={data!.today} onOpen={setOpenPerson} />
             ) : (
               <div ref={scrollerRef} className={cn('relative max-h-[min(72svh,56rem)] overflow-auto overscroll-x-contain rounded-2xl border border-border/60 bg-surface custom-scrollbar transition-opacity duration-200', heatmap.isFetching && 'opacity-80')}>
                 <table className="w-max min-w-full border-collapse">
@@ -365,17 +377,7 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
                           </span>
                         </th>
                       ))}
-                      <th scope="col" className={cn(COUNT_HEAD_CLASS, 'w-28 min-w-28 sticky top-0 z-20 border-b border-border/60 bg-surface p-0')}>
-                        <button
-                          type="button"
-                          onClick={downloadCompletionCsv}
-                          title="Days with every checklist filled out of days due. Click to download as CSV"
-                          className="group flex h-full w-full cursor-pointer items-center justify-end gap-1 px-3 py-2.5 outline-none transition-colors duration-150 hover:text-primary-700 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500/40 dark:hover:text-primary-300"
-                        >
-                          Completion
-                          <Download className="size-3.5 shrink-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100" aria-hidden="true" />
-                        </button>
-                      </th>
+                      <th scope="col" className={cn(COUNT_HEAD_CLASS, 'w-28 min-w-28 sticky top-0 z-20 border-b border-border/60 bg-surface')} title="Days with every checklist filled out of days due">Completion</th>
                       <th scope="col" className={cn(COUNT_HEAD_CLASS, 'w-28 min-w-28 sticky top-0 z-20 border-l border-b border-border/60 bg-surface')} title="Good answers out of checked answers they gave. Critical questions count twice. Separated out: it measures accuracy, not fill">Compliance</th>
                     </tr>
                   </thead>
@@ -410,16 +412,8 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
                             <span className="sr-only">{`${dayMonthOf(c.date)} ${DAY_LOOK[c.state].label}`}</span>
                           </td>
                         ))}
-                        <td className={cn(COUNT_CELL_CLASS, 'w-28 min-w-28 p-0')}>
-                          <button
-                            type="button"
-                            onClick={downloadCompletionCsv}
-                            title={`Download ${p.name}'s fill as CSV`}
-                            aria-label={`Download the fill chart as CSV`}
-                            className="flex w-full cursor-pointer justify-end rounded-lg px-3 py-2.5 outline-none transition-colors duration-150 hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500/40"
-                          >
+                        <td className={cn(COUNT_CELL_CLASS, 'w-28 min-w-28')}>
                             <FillCountCell done={p.due - p.missed} due={p.due} pct={p.fillRate} unit={p.due === 1 ? 'day' : 'days'} />
-                          </button>
                         </td>
                         <td className={cn(COUNT_CELL_CLASS, 'w-28 min-w-28 border-l border-border/60')}>
                           <FillCountCell done={p.answersGood} due={p.answersChecked} pct={p.compliancePct} emptyTitle="No answers of theirs were checked in this month" />

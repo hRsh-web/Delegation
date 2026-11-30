@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AlertTriangle, BarChart3, Building2, CalendarCheck2, CalendarRange, ChevronRight, Grid3x3, ListChecks, MoreHorizontal, Search, SearchX, Store, XCircle } from 'lucide-react';
+import { AlertTriangle, BarChart3, Building2, CalendarRange, ChevronRight, Grid3x3, ListChecks, MoreHorizontal, Search, SearchX, Store, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Combobox, Dropdown, EmptyState, ExportMenu, InlineError, Input, PageHeader, PANEL_CLASS, PeriodStepper, SelectDropdown, Skeleton, SlidingTabs, type SlidingTabOption } from '../../../components';
+import { Combobox, Dropdown, EmptyState, ExportMenu, InlineError, Input, PANEL_CLASS, PeriodStepper, SelectDropdown, Skeleton, SlidingTabs, type SlidingTabOption } from '../../../components';
 import { exportWholePct, exportTitle, type TableRows } from '../../../lib/exportTable';
 import { formatWholePct } from '../../../lib/percent';
 import { useStoresQuery, usePeriodReportQuery, useDepartmentScoresQuery } from '../hook';
@@ -9,12 +9,10 @@ import { useDepartmentsQuery } from '../../tickets/hook';
 import { useAuth } from '../../../context/AuthContext';
 import { WeeklyExportMenu } from './WeeklyExportMenu';
 import { FillMatrix } from './FillMatrix';
-import { FillChecklistCards } from './FillChecklistCards';
 import { FilterChips, FilterPanel, FilterSection, type FilterChipItem } from '../../attention/FilterPanel';
-import { FILL_SORTS, FILL_SORT_OPTIONS, FILL_VIEWS, FILL_VIEW_OPTIONS, type FillView } from './fillView';
+import { FILL_SORTS, FILL_SORT_OPTIONS, sortByScore } from './fillView';
 import { FILL_SHOWS, matchesShow, summarizeRows, type FillShow, type FillSummary } from './fillSummary';
 import { useUrlFilters } from '../../../lib/useUrlFilters';
-import { useStoredChoice } from '../../../lib/useStoredChoice';
 import { ChecklistPeriodReport } from './ChecklistPeriodReport';
 import { ReportScoreboard, type ScoreboardItem } from './ReportScoreboard';
 import { rankScoreboard } from './reportScoreboardRank';
@@ -35,7 +33,7 @@ const VIEW_CHOICES = VIEW_OPTIONS.map(({ value, label }) => ({ value, label }));
 const PERIOD_OPTIONS = PERIODS.map((value) => ({ value, label: PERIOD_LABEL[value] }));
 
 // Every filter lives in the URL, so Back from a checklist or a person lands on the same view.
-const URL_DEFAULTS = { period: 'week', offset: '0', storeId: '', departmentId: '', report: 'checklists', rshow: 'all', rsort: 'low', q: '' };
+const URL_DEFAULTS = { period: 'week', offset: '0', storeId: '', departmentId: '', report: 'checklists', rshow: 'all', rsort: 'name', q: '' };
 
 const parseOffset = (v: string): number => {
   const n = Number(v);
@@ -88,7 +86,7 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
   const departmentId = f.departmentId;
   const view = VIEW_OPTIONS.find((o) => o.value === f.report)?.value ?? 'checklists';
   const show = FILL_SHOWS.find((x) => x === f.rshow) ?? 'all';
-  const sort = FILL_SORTS.find((x) => x === f.rsort) ?? 'low';
+  const sort = FILL_SORTS.find((x) => x === f.rsort) ?? 'name';
   const setPeriod = (next: ScorePeriod) => patch({ period: next, offset: '0' });
   const setOffset = (next: number | ((o: number) => number)) => patch({ offset: String(typeof next === 'function' ? next(offset) : next) });
   const setStoreId = (id: string) => patch({ storeId: id });
@@ -102,7 +100,6 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
     const timer = setTimeout(() => patch({ q: next }), 250);
     return () => clearTimeout(timer);
   }, [query, f.q, patch]);
-  const [fillView, setFillView] = useStoredChoice<FillView>('fill-checklist-view', FILL_VIEWS, 'cards');
   const { user } = useAuth();
   const canPickDepartment = user?.role === 'ADMIN' || user?.role === 'PC';
   const { data: stores = [], isPending: storesPending } = useStoresQuery();
@@ -143,7 +140,10 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
     missed: matchedRows.filter((r) => matchesShow(r, 'missed')).length,
   }), [matchedRows]);
   const visibleRows = useMemo(() => matchedRows.filter((r) => matchesShow(r, show)), [matchedRows, show]);
-  const shownData = useMemo(() => (data ? { ...data, rows: visibleRows } : undefined), [data, visibleRows]);
+  const shownData = useMemo(
+    () => (data ? { ...data, rows: sortByScore(visibleRows, (r) => r.completion, (r) => `${r.name} ${r.storeName}`, sort) } : undefined),
+    [data, visibleRows, sort],
+  );
   // With nothing narrowed the server's own totals are shown, so the headline never drifts from the Scores page.
   const summary = useMemo<FillSummary | undefined>(
     () => (!data ? undefined : visibleRows.length === data.rows.length ? data.summary : summarizeRows(visibleRows)),
@@ -201,10 +201,8 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
   const showStoreFilter = view !== 'stores';
   const showDepartmentFilter = canPickDepartment && view !== 'departments';
   const departmentName = canPickDepartment ? departments.find((d) => d.id === departmentId)?.name : undefined;
-  const fillCsvTitle = exportTitle({ what: 'Checklist fill', from: range.from, to: range.to, period: range.label, filters: { Store: storeName, Department: departmentName } });
   const controlsBadgeCount = (offset !== 0 ? 1 : 0) + (storeId ? 1 : 0) + (departmentId ? 1 : 0) + (show !== 'all' ? 1 : 0);
   const filterChips: FilterChipItem[] = [
-    ...(view !== 'checklists' ? [{ key: 'report', label: VIEW_CHOICES.find((c) => c.value === view)?.label ?? 'Report' }] : []),
     ...(storeId && showStoreFilter ? [{ key: 'store', label: storeName ?? 'Store', onClear: () => setStoreId('') }] : []),
     ...(departmentId && showDepartmentFilter ? [{ key: 'department', label: departmentName ?? 'Department', onClear: () => setDepartmentId('') }] : []),
     ...(view === 'checklists' && show !== 'all' ? [{ key: 'show', label: showOptions.find((o) => o.value === show)?.label ?? 'Filtered', onClear: () => patch({ rshow: 'all' }) }] : []),
@@ -214,8 +212,6 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <PageHeader icon={CalendarCheck2} title="Report" subtitle="Checklist scores by checklist, department and store, with the winner for each week, month or year. Tickets and delegations are in Scores." />
-
       {/* The stats lead the page. They are worked out from the rows below, so search and Show change them too. */}
       {view === 'checklists' && isPending && <StatsSkeleton />}
       {view === 'checklists' && data && !!rows?.length && summary && (
@@ -241,7 +237,18 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
       )}
 
       <section aria-label="Report controls" className="flex flex-wrap items-center gap-2">
-        <FilterPanel label={view === 'periods' ? 'Filters' : range.label} count={controlsBadgeCount} onReset={() => patch({ storeId: '', departmentId: '', rshow: 'all' })}>
+        <FilterPanel
+          label={view === 'periods' ? 'Filters' : range.label}
+          count={controlsBadgeCount}
+          onReset={() => patch({ storeId: '', departmentId: '', rshow: 'all' })}
+          step={view === 'periods' ? undefined : {
+            onPrev: () => setOffset((o) => o - 1),
+            onNext: () => setOffset((o) => Math.min(0, o + 1)),
+            nextDisabled: offset >= 0,
+            prevLabel: `Previous ${periodWord}`,
+            nextLabel: `Next ${periodWord}`,
+          }}
+        >
           {leading && <FilterSection title="View">{leading}</FilterSection>}
           <FilterSection title="Report">
             <SelectDropdown aria-label="Report" label="Report" value={view} options={VIEW_CHOICES} onChange={setView} />
@@ -249,16 +256,23 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
           {view !== 'periods' && (
             <FilterSection title="Period">
               <SelectDropdown aria-label="Period" label="Period" value={period} options={PERIOD_OPTIONS} onChange={setPeriod} />
-              <PeriodStepper
-                label={range.label}
-                onPrev={() => setOffset((o) => o - 1)}
-                onNext={() => setOffset((o) => Math.min(0, o + 1))}
-                nextDisabled={offset >= 0}
-                prevLabel={`Previous ${periodWord}`}
-                nextLabel={`Next ${periodWord}`}
-                todayLabel={offset !== 0 ? `This ${periodWord}` : undefined}
-                onToday={() => setOffset(0)}
-              />
+              <div className="sm:hidden">
+                <PeriodStepper
+                  label={range.label}
+                  onPrev={() => setOffset((o) => o - 1)}
+                  onNext={() => setOffset((o) => Math.min(0, o + 1))}
+                  nextDisabled={offset >= 0}
+                  prevLabel={`Previous ${periodWord}`}
+                  nextLabel={`Next ${periodWord}`}
+                  todayLabel={offset !== 0 ? `This ${periodWord}` : undefined}
+                  onToday={() => setOffset(0)}
+                />
+              </div>
+              {offset !== 0 && (
+                <button type="button" onClick={() => setOffset(0)} className="hidden min-h-8 w-fit cursor-pointer items-center rounded-lg t-meta font-display font-semibold text-primary-700 outline-none hover:text-primary-900 focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:inline-flex dark:text-primary-300">
+                  Back to this {periodWord}
+                </button>
+              )}
             </FilterSection>
           )}
           {(showStoreFilter || showDepartmentFilter) && (
@@ -274,14 +288,7 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
           {view === 'checklists' && (
             <FilterSection title="Show">
               <SlidingTabs label="Show" value={show} options={showOptions} onChange={(next) => patch({ rshow: next })} size="sm" fill="phone" />
-              {fillView === 'cards' && (
-                <SelectDropdown aria-label="Sort" label="Sort" value={sort} options={FILL_SORT_OPTIONS} onChange={(next) => patch({ rsort: next })} />
-              )}
-            </FilterSection>
-          )}
-          {view === 'checklists' && (
-            <FilterSection title="Layout">
-              <SlidingTabs label="Layout" value={fillView} options={FILL_VIEW_OPTIONS} onChange={setFillView} size="sm" fill />
+              <SelectDropdown aria-label="Sort" label="Sort" value={sort} options={FILL_SORT_OPTIONS} onChange={(next) => patch({ rsort: next })} />
             </FilterSection>
           )}
         </FilterPanel>
@@ -343,7 +350,7 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
       )}
 
       {(view === 'departments' || view === 'stores') && (
-        <p className="t-meta font-display text-text-muted">
+        <p className="hidden t-meta font-display text-text-muted sm:block">
           {range.label}: {view === 'stores' ? 'every store' : storeName ?? 'all stores'}, {view === 'departments' ? (canPickDepartment ? 'every department' : 'your department') : canPickDepartment ? departmentName ?? 'all departments' : 'your department'}.
         </p>
       )}
@@ -373,14 +380,8 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
               <p className="t-meta font-display font-semibold text-text-secondary">
                 {visibleRows.length === rows.length ? `${rows.length} ${rows.length === 1 ? 'checklist' : 'checklists'}` : `${visibleRows.length} of ${rows.length} checklists`}
               </p>
-              {fillView === 'cards' ? (
-                <FillChecklistCards data={shownData} people={people} sort={sort} />
-              ) : (
-                <>
-                  <p className="t-meta font-display text-text-muted">Each row is one checklist with everyone's runs counted together. Tap the arrow to see each person. Completion is checklists filled out of due, and Compliance is answers right. Click Completion to download the full breakdown as CSV.</p>
-                  <FillMatrix data={shownData} today={today} label={range.label} csvTitle={fillCsvTitle} people={people} />
-                </>
-              )}
+              <p className="t-meta font-display text-text-muted">Each row is one checklist with everyone's runs counted together. Tap the arrow to see each person. Completion is checklists filled out of due, and Compliance is answers right. Click Completion to download the full breakdown as CSV.</p>
+              <FillMatrix data={shownData} today={today} label={range.label} people={people} />
             </>
           )}
 
