@@ -155,7 +155,6 @@ export const RemarkDialog = ({ item, instanceId, mode, saved, missing, onClose }
 export const RemarkAddControl = ({ item, instanceId, required, canEdit }: ItemRemarksFieldProps) => {
   const [mode, setMode] = useState<Mode | null>(null);
   const closeDialog = useCallback(() => setMode(null), []);
-  const confirm = useConfirm();
   const saved = item.remarks?.trim() ?? '';
   const missing = required && !item.isDone && !saved;
   if (!canEdit || saved) return null;
@@ -164,16 +163,7 @@ export const RemarkAddControl = ({ item, instanceId, required, canEdit }: ItemRe
     <>
       <button
         type="button"
-        onClick={async () => {
-          if (missing) { setMode('remark'); return; }
-          const ok = await confirm({
-            title: 'Add a remark?',
-            description: 'A short note for whoever reviews this checklist. You can skip this.',
-            confirmLabel: 'Yes, add one',
-            cancelLabel: 'No',
-          });
-          if (ok) setMode('remark');
-        }}
+        onClick={() => setMode('remark')}
         aria-label={missing ? 'Add reason (overdue)' : 'Add remark'}
         title={missing ? 'Add reason (overdue)' : 'Add remark'}
         className={`inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:size-8 pointer-coarse:size-11 [-webkit-tap-highlight-color:transparent] ${
