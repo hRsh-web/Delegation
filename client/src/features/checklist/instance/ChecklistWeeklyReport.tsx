@@ -1,9 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
-import { BarChart3, Building2, CalendarCheck2, CalendarRange, ChevronRight, Grid3x3, ListChecks, MoreHorizontal, SearchX, SlidersHorizontal, Store } from 'lucide-react';
+import { BarChart3, Building2, CalendarCheck2, CalendarRange, ChevronRight, Grid3x3, ListChecks, MoreHorizontal, SearchX, Store } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Combobox, CountBadge, Dropdown, EmptyState, ExportMenu, InlineError, PageHeader, PANEL_CLASS, PeriodStepper, SelectDropdown, Skeleton, SlidingTabs, type SlidingTabOption } from '../../../components';
-import { Popover, PopoverContent, PopoverTrigger } from '../../../components/ui/popover';
+import { Combobox, Dropdown, EmptyState, ExportMenu, InlineError, PageHeader, PANEL_CLASS, PeriodStepper, SelectDropdown, Skeleton, SlidingTabs, type SlidingTabOption } from '../../../components';
 import { exportWholePct, exportTitle, type TableRows } from '../../../lib/exportTable';
 import { formatWholePct } from '../../../lib/percent';
 import { useStoresQuery, usePeriodReportQuery, useDepartmentScoresQuery } from '../hook';
@@ -12,6 +11,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { WeeklyExportMenu } from './WeeklyExportMenu';
 import { FillMatrix } from './FillMatrix';
 import { FillChecklistCards } from './FillChecklistCards';
+import { FilterChips, FilterPanel, FilterSection, type FilterChipItem } from '../../attention/FilterPanel';
 import { FILL_VIEWS, FILL_VIEW_OPTIONS, type FillView } from './fillView';
 import { useStoredChoice } from '../../../lib/useStoredChoice';
 import { fillMatrixRows } from './fillMatrixState';
@@ -31,6 +31,7 @@ const VIEW_OPTIONS: SlidingTabOption<ReportView>[] = [
   { value: 'stores', label: 'Stores', icon: Store },
   { value: 'periods', label: 'Week to year', shortLabel: 'Trend', icon: CalendarRange },
 ];
+const VIEW_CHOICES = VIEW_OPTIONS.map(({ value, label }) => ({ value, label }));
 const PERIOD_OPTIONS = PERIODS.map((value) => ({ value, label: PERIOD_LABEL[value] }));
 
 const STRIP = cn(PANEL_CLASS, 'grid grid-cols-2 sm:grid-cols-4 gap-px bg-border overflow-hidden');
@@ -67,7 +68,7 @@ const ReportSkeleton = () => (
   </>
 );
 
-export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {}) => {
+export const ChecklistWeeklyReport = ({ leading, viewLabel }: { leading?: ReactNode; viewLabel?: string } = {}) => {
   const today = useOrgToday();
   const [urlParams] = useSearchParams();
   const [period, setPeriod] = useState<ScorePeriod>(() => {
@@ -160,56 +161,51 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
   const departmentName = canPickDepartment ? departments.find((d) => d.id === departmentId)?.name : undefined;
   const fillCsvTitle = exportTitle({ what: 'Checklist fill', from: range.from, to: range.to, period: range.label, filters: { Store: storeName, Department: departmentName } });
   const controlsBadgeCount = (offset !== 0 ? 1 : 0) + (storeId ? 1 : 0) + (departmentId ? 1 : 0);
+  const filterChips: FilterChipItem[] = [
+    ...(viewLabel ? [{ key: 'view', label: viewLabel }] : []),
+    ...(view !== 'checklists' ? [{ key: 'report', label: VIEW_CHOICES.find((c) => c.value === view)?.label ?? 'Report' }] : []),
+    ...(storeId && showStoreFilter ? [{ key: 'store', label: storeName ?? 'Store', onClear: () => setStoreId('') }] : []),
+    ...(departmentId && showDepartmentFilter ? [{ key: 'department', label: departmentName ?? 'Department', onClear: () => setDepartmentId('') }] : []),
+  ];
 
   return (
     <div className="flex w-full flex-col gap-4">
       <PageHeader icon={CalendarCheck2} title="Report" subtitle="Checklist scores by checklist, department and store, with the winner for each week, month or year. Tickets and delegations are in Scores." />
 
-      <section aria-label="Report controls" className={cn(PANEL_CLASS, 'flex flex-col gap-3 p-3 sm:p-4')}>
-        {leading}
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <SlidingTabs label="Report view" value={view} options={VIEW_OPTIONS} onChange={setView} size="sm" fill="phone" className="max-sm:w-full" />
-        <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
-          <Popover>
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                aria-label={`Period and filters${controlsBadgeCount ? `, ${controlsBadgeCount} applied` : ''}`}
-                className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-border/60 bg-surface px-3 t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 hover:border-border-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40"
-              >
-                <SlidersHorizontal className="size-4 shrink-0" aria-hidden="true" />
-                <span className="whitespace-nowrap">{view === 'periods' ? 'Filters' : range.label}</span>
-                <CountBadge count={controlsBadgeCount} label={`${controlsBadgeCount} filters applied`} />
-              </button>
-            </PopoverTrigger>
-            <PopoverContent align="start" className="flex w-80 max-w-[90vw] flex-col gap-3">
-              {view !== 'periods' && (
-                <div className="flex flex-col gap-2">
-                  <SelectDropdown aria-label="Period" label="Period" value={period} options={PERIOD_OPTIONS} onChange={(next) => { setPeriod(next); setOffset(0); }} />
-                  <PeriodStepper
-                    label={range.label}
-                    onPrev={() => setOffset((o) => o - 1)}
-                    onNext={() => setOffset((o) => Math.min(0, o + 1))}
-                    nextDisabled={offset >= 0}
-                    prevLabel={`Previous ${periodWord}`}
-                    nextLabel={`Next ${periodWord}`}
-                    todayLabel={offset !== 0 ? `This ${periodWord}` : undefined}
-                    onToday={() => setOffset(0)}
-                  />
-                </div>
+      <section aria-label="Report controls" className="flex flex-wrap items-center gap-2">
+        <FilterPanel label={view === 'periods' ? 'Filters' : range.label} count={controlsBadgeCount} onReset={() => { setStoreId(''); setDepartmentId(''); }}>
+          {leading && <FilterSection title="View">{leading}</FilterSection>}
+          <FilterSection title="Report">
+            <SelectDropdown aria-label="Report" label="Report" value={view} options={VIEW_CHOICES} onChange={setView} />
+          </FilterSection>
+          {view !== 'periods' && (
+            <FilterSection title="Period">
+              <SelectDropdown aria-label="Period" label="Period" value={period} options={PERIOD_OPTIONS} onChange={(next) => { setPeriod(next); setOffset(0); }} />
+              <PeriodStepper
+                label={range.label}
+                onPrev={() => setOffset((o) => o - 1)}
+                onNext={() => setOffset((o) => Math.min(0, o + 1))}
+                nextDisabled={offset >= 0}
+                prevLabel={`Previous ${periodWord}`}
+                nextLabel={`Next ${periodWord}`}
+                todayLabel={offset !== 0 ? `This ${periodWord}` : undefined}
+                onToday={() => setOffset(0)}
+              />
+            </FilterSection>
+          )}
+          {(showStoreFilter || showDepartmentFilter) && (
+            <FilterSection title="Where">
+              {showStoreFilter && (
+                <Combobox id="weekly-store" label="Store" value={storeId} onChange={setStoreId} options={storeOptions} emptyOptionLabel="All stores" placeholder="All stores" isLoading={storesPending} />
               )}
-              {(showStoreFilter || showDepartmentFilter) && (
-                <div className={cn('flex flex-col gap-2', view !== 'periods' && 'border-t border-border/50 pt-3')}>
-                  {showStoreFilter && (
-                    <Combobox id="weekly-store" label="Store" value={storeId} onChange={setStoreId} options={storeOptions} emptyOptionLabel="All stores" placeholder="All stores" isLoading={storesPending} />
-                  )}
-                  {showDepartmentFilter && (
-                    <Combobox id="weekly-department" label="Department" value={departmentId} onChange={setDepartmentId} options={departmentOptions} emptyOptionLabel="All departments" placeholder="All departments" isLoading={departmentsPending} />
-                  )}
-                </div>
+              {showDepartmentFilter && (
+                <Combobox id="weekly-department" label="Department" value={departmentId} onChange={setDepartmentId} options={departmentOptions} emptyOptionLabel="All departments" placeholder="All departments" isLoading={departmentsPending} />
               )}
-            </PopoverContent>
-          </Popover>
+            </FilterSection>
+          )}
+        </FilterPanel>
+        <FilterChips chips={filterChips} />
+        <span className="hidden sm:block sm:flex-1" aria-hidden />
           {view === 'checklists' && (
             <WeeklyExportMenu
               period={period}
@@ -249,8 +245,6 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
               </button>
             }
           />
-        </div>
-        </div>
       </section>
 
       {view === 'periods' && (
