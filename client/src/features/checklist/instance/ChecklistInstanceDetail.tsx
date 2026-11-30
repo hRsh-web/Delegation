@@ -368,8 +368,8 @@ export const ChecklistInstanceDetail = () => {
         </div>
 
         {filling && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
-            <span className="t-meta font-display font-semibold text-text-muted max-sm:sr-only">Show</span>
+          <div className="hidden flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3 sm:flex">
+            <span className="t-meta font-display font-semibold text-text-muted">Show</span>
             <PeriodTabControl
               value={show}
               options={modeOptions}

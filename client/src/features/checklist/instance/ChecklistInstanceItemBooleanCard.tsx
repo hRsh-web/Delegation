@@ -1,4 +1,4 @@
-import { memo, useCallback, useId, useRef, useState } from 'react';
+import { memo, useCallback, useId, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { haptic } from '../../../lib/haptics';
 import { AlertTriangle, Camera, Check, ImageUp, MessageSquareText, Pencil, RotateCcw, TicketPlus, BellRing, X, type LucideIcon } from 'lucide-react';
@@ -31,10 +31,11 @@ import type { ChecklistConditionalAction } from '../../../api/checklistDefinitio
 import type { CaptureMethod } from '../../../api/ticket';
 
 interface ChecklistInstanceItemBooleanCardProps {
-  item:       ChecklistInstanceItem;
-  instanceId: string;
-  canWork:    boolean;
-  isLocked:   boolean;
+  item:          ChecklistInstanceItem;
+  instanceId:    string;
+  canWork:       boolean;
+  isLocked:      boolean;
+  remarkControl?: ReactNode;
 }
 
 type Answer = 'YES' | 'NO';
@@ -82,7 +83,7 @@ const toneFor = (accepted: readonly string[], value: Answer): Tone =>
   accepted.length ? (accepted.includes(value) ? 'good' : 'bad') : 'plain';
 
 
-export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceItemBooleanCard({ item, instanceId, canWork, isLocked }: ChecklistInstanceItemBooleanCardProps) {
+export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceItemBooleanCard({ item, instanceId, canWork, isLocked, remarkControl }: ChecklistInstanceItemBooleanCardProps) {
   const reasonId = useId();
   const setItemDone = useSetChecklistInstanceItemDoneMutation(instanceId);
   const edits = useReviewEdits();
@@ -394,6 +395,7 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
           )}
         </div>
         {needsPhoto && <PhotoStatusIcon count={passingPhotos(images).length} />}
+        {remarkControl}
         {interactive && guideLines.length > 0 && <AnswerGuide label={item.label} lines={guideLines} />}
       </div>
       {resetTo && interactive && (

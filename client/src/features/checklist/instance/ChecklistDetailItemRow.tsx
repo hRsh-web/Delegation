@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { memo, type ReactElement } from 'react';
 import { AlertTriangle, Camera, Check, Copy, CornerUpLeft, History, ImageOff, MessageSquareText, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -22,7 +23,7 @@ import { ChecklistInstanceItemSignatureCard } from './ChecklistInstanceItemSigna
 import { ChecklistInstanceItemDualSignatureCard } from './ChecklistInstanceItemDualSignatureCard';
 import { ChecklistInstanceItemQrScanCard } from './ChecklistInstanceItemQrScanCard';
 import { ChecklistInstanceItemCashTallyCard } from './ChecklistInstanceItemCashTallyCard';
-import { ItemRemarksField } from './ItemRemarksField';
+import { ItemRemarksField, RemarkAddControl } from './ItemRemarksField';
 import { NotApplicableItemCard } from './NotApplicableItemCard';
 import { RaiseTicketAction } from './RaiseTicketAction';
 import { WaiveAction } from './WaiveAction';
@@ -32,7 +33,7 @@ import { ItemNumberContext } from './itemNumber';
 
 const QUESTION_NOTE_MAX = 200;
 
-type ItemCardContext = { instanceId: string; canWork: boolean; isLocked: boolean; currentUserId?: string };
+type ItemCardContext = { instanceId: string; canWork: boolean; isLocked: boolean; currentUserId?: string; remarkControl?: ReactNode };
 
 const ITEM_CARD_RENDERERS: Record<ChecklistInstanceItem['itemType'], (item: ChecklistInstanceItem, ctx: ItemCardContext) => ReactElement> = {
   STANDARD: (item, ctx) => (
@@ -48,10 +49,10 @@ const ITEM_CARD_RENDERERS: Record<ChecklistInstanceItem['itemType'], (item: Chec
     <ChecklistInstanceItemRatingCard item={item} instanceId={ctx.instanceId} canWork={ctx.canWork} isLocked={ctx.isLocked} />
   ),
   YES_NO: (item, ctx) => (
-    <ChecklistInstanceItemBooleanCard item={item} instanceId={ctx.instanceId} canWork={ctx.canWork} isLocked={ctx.isLocked} />
+    <ChecklistInstanceItemBooleanCard item={item} instanceId={ctx.instanceId} canWork={ctx.canWork} isLocked={ctx.isLocked} remarkControl={ctx.remarkControl} />
   ),
   PASS_FAIL: (item, ctx) => (
-    <ChecklistInstanceItemBooleanCard item={item} instanceId={ctx.instanceId} canWork={ctx.canWork} isLocked={ctx.isLocked} />
+    <ChecklistInstanceItemBooleanCard item={item} instanceId={ctx.instanceId} canWork={ctx.canWork} isLocked={ctx.isLocked} remarkControl={ctx.remarkControl} />
   ),
   MULTIPLE_CHOICE: (item, ctx) => (
     <ChecklistInstanceItemChoiceCard item={item} instanceId={ctx.instanceId} canWork={ctx.canWork} isLocked={ctx.isLocked} />
@@ -114,6 +115,9 @@ export const DetailItemRow = memo(({
   item, instanceId, canWork, isLocked, currentUserId, overdue, selecting, picked, onTogglePicked, canWaive, canRaiseTicket = false, note = '', onNoteChange, photoOnly = false, onTogglePhotoOnly, looksRight = false, onToggleLooksRight, number,
 }: DetailItemRowProps) => {
   const canEdit = canWork && !isLocked;
+  // Yes/No questions show the add-remark icon beside their ⓘ instead of in the footer.
+  const inlineRemark = (item.itemType === 'YES_NO' || item.itemType === 'PASS_FAIL') && !item.isNotApplicable;
+  const remarkControl = <RemarkAddControl item={item} instanceId={instanceId} required={overdue} canEdit={canEdit} />;
   const reason = complianceReason(item);
   const waived = waiveNotice(item);
   const flags = itemFlags(item);
@@ -202,11 +206,11 @@ export const DetailItemRow = memo(({
           {item.isNotApplicable ? (
             <NotApplicableItemCard item={item} instanceId={instanceId} canEdit={canEdit} />
           ) : (
-            ITEM_CARD_RENDERERS[item.itemType](item, { instanceId, canWork: retaking ? false : canWork, isLocked, currentUserId })
+            ITEM_CARD_RENDERERS[item.itemType](item, { instanceId, canWork: retaking ? false : canWork, isLocked, currentUserId, remarkControl: inlineRemark ? remarkControl : null })
           )}
           {retaking && <RetakePhotoPanel item={item} instanceId={instanceId} />}
           <div className="border-t border-border/50 px-3 py-2 sm:px-4 empty:hidden">
-            <ItemRemarksField item={item} instanceId={instanceId} required={overdue} canEdit={canEdit} />
+            <ItemRemarksField item={item} instanceId={instanceId} required={overdue} canEdit={canEdit} addInline={inlineRemark} />
           </div>
           {(selecting || canRaiseTicket || item.reviewTicketId) && (
             <div className="flex items-center justify-between gap-2 border-t border-border/50 px-3 py-1.5 sm:px-4">

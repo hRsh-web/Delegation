@@ -150,18 +150,60 @@ export const RemarkDialog = ({ item, instanceId, mode, saved, missing, onClose }
   );
 };
 
-export const ItemRemarksField = memo(function ItemRemarksField({ item, instanceId, required, canEdit }: ItemRemarksFieldProps) {
+// The icon-only add button. Yes/No questions render it beside their ⓘ, so it is exported on its
+// own; the footer keeps the saved remark and Not applicable.
+export const RemarkAddControl = ({ item, instanceId, required, canEdit }: ItemRemarksFieldProps) => {
   const [mode, setMode] = useState<Mode | null>(null);
   const closeDialog = useCallback(() => setMode(null), []);
   const confirm = useConfirm();
-
   const saved = item.remarks?.trim() ?? '';
   const missing = required && !item.isDone && !saved;
+  if (!canEdit || saved) return null;
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={async () => {
+          if (missing) { setMode('remark'); return; }
+          const ok = await confirm({
+            title: 'Add a remark?',
+            description: 'A short note for whoever reviews this checklist. You can skip this.',
+            confirmLabel: 'Yes, add one',
+            cancelLabel: 'No',
+          });
+          if (ok) setMode('remark');
+        }}
+        aria-label={missing ? 'Add reason (overdue)' : 'Add remark'}
+        title={missing ? 'Add reason (overdue)' : 'Add remark'}
+        className={`inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:size-8 pointer-coarse:size-11 [-webkit-tap-highlight-color:transparent] ${
+          missing
+            ? 'border-danger/25 bg-danger/10 text-danger hover:bg-danger/15'
+            : 'border-transparent bg-surface-hover/70 text-text-muted hover:bg-surface-hover hover:text-text'
+        }`}
+      >
+        {missing ? <MessageSquareWarning size={16} aria-hidden /> : <MessageSquare size={16} aria-hidden />}
+      </button>
+      {mode !== null && (
+        <RemarkDialog item={item} instanceId={instanceId} mode={mode} saved={saved} missing={missing} onClose={closeDialog} />
+      )}
+    </>
+  );
+};
+
+export const ItemRemarksField = memo(function ItemRemarksField({ item, instanceId, required, canEdit, addInline = false }: ItemRemarksFieldProps & { addInline?: boolean }) {
+  const [mode, setMode] = useState<Mode | null>(null);
+  const closeDialog = useCallback(() => setMode(null), []);
+
+  const saved = item.remarks?.trim() ?? '';
   const auditStarted = item.itemType === 'AUDIT' && item.submissions.some((s) => s.isDone);
   const canMarkNa = canEdit && !item.isDone && !auditStarted && !hasInlineNa(item) && item.allowNotApplicable !== false;
+  const showAddHere = canEdit && !saved && !addInline;
+  const showRow = showAddHere || canMarkNa;
 
   if (item.isNotApplicable) return null;
   if (!canEdit && !saved) return null;
+  if (!saved && !showRow && mode === null) return null;
 
   return (
     <>
@@ -184,32 +226,9 @@ export const ItemRemarksField = memo(function ItemRemarksField({ item, instanceI
           </div>
         )}
 
-        {canEdit && (!saved || canMarkNa) && (
+        {showRow && (
           <div className="flex flex-wrap items-center gap-1.5">
-            {!saved && (
-              <button
-                type="button"
-                onClick={async () => {
-                  if (missing) { setMode('remark'); return; }
-                  const ok = await confirm({
-                    title: 'Add a remark?',
-                    description: 'A short note for whoever reviews this checklist. You can skip this.',
-                    confirmLabel: 'Yes, add one',
-                    cancelLabel: 'No',
-                  });
-                  if (ok) setMode('remark');
-                }}
-                aria-label={missing ? 'Add reason (overdue)' : 'Add remark'}
-                title={missing ? 'Add reason (overdue)' : 'Add remark'}
-                className={`inline-flex size-11 items-center justify-center rounded-full border transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:size-8 pointer-coarse:size-11 [-webkit-tap-highlight-color:transparent] ${
-                  missing
-                    ? 'bg-danger/10 text-danger hover:bg-danger/15 border-danger/25'
-                    : 'bg-surface-hover/70 text-text-muted hover:text-text hover:bg-surface-hover border-transparent'
-                }`}
-              >
-                {missing ? <MessageSquareWarning size={16} aria-hidden /> : <MessageSquare size={16} aria-hidden />}
-              </button>
-            )}
+            {showAddHere && <RemarkAddControl item={item} instanceId={instanceId} required={required} canEdit={canEdit} />}
             {canMarkNa && (
               <button
                 type="button"
@@ -230,7 +249,7 @@ export const ItemRemarksField = memo(function ItemRemarksField({ item, instanceI
           instanceId={instanceId}
           mode={mode}
           saved={saved}
-          missing={missing}
+          missing={required && !item.isDone && !saved}
           onClose={closeDialog}
         />
       )}
