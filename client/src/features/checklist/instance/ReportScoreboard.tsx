@@ -1,13 +1,12 @@
 import { memo, useMemo } from 'react';
-import { ChevronRight, CircleHelp, Crown, Trophy } from 'lucide-react';
+import { ChevronRight, Crown, Trophy } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { EmptyState, InlineError, PANEL_CLASS, Skeleton } from '../../../components';
-import { Popover, PopoverContent, PopoverTrigger } from '../../../components/ui/popover';
 import { formatWholePct } from '../../../lib/percent';
 import { HowCalculated } from '../../scores/HowCalculated';
 import { CARD_PAD } from '../../scores/controlStyles';
 import { NumCell, NumHead } from '../../scores/scoreTableParts';
-import { SCORE_LABEL, complianceLabel } from '../../../lib/scoreLabels';
+import { SCORE_LABEL } from '../../../lib/scoreLabels';
 import { MIN_RANK_VOLUME } from '../../dashboard/scoreMetrics';
 import { rateToneClass } from '../checklistDisplay';
 import { rankScoreboard, type RankedScoreboardItem, type ScoreboardItem } from './reportScoreboardRank';
@@ -63,9 +62,9 @@ const Row = memo(({ item, rank, noun, onOpen }: { item: Ranked; rank: number | n
         </button>
         {item.due + item.open === 0 ? <span className="block t-meta text-text-muted">Nothing due</span> : !item.rankable && <span className="block t-meta text-text-muted">Too few runs<span className="max-sm:hidden"> (fewer than {MIN_RANK_VOLUME} due)</span></span>}
       </th>
-      <NumCell className="px-1 py-1"><Figure value={item.score} onClick={open} label={`${what}: checklist score, open its checklists`} /></NumCell>
+      <NumCell className="px-1 py-1 max-sm:hidden"><Figure value={item.score} onClick={open} label={`${what}: checklist score, open its checklists`} /></NumCell>
       <NumCell className="px-1 py-1"><Figure value={item.completion} onClick={open} label={`${what}: ${SCORE_LABEL.completion.toLowerCase()}, open its checklists`} /></NumCell>
-      <NumCell className="px-1 py-1"><Figure value={item.compliance} onClick={open} label={`${what}: ${complianceLabel('checklist').toLowerCase()}, open its checklists`} /></NumCell>
+      <NumCell className="px-1 py-1"><Figure value={item.compliance} onClick={open} label={`${what}: compliance, open its checklists`} /></NumCell>
       <NumCell className="px-3 py-1 font-display text-text-secondary max-sm:hidden">{item.due}</NumCell>
       <NumCell className="px-3 py-1 font-display text-text-secondary max-sm:hidden">{item.completed}</NumCell>
       <NumCell className={cn('py-1 pl-3 pr-4 font-display font-bold max-sm:hidden', item.missed ? 'text-danger' : 'text-text-light')}>{item.missed}</NumCell>
@@ -74,25 +73,11 @@ const Row = memo(({ item, rank, noun, onOpen }: { item: Ranked; rank: number | n
 });
 Row.displayName = 'ScoreboardRow';
 
-const RuleNote = ({ noun }: { noun: string }) => {
-  const rule = `Checklist score is completion and answers right counted equally. A ${noun} needs at least ${MIN_RANK_VOLUME} due runs to be ranked or win. Ties go to the higher score, then answers right, then completion, then more runs.`;
-  return (
-    <>
-      <p className="hidden md:block t-meta text-text-muted">{rule} Click a name or a figure to see that {noun}'s checklists.</p>
-      <Popover>
-        <PopoverTrigger asChild>
-          <button type="button" aria-label="How the ranking works" className="md:hidden inline-flex w-fit items-center gap-1.5 min-h-11 rounded-lg px-2 t-meta font-display font-semibold text-text-secondary outline-none hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40">
-            <CircleHelp className="size-4" aria-hidden="true" />
-            How the ranking works
-          </button>
-        </PopoverTrigger>
-        <PopoverContent className="w-72 p-3">
-          <p className="t-card font-display text-text-secondary">{rule} Tap a {noun} to see its checklists.</p>
-        </PopoverContent>
-      </Popover>
-    </>
-  );
-};
+const RuleNote = ({ noun }: { noun: string }) => (
+  <p className="hidden md:block t-meta text-text-muted">
+    Checklist score is completion and answers right counted equally. A {noun} needs at least {MIN_RANK_VOLUME} due runs to be ranked or win. Ties go to the higher score, then answers right, then completion, then more runs. Click a name or a figure to see that {noun}'s checklists.
+  </p>
+);
 
 export const ReportScoreboard = ({ noun, items, loading, error, onRetry, updating, windowLabel, onOpen }: ScoreboardProps) => {
   const { ranked, winner, rankOf } = useMemo(() => rankScoreboard(items), [items]);
@@ -127,7 +112,7 @@ export const ReportScoreboard = ({ noun, items, loading, error, onRetry, updatin
               <p className="t-card font-display font-bold leading-snug text-text">{winner.map((w) => w.name).join(' and ')}</p>
             </div>
           </div>
-          <div className="flex shrink-0 flex-col items-end">
+          <div className="flex shrink-0 flex-col items-end max-sm:hidden">
             <span className="t-stat font-display tabular-nums text-text">{formatWholePct(winner[0].score)}</span>
             <span className="t-meta text-text-muted">checklist score</span>
           </div>
@@ -135,7 +120,7 @@ export const ReportScoreboard = ({ noun, items, loading, error, onRetry, updatin
       )}
 
       {winner.length === 0 && (
-        <p className="t-meta font-display text-text-muted">No winner for {windowLabel}: no {noun} had {MIN_RANK_VOLUME} or more due runs.</p>
+        <p className="hidden t-meta font-display text-text-muted sm:block">No winner for {windowLabel}: no {noun} had {MIN_RANK_VOLUME} or more due runs.</p>
       )}
 
       <div className={cn(PANEL_CLASS, 'overflow-x-auto')}>
@@ -145,9 +130,9 @@ export const ReportScoreboard = ({ noun, items, loading, error, onRetry, updatin
             <tr>
               <th scope="col" className="w-12 py-2 pl-4 pr-1 max-sm:w-10 max-sm:pl-2"><span className="sr-only">Rank</span></th>
               <th scope="col" className="px-2 py-2 t-meta font-display font-semibold text-text-secondary capitalize">{noun}</th>
-              <NumHead className="max-sm:min-w-16 max-sm:whitespace-normal max-sm:px-1.5"><span className="inline-flex items-center justify-end gap-0.5">Checklist score<span className="max-sm:hidden"><HowCalculated figure="overall" /></span></span></NumHead>
+              <NumHead className="max-sm:hidden"><span className="inline-flex items-center justify-end gap-0.5">Checklist score<span className="max-sm:hidden"><HowCalculated figure="overall" /></span></span></NumHead>
               <NumHead className="max-sm:min-w-16 max-sm:whitespace-normal max-sm:px-1.5"><span className="inline-flex items-center justify-end gap-0.5">{SCORE_LABEL.completion}<span className="max-sm:hidden"><HowCalculated figure="completion" module="checklist" /></span></span></NumHead>
-              <NumHead className="max-sm:min-w-16 max-sm:whitespace-normal max-sm:px-1.5"><span className="inline-flex items-center justify-end gap-0.5">{complianceLabel('checklist')}<span className="max-sm:hidden"><HowCalculated figure="compliance" module="checklist" /></span></span></NumHead>
+              <NumHead className="max-sm:min-w-16 max-sm:whitespace-normal max-sm:px-1.5"><span className="inline-flex items-center justify-end gap-0.5">Compliance<span className="max-sm:hidden"><HowCalculated figure="compliance" module="checklist" /></span></span></NumHead>
               <NumHead className="max-sm:hidden" title="Checklists that were due">Due</NumHead>
               <NumHead className="max-sm:hidden" title="Due checklists that got filled, on time or late">Filled</NumHead>
               <NumHead className="pr-4 max-sm:hidden" title="Due checklists nobody filled">Not filled</NumHead>

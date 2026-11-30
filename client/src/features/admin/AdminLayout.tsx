@@ -214,7 +214,7 @@ export const AdminLayout = () => {
     .filter((n) => (n.end ? location.pathname === n.to : location.pathname.startsWith(n.to)))
     .sort((a, b) => b.to.length - a.to.length)[0];
 
-  const breadcrumbs = getAdminBreadcrumbs(location.pathname);
+  const breadcrumbs = getAdminBreadcrumbs(location.pathname, location.search);
 
   const handleNavClick = () => {
     if (typeof window !== 'undefined' && window.innerWidth < 768) {

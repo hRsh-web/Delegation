@@ -204,7 +204,6 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
   const fillCsvTitle = exportTitle({ what: 'Checklist fill', from: range.from, to: range.to, period: range.label, filters: { Store: storeName, Department: departmentName } });
   const controlsBadgeCount = (offset !== 0 ? 1 : 0) + (storeId ? 1 : 0) + (departmentId ? 1 : 0) + (show !== 'all' ? 1 : 0);
   const filterChips: FilterChipItem[] = [
-    ...(view !== 'checklists' ? [{ key: 'report', label: VIEW_CHOICES.find((c) => c.value === view)?.label ?? 'Report' }] : []),
     ...(storeId && showStoreFilter ? [{ key: 'store', label: storeName ?? 'Store', onClear: () => setStoreId('') }] : []),
     ...(departmentId && showDepartmentFilter ? [{ key: 'department', label: departmentName ?? 'Department', onClear: () => setDepartmentId('') }] : []),
     ...(view === 'checklists' && show !== 'all' ? [{ key: 'show', label: showOptions.find((o) => o.value === show)?.label ?? 'Filtered', onClear: () => patch({ rshow: 'all' }) }] : []),
@@ -336,7 +335,7 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
       )}
 
       {(view === 'departments' || view === 'stores') && (
-        <p className="t-meta font-display text-text-muted">
+        <p className="hidden t-meta font-display text-text-muted sm:block">
           {range.label}: {view === 'stores' ? 'every store' : storeName ?? 'all stores'}, {view === 'departments' ? (canPickDepartment ? 'every department' : 'your department') : canPickDepartment ? departmentName ?? 'all departments' : 'your department'}.
         </p>
       )}
