@@ -42,6 +42,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { useSubmitRun } from './fill/useSubmitRun';
 import { FillBottomBar } from './fill/FillBottomBar';
 import { ChecklistHeadline } from './ChecklistHeadline';
+import { ChecklistScoreBreakdown } from './ChecklistScoreBreakdown';
 import { FillAside } from './fill/FillAside';
 import { auditPeopleProgress, photosMissingOf, type FillProgress } from './fill/fillProgress';
 
@@ -331,6 +332,8 @@ export const ChecklistInstanceDetail = () => {
             </span>
           )}
         </div>
+
+        <ChecklistScoreBreakdown definitionId={instance.definitionId} title={displayTitle(instance.title)} />
 
         <div className="rounded-xl border border-border/60 bg-surface p-3.5 sm:hidden">
           <ChecklistHeadline done={done} total={total} progress={progress} overdue={overdue} isComplete={isComplete} compliance={compliance} />
