@@ -1,0 +1,93 @@
+import { useState, type ReactNode } from 'react';
+import { SlidersHorizontal, X } from 'lucide-react';
+import { Button, CountBadge } from '../../components';
+import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover';
+
+interface FilterPanelProps {
+  /** What the button says: usually the period, so the current range is visible without opening it. */
+  label: string;
+  /** How many filters are narrowing the list. Shown as a badge, and Reset appears when it is above zero. */
+  count: number;
+  onReset?: () => void;
+  children: ReactNode;
+}
+
+// One button that opens every control for a list: view, period, place and layout. It closes with
+// Done, so a phone user is never left hunting for how to get back to the list.
+export const FilterPanel = ({ label, count, onReset, children }: FilterPanelProps) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={`Period and filters${count ? `, ${count} applied` : ''}`}
+          className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-border/60 bg-surface px-3.5 t-meta font-display font-semibold text-text outline-none transition-colors duration-150 hover:border-border-hover focus-visible:ring-2 focus-visible:ring-primary-500/40 data-[state=open]:border-primary-500/50"
+        >
+          <SlidersHorizontal className="size-4 shrink-0 text-text-muted" aria-hidden="true" />
+          <span className="whitespace-nowrap">{label}</span>
+          <CountBadge count={count} label={`${count} filters applied`} />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-[min(24rem,calc(100vw-2rem))] p-0">
+        <div className="flex max-h-[min(80svh,40rem)] flex-col">
+          <div className="flex items-center justify-between gap-2 border-b border-border/60 px-4 py-3">
+            <h2 className="t-card font-display font-bold text-text">Filters</h2>
+            {onReset && count > 0 && (
+              <button
+                type="button"
+                onClick={onReset}
+                className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-2 t-meta font-display font-semibold text-primary-700 outline-none transition-colors duration-150 hover:text-primary-900 focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:min-h-8 pointer-coarse:min-h-11 dark:text-primary-300 dark:hover:text-primary-200"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+          <div className="flex flex-col gap-5 overflow-y-auto p-4">{children}</div>
+          <div className="border-t border-border/60 p-3">
+            <Button type="button" className="h-11 w-full" onClick={() => setOpen(false)}>Done</Button>
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+};
+
+// A labelled group inside the panel. The title says what the controls below it change.
+export const FilterSection = ({ title, children }: { title: string; children: ReactNode }) => (
+  <section className="flex flex-col gap-2">
+    <h3 className="t-meta font-display font-semibold text-text-secondary">{title}</h3>
+    {children}
+  </section>
+);
+
+export interface FilterChipItem {
+  key: string;
+  label: string;
+  /** Present when the chip is a filter the person can drop with one tap. */
+  onClear?: () => void;
+}
+
+// What is applied, shown next to the button so nobody has to open the panel to find out.
+export const FilterChips = ({ chips }: { chips: readonly FilterChipItem[] }) => (
+  <>
+    {chips.map((chip) => (
+      <span
+        key={chip.key}
+        className="inline-flex h-8 max-w-full items-center gap-1 rounded-full border border-border/60 bg-surface-hover/60 pl-3 pr-3 t-meta font-display font-semibold text-text-secondary has-[button]:pr-1"
+      >
+        <span className="truncate">{chip.label}</span>
+        {chip.onClear && (
+          <button
+            type="button"
+            onClick={chip.onClear}
+            aria-label={`Clear ${chip.label}`}
+            className="relative inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-text-muted outline-none transition-colors duration-150 after:absolute after:-inset-2.5 after:content-[''] hover:bg-surface-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40"
+          >
+            <X className="size-3.5" aria-hidden="true" />
+          </button>
+        )}
+      </span>
+    ))}
+  </>
+);

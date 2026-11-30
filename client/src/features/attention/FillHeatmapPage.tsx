@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AlertTriangle, Download, Grid3x3, SlidersHorizontal, Search, Trophy } from 'lucide-react';
+import { AlertTriangle, Download, Grid3x3, Search, Trophy } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Combobox, CountBadge, EmptyState, ExportMenu, InlineError, Input, NoticeBanner, PageHeader, PANEL_CLASS, PeriodStepper, SelectDropdown, Skeleton, SlidingTabs } from '../../components';
-import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover';
+import { Combobox, EmptyState, ExportMenu, InlineError, Input, NoticeBanner, PageHeader, PeriodStepper, SelectDropdown, Skeleton, SlidingTabs } from '../../components';
 import { useStoredChoice } from '../../lib/useStoredChoice';
 import { FILL_SORT_OPTIONS, FILL_VIEWS, FILL_VIEW_OPTIONS, sortByScore, type FillSort, type FillView } from '../checklist/instance/fillView';
 import { FillPeopleCards } from './FillPeopleCards';
@@ -17,6 +16,7 @@ import { useDepartmentsQuery, useStoresQuery } from '../tickets/hook';
 import { useOrgToday } from '../checklist/useOrgToday';
 import { windowFor } from '../dashboard/scorePeriods';
 import { PeriodTabControl } from '../dashboard/PeriodTabControl';
+import { FilterChips, FilterPanel, FilterSection, type FilterChipItem } from './FilterPanel';
 
 type FillScope = 'week' | 'month' | 'year' | 'all';
 const FILL_SCOPES: readonly FillScope[] = ['week', 'month', 'year', 'all'];
@@ -37,7 +37,7 @@ const LEGEND: DayState[] = ['done', 'partial', 'missed', 'open', 'none'];
 
 type SummaryKey = 'fill' | 'people' | 'perfect' | 'repeat';
 
-export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
+export const FillHeatmapPage = ({ leading, viewLabel }: { leading?: ReactNode; viewLabel?: string } = {}) => {
   const { user } = useAuth();
   const orgWide = user?.role === 'ADMIN' || user?.role === 'PC' || user?.role === 'OWNER';
   const today = useOrgToday();
@@ -182,6 +182,13 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
   });
   const downloadCompletionCsv = () => downloadCsvNow('fill-by-person', exportRows(), exportTitleLines);
   const activeFilterCount = (departmentId ? 1 : 0) + (storeId ? 1 : 0) + (filter !== 'all' ? 1 : 0);
+  const resetFilters = () => { setDepartmentId(''); setStoreId(''); setFilter('all'); };
+  const chips: FilterChipItem[] = [
+    ...(viewLabel ? [{ key: 'view', label: viewLabel }] : []),
+    ...(departmentId ? [{ key: 'department', label: departments.data?.find((d) => d.id === departmentId)?.name ?? 'Department', onClear: () => setDepartmentId('') }] : []),
+    ...(storeId ? [{ key: 'store', label: stores.data?.find((st) => st.id === storeId)?.name ?? 'Store', onClear: () => setStoreId('') }] : []),
+    ...(isDayScope && filter !== 'all' ? [{ key: 'show', label: fillFilterOptions(filterCounts).find((o) => o.value === filter)?.label ?? 'Filtered', onClear: () => setFilter('all') }] : []),
+  ];
 
   const periodBody = (
     <>
@@ -209,33 +216,10 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
     <div className="flex w-full flex-col gap-4 pt-2.5 sm:gap-6">
       <PageHeader icon={Grid3x3} title="Checklist Fill" subtitle="Who filled their daily checklists, day by day. Tap a name for their live view." />
 
-      <section aria-label="Filters" className={cn(PANEL_CLASS, 'flex flex-col gap-3 p-3 sm:p-4')}>
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <Popover>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              aria-label={`Period and filters${activeFilterCount ? `, ${activeFilterCount} applied` : ''}`}
-              className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-border/60 bg-surface px-3 t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 hover:border-border-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40"
-            >
-              <SlidersHorizontal className="size-4 shrink-0" aria-hidden="true" />
-              <span className="whitespace-nowrap">{win.label}</span>
-              <CountBadge count={activeFilterCount} label={`${activeFilterCount} filters applied`} />
-            </button>
-          </PopoverTrigger>
-          <PopoverContent align="start" className="flex max-h-[80svh] w-80 max-w-[90vw] flex-col gap-3 overflow-y-auto">
-            {leading && (
-              <div className="flex flex-col gap-1.5">
-                <span className="t-meta font-display font-semibold text-text-secondary">View</span>
-                {leading}
-              </div>
-            )}
-            {isDayScope && (
-              <div className="flex flex-col gap-1.5">
-                <span className="t-meta font-display font-semibold text-text-secondary">Layout</span>
-                <SlidingTabs label="Layout" value={view} options={FILL_VIEW_OPTIONS} onChange={setView} size="sm" fill />
-              </div>
-            )}
+      <section aria-label="Filters" className="flex flex-wrap items-center gap-2">
+        <FilterPanel label={win.label} count={activeFilterCount} onReset={resetFilters}>
+          {leading && <FilterSection title="View">{leading}</FilterSection>}
+          <FilterSection title="Period">
             {/* Week and Month show the day grid. Year and All show one total per person. */}
             <PeriodTabControl value={scope} options={FILL_SCOPES} labels={FILL_SCOPE_LABEL} onChange={(next) => { setScope(next); setOffset(0); }} className="w-full" fill />
             {scope !== 'all' && (
@@ -250,40 +234,46 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
                 onToday={offset !== 0 ? () => setOffset(0) : undefined}
               />
             )}
-            {orgWide && (
-              <div className="flex flex-col gap-2">
-                <Combobox
-                  id="fill-department"
-                  label="Department"
-                  value={departmentId}
-                  onChange={setDepartmentId}
-                  isLoading={departments.isPending}
-                  placeholder="All departments"
-                  emptyOptionLabel="All departments"
-                  options={(departments.data ?? []).map((d) => ({ value: d.id, label: d.name }))}
-                />
-                <Combobox
-                  id="fill-store"
-                  label="Store"
-                  value={storeId}
-                  onChange={setStoreId}
-                  isLoading={stores.isPending}
-                  placeholder="All stores"
-                  emptyOptionLabel="All stores"
-                  options={(stores.data ?? []).map((s) => ({ value: s.id, label: s.name }))}
-                />
-              </div>
-            )}
-            {isDayScope && (
-              <div className="flex flex-col gap-2 border-t border-border/50 pt-3">
-                <SlidingTabs label="Show" value={filter} options={fillFilterOptions(filterCounts)} onChange={setFilter} size="sm" fill="phone" />
-                <SelectDropdown aria-label="Sort" label="Sort" value={sort} options={FILL_SORT_OPTIONS} onChange={setSort} />
-              </div>
-            )}
-          </PopoverContent>
-        </Popover>
+          </FilterSection>
+          {orgWide && (
+            <FilterSection title="Where">
+              <Combobox
+                id="fill-department"
+                label="Department"
+                value={departmentId}
+                onChange={setDepartmentId}
+                isLoading={departments.isPending}
+                placeholder="All departments"
+                emptyOptionLabel="All departments"
+                options={(departments.data ?? []).map((d) => ({ value: d.id, label: d.name }))}
+              />
+              <Combobox
+                id="fill-store"
+                label="Store"
+                value={storeId}
+                onChange={setStoreId}
+                isLoading={stores.isPending}
+                placeholder="All stores"
+                emptyOptionLabel="All stores"
+                options={(stores.data ?? []).map((s) => ({ value: s.id, label: s.name }))}
+              />
+            </FilterSection>
+          )}
+          {isDayScope && (
+            <FilterSection title="Show">
+              <SlidingTabs label="Show" value={filter} options={fillFilterOptions(filterCounts)} onChange={setFilter} size="sm" fill="phone" />
+              <SelectDropdown aria-label="Sort" label="Sort" value={sort} options={FILL_SORT_OPTIONS} onChange={setSort} />
+            </FilterSection>
+          )}
+          {isDayScope && (
+            <FilterSection title="Layout">
+              <SlidingTabs label="Layout" value={view} options={FILL_VIEW_OPTIONS} onChange={setView} size="sm" fill />
+            </FilterSection>
+          )}
+        </FilterPanel>
+        <FilterChips chips={chips} />
         <span className="hidden sm:block sm:flex-1" aria-hidden />
-        <div className="flex items-center gap-2">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
           <div className="flex-1 sm:w-64 sm:flex-none">
             <Input id="fill-search" icon={Search} placeholder="Search a name" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" aria-label="Search people" />
           </div>
@@ -296,7 +286,6 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
             getRows={isDayScope ? exportRows : exportPeriodRows}
             className="h-11 rounded-lg shrink-0"
           />
-        </div>
         </div>
       </section>
 
