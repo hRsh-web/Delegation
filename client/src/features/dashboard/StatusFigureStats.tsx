@@ -13,6 +13,8 @@ export interface StatusFigureItem<K extends string> {
   short?: string;
   help: string;
   note?: string;
+  /** Set false to show the note only from 640px up. Phones get the number alone. */
+  noteOnPhone?: boolean;
 }
 
 interface StatusFigureStatsProps<K extends string> {
@@ -102,7 +104,7 @@ export const StatusFigureStats = <K extends string>({
                   {failed ? '-' : shown}
                 </span>
               )}
-              {item.note && <span className="truncate t-meta text-text-light">{item.note}</span>}
+              {item.note && <span className={cn('truncate t-meta text-text-light', item.noteOnPhone === false && 'hidden sm:block')}>{item.note}</span>}
             </span>
           </>
         );

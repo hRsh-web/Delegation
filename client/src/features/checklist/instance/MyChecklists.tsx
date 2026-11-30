@@ -305,11 +305,6 @@ export const MyChecklists = () => {
       <CreatedRangeBanner range={createdRange.range} onClear={createdRange.clear} noun="checklists" />
       <div className="flex flex-col gap-3">
         <h1 className="sr-only">My Checklists</h1>
-        <div className="flex items-center gap-1.5 t-meta sm:t-card font-display text-text-muted">
-          {todaySummary ? <span className="font-semibold text-text tabular-nums">{todaySummary.total}</span> : todaySummaryIsError ? <span className="font-semibold text-text-light">-</span> : <Skeleton className="h-4 w-5" />}
-          assigned to you today
-        </div>
-
         {sendBack.count > 0 && (
           <div role="alert" className="flex min-h-11 w-full items-center gap-3 rounded-lg border border-danger/40 bg-danger/10 py-2 pl-2 pr-3">
             <span className="flex items-center justify-center size-8 rounded-full bg-danger text-white shrink-0">
@@ -371,7 +366,7 @@ export const MyChecklists = () => {
           onRetry={retrySummaries}
         />
         {summary && (
-          <p className="t-meta font-display text-text-muted">
+          <p className="hidden t-meta font-display text-text-muted sm:block">
             {windowLabel(summary.window.from, summary.window.to)}
             {summary.notCounted > 0 && ` (${summary.notCounted} not counted: no questions, not opened yet, or a holiday)`}
           </p>

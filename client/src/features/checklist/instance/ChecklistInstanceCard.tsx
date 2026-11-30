@@ -84,7 +84,7 @@ export const ChecklistInstanceCard = memo(({ instance }: ChecklistInstanceCardPr
 <OpensChip opensOn={opensOn} dueInDays={dueInDays} />
 {closed && <IconChip icon={AlarmClockOff} tone="bg-danger" label={closedAt ? `Missed, closed ${closedAt}` : 'Missed'} />}
         {doneLate && <IconChip icon={Clock} tone="bg-warning" label="Done late" />}
-        {showVerification && <RunVerificationChip instance={instance} />}
+        {showVerification && <RunVerificationChip instance={instance} compactOnMobile />}
         {instance.verificationStatus === 'APPROVED' && instance.verifiedAt && isAdminOrPC && (
           <VerifiedAtChip timestamp={instance.verifiedAt} format="short" className="max-sm:hidden" />
         )}
