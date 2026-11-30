@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { BarChart3, Building2, CalendarCheck2, CalendarRange, ChevronRight, Grid3x3, ListChecks, MoreHorizontal, SearchX, SlidersHorizontal, Store } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -67,7 +67,7 @@ const ReportSkeleton = () => (
   </>
 );
 
-export const ChecklistWeeklyReport = () => {
+export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {}) => {
   const today = useOrgToday();
   const [urlParams] = useSearchParams();
   const [period, setPeriod] = useState<ScorePeriod>(() => {
@@ -162,7 +162,9 @@ export const ChecklistWeeklyReport = () => {
     <div className="flex w-full flex-col gap-4">
       <PageHeader icon={CalendarCheck2} title="Report" subtitle="Checklist scores by checklist, department and store, with the winner for each week, month or year. Tickets and delegations are in Scores." />
 
-      <section aria-label="Report controls" className={cn(PANEL_CLASS, 'flex flex-col gap-2 p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-4')}>
+      <section aria-label="Report controls" className={cn(PANEL_CLASS, 'flex flex-col gap-3 p-3 sm:p-4')}>
+        {leading}
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <SlidingTabs label="Report view" value={view} options={VIEW_OPTIONS} onChange={setView} size="sm" fill="phone" className="max-sm:w-full" />
         <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
           <Popover>
@@ -244,6 +246,7 @@ export const ChecklistWeeklyReport = () => {
               </button>
             }
           />
+        </div>
         </div>
       </section>
 

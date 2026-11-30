@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AlertTriangle, Download, Grid3x3, SlidersHorizontal, Search, Trophy } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Combobox, CountBadge, EmptyState, ExportMenu, InlineError, Input, NoticeBanner, PageHeader, PeriodStepper, SelectDropdown, Skeleton, SlidingTabs } from '../../components';
+import { Combobox, CountBadge, EmptyState, ExportMenu, InlineError, Input, NoticeBanner, PageHeader, PANEL_CLASS, PeriodStepper, SelectDropdown, Skeleton, SlidingTabs } from '../../components';
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover';
 import { useStoredChoice } from '../../lib/useStoredChoice';
 import { FILL_SORT_OPTIONS, FILL_VIEWS, FILL_VIEW_OPTIONS, sortByScore, type FillSort, type FillView } from '../checklist/instance/fillView';
@@ -26,7 +26,7 @@ const LEGEND: DayState[] = ['done', 'partial', 'missed', 'open', 'none'];
 
 type SummaryKey = 'fill' | 'people' | 'perfect' | 'repeat';
 
-export const FillHeatmapPage = () => {
+export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
   const { user } = useAuth();
   const orgWide = user?.role === 'ADMIN' || user?.role === 'PC' || user?.role === 'OWNER';
   const today = useOrgToday();
@@ -56,8 +56,10 @@ export const FillHeatmapPage = () => {
     [rows, filter, sort],
   );
 
+  // Stats follow what is on screen: the period, department and store come from the server, and
+  // search and the Show filter narrow `shown` here.
   const summary = useMemo(() => {
-    const people = data?.people ?? [];
+    const people = shown;
     const due = people.reduce((n, p) => n + p.due, 0);
     const missed = people.reduce((n, p) => n + p.missed, 0);
     return {
@@ -66,7 +68,7 @@ export const FillHeatmapPage = () => {
       perfect: people.filter((p) => p.due > 0 && p.missed === 0).length,
       people: people.length,
     };
-  }, [data]);
+  }, [shown]);
 
   const summaryItems = useMemo<StatusFigureItem<SummaryKey>[]>(() => [
     { key: 'fill', kind: fillKind(summary.fill), label: 'Days filled', short: 'Filled', help: 'Days with every checklist filled, out of days due, for everyone shown' },
@@ -127,7 +129,9 @@ export const FillHeatmapPage = () => {
     <div className="flex w-full flex-col gap-4 pt-2.5 sm:gap-6">
       <PageHeader icon={Grid3x3} title="Checklist Fill" subtitle="Who filled their daily checklists, day by day. Tap a name for their live view." />
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+      <section aria-label="Filters" className={cn(PANEL_CLASS, 'flex flex-col gap-3 p-3 sm:p-4')}>
+        {leading}
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <Popover>
           <PopoverTrigger asChild>
             <button
@@ -186,6 +190,7 @@ export const FillHeatmapPage = () => {
           <div className="flex-1 sm:w-64 sm:flex-none">
             <Input id="fill-search" icon={Search} placeholder="Search a name" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" aria-label="Search people" />
           </div>
+          <SlidingTabs label="View" value={view} options={FILL_VIEW_OPTIONS} onChange={setView} size="sm" />
           <ExportMenu
             disabled={!rows.length}
             aria-label="Export the fill chart"
@@ -196,7 +201,8 @@ export const FillHeatmapPage = () => {
             className="h-11 rounded-lg shrink-0"
           />
         </div>
-      </div>
+        </div>
+      </section>
 
       {forbidden ? (
         <NoticeBanner tone="neutral" icon={AlertTriangle}>The fill chart is for department heads, PC and Admin.</NoticeBanner>
@@ -214,7 +220,6 @@ export const FillHeatmapPage = () => {
           <section aria-label="People" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="t-section font-display font-bold text-text">{view === 'cards' ? 'People' : 'Day by day'}</h2>
-              <SlidingTabs label="View" value={view} options={FILL_VIEW_OPTIONS} onChange={setView} size="sm" />
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
