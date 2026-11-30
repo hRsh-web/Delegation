@@ -1,8 +1,7 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router';
-import { BarChart3, Building2, CalendarCheck2, CalendarRange, ChevronRight, Grid3x3, ListChecks, MoreHorizontal, SearchX, Store } from 'lucide-react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { AlertTriangle, BarChart3, Building2, CalendarCheck2, CalendarRange, ChevronRight, Grid3x3, ListChecks, MoreHorizontal, Search, SearchX, Store, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Combobox, Dropdown, EmptyState, ExportMenu, InlineError, PageHeader, PANEL_CLASS, PeriodStepper, SelectDropdown, Skeleton, SlidingTabs, type SlidingTabOption } from '../../../components';
+import { Combobox, Dropdown, EmptyState, ExportMenu, InlineError, Input, PageHeader, PANEL_CLASS, PeriodStepper, SelectDropdown, Skeleton, SlidingTabs, type SlidingTabOption } from '../../../components';
 import { exportWholePct, exportTitle, type TableRows } from '../../../lib/exportTable';
 import { formatWholePct } from '../../../lib/percent';
 import { useStoresQuery, usePeriodReportQuery, useDepartmentScoresQuery } from '../hook';
@@ -12,9 +11,10 @@ import { WeeklyExportMenu } from './WeeklyExportMenu';
 import { FillMatrix } from './FillMatrix';
 import { FillChecklistCards } from './FillChecklistCards';
 import { FilterChips, FilterPanel, FilterSection, type FilterChipItem } from '../../attention/FilterPanel';
-import { FILL_VIEWS, FILL_VIEW_OPTIONS, type FillView } from './fillView';
+import { FILL_SORTS, FILL_SORT_OPTIONS, FILL_VIEWS, FILL_VIEW_OPTIONS, type FillView } from './fillView';
+import { FILL_SHOWS, matchesShow, summarizeRows, type FillShow, type FillSummary } from './fillSummary';
+import { useUrlFilters } from '../../../lib/useUrlFilters';
 import { useStoredChoice } from '../../../lib/useStoredChoice';
-import { fillMatrixRows } from './fillMatrixState';
 import { ChecklistPeriodReport } from './ChecklistPeriodReport';
 import { ReportScoreboard, type ScoreboardItem } from './ReportScoreboard';
 import { rankScoreboard } from './reportScoreboardRank';
@@ -34,20 +34,31 @@ const VIEW_OPTIONS: SlidingTabOption<ReportView>[] = [
 const VIEW_CHOICES = VIEW_OPTIONS.map(({ value, label }) => ({ value, label }));
 const PERIOD_OPTIONS = PERIODS.map((value) => ({ value, label: PERIOD_LABEL[value] }));
 
+// Every filter lives in the URL, so Back from a checklist or a person lands on the same view.
+const URL_DEFAULTS = { period: 'week', offset: '0', storeId: '', departmentId: '', report: 'checklists', rshow: 'all', rsort: 'low', q: '' };
+
+const parseOffset = (v: string): number => {
+  const n = Number(v);
+  return Number.isInteger(n) && n <= 0 && n > -1000 ? n : 0;
+};
+
 const STRIP = cn(PANEL_CLASS, 'grid grid-cols-2 sm:grid-cols-4 gap-px bg-border overflow-hidden');
 
 type SummaryKey = 'completion' | 'metDeadline' | 'onTime' | 'compliance' | 'filledOnTime' | 'filledLate' | 'missed' | 'open';
 
-const ReportSkeleton = () => (
-  <>
-    <div className={STRIP}>
+const StatsSkeleton = () => (
+  <div className={STRIP}>
       {Array.from({ length: 8 }).map((_, i) => (
         <div key={i} className="flex flex-col gap-2 bg-surface p-3">
           <Skeleton className="h-3 w-20" />
           <Skeleton className="h-6 w-12" />
         </div>
       ))}
-    </div>
+  </div>
+);
+
+const ListSkeleton = () => (
+  <>
     <div className={cn(PANEL_CLASS, 'flex flex-col min-h-64 overflow-hidden')}>
       <div className="flex items-center gap-3 px-4 py-3 border-b border-border">
         <Skeleton className="h-3 w-24 flex-1 max-w-48" />
@@ -68,20 +79,29 @@ const ReportSkeleton = () => (
   </>
 );
 
-export const ChecklistWeeklyReport = ({ leading, viewLabel }: { leading?: ReactNode; viewLabel?: string } = {}) => {
+export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {}) => {
   const today = useOrgToday();
-  const [urlParams] = useSearchParams();
-  const [period, setPeriod] = useState<ScorePeriod>(() => {
-    const p = urlParams.get('period');
-    return PERIODS.find((x) => x === p) ?? 'week';
-  });
-  const [offset, setOffset] = useState(() => {
-    const n = Number(urlParams.get('offset'));
-    return Number.isInteger(n) && n <= 0 && n > -1000 ? n : 0;
-  });
-  const [storeId, setStoreId] = useState(() => urlParams.get('storeId') ?? '');
-  const [departmentId, setDepartmentId] = useState(() => urlParams.get('departmentId') ?? '');
-  const [view, setView] = useState<ReportView>('checklists');
+  const [f, patch] = useUrlFilters(URL_DEFAULTS);
+  const period = PERIODS.find((x) => x === f.period) ?? 'week';
+  const offset = parseOffset(f.offset);
+  const storeId = f.storeId;
+  const departmentId = f.departmentId;
+  const view = VIEW_OPTIONS.find((o) => o.value === f.report)?.value ?? 'checklists';
+  const show = FILL_SHOWS.find((x) => x === f.rshow) ?? 'all';
+  const sort = FILL_SORTS.find((x) => x === f.rsort) ?? 'low';
+  const setPeriod = (next: ScorePeriod) => patch({ period: next, offset: '0' });
+  const setOffset = (next: number | ((o: number) => number)) => patch({ offset: String(typeof next === 'function' ? next(offset) : next) });
+  const setStoreId = (id: string) => patch({ storeId: id });
+  const setDepartmentId = (id: string) => patch({ departmentId: id });
+  const setView = (next: ReportView) => patch({ report: next });
+  // Typing stays local and reaches the URL after a short pause, so the list reacts at once and Back still remembers the search.
+  const [query, setQuery] = useState(f.q);
+  useEffect(() => {
+    const next = query.trim();
+    if (next === f.q) return;
+    const timer = setTimeout(() => patch({ q: next }), 250);
+    return () => clearTimeout(timer);
+  }, [query, f.q, patch]);
   const [fillView, setFillView] = useStoredChoice<FillView>('fill-checklist-view', FILL_VIEWS, 'cards');
   const { user } = useAuth();
   const canPickDepartment = user?.role === 'ADMIN' || user?.role === 'PC';
@@ -104,14 +124,36 @@ export const ChecklistWeeklyReport = ({ leading, viewLabel }: { leading?: ReactN
     () => data?.byStore.map(s => ({ id: s.storeId, name: s.storeName, due: s.due, completed: s.completed, missed: s.missed, open: s.open ?? 0, completion: s.completion, compliance: s.compliance, rankable: s.rankable })),
     [data],
   );
-  const openStore = (id: string) => { setStoreId(id); setView('checklists'); };
-  const openDepartment = (id: string) => { if (canPickDepartment) setDepartmentId(id); setView('checklists'); };
+  const openStore = (id: string) => patch({ storeId: id, report: 'checklists' });
+  const openDepartment = (id: string) => patch({ ...(canPickDepartment ? { departmentId: id } : {}), report: 'checklists' });
 
   const storeOptions = useMemo(() => stores.map(s => ({ value: s.id, label: s.name })), [stores]);
   const departmentOptions = useMemo(() => departments.map(d => ({ value: d.id, label: d.name })), [departments]);
 
   const rows = data?.rows;
-  const summary = data?.summary;
+  // The list, its cards and the stats all read the same rows, so a search or the Show filter updates every figure at once.
+  const needle = query.trim().toLowerCase();
+  const matchedRows = useMemo(
+    () => (rows ?? []).filter((r) => !needle || r.name.toLowerCase().includes(needle) || r.storeName.toLowerCase().includes(needle)),
+    [rows, needle],
+  );
+  const showCounts = useMemo(() => ({
+    all: matchedRows.length,
+    behind: matchedRows.filter((r) => matchesShow(r, 'behind')).length,
+    missed: matchedRows.filter((r) => matchesShow(r, 'missed')).length,
+  }), [matchedRows]);
+  const visibleRows = useMemo(() => matchedRows.filter((r) => matchesShow(r, show)), [matchedRows, show]);
+  const shownData = useMemo(() => (data ? { ...data, rows: visibleRows } : undefined), [data, visibleRows]);
+  // With nothing narrowed the server's own totals are shown, so the headline never drifts from the Scores page.
+  const summary = useMemo<FillSummary | undefined>(
+    () => (!data ? undefined : visibleRows.length === data.rows.length ? data.summary : summarizeRows(visibleRows)),
+    [data, visibleRows],
+  );
+  const showOptions: SlidingTabOption<FillShow>[] = [
+    { value: 'all', label: 'All checklists', shortLabel: 'All', badge: showCounts.all },
+    { value: 'behind', label: 'Behind', icon: AlertTriangle, badge: showCounts.behind, badgeTone: 'danger' },
+    { value: 'missed', label: 'Has misses', shortLabel: 'Misses', icon: XCircle, badge: showCounts.missed },
+  ];
   const summaryCards = useMemo(() => {
     if (!summary) return null;
     const items: StatusFigureItem<SummaryKey>[] = [
@@ -140,7 +182,7 @@ export const ChecklistWeeklyReport = ({ leading, viewLabel }: { leading?: ReactN
 
   const periodWord = PERIOD_LABEL[period].toLowerCase();
   const emptyAction = storeId || departmentId
-    ? { label: 'Clear filters', onClick: () => { setStoreId(''); setDepartmentId(''); } }
+    ? { label: 'Clear filters', onClick: () => patch({ storeId: '', departmentId: '' }) }
     : offset !== 0
       ? { label: `Go to this ${periodWord}`, onClick: () => setOffset(0) }
       : undefined;
@@ -160,27 +202,53 @@ export const ChecklistWeeklyReport = ({ leading, viewLabel }: { leading?: ReactN
   const showDepartmentFilter = canPickDepartment && view !== 'departments';
   const departmentName = canPickDepartment ? departments.find((d) => d.id === departmentId)?.name : undefined;
   const fillCsvTitle = exportTitle({ what: 'Checklist fill', from: range.from, to: range.to, period: range.label, filters: { Store: storeName, Department: departmentName } });
-  const controlsBadgeCount = (offset !== 0 ? 1 : 0) + (storeId ? 1 : 0) + (departmentId ? 1 : 0);
+  const controlsBadgeCount = (offset !== 0 ? 1 : 0) + (storeId ? 1 : 0) + (departmentId ? 1 : 0) + (show !== 'all' ? 1 : 0);
   const filterChips: FilterChipItem[] = [
-    ...(viewLabel ? [{ key: 'view', label: viewLabel }] : []),
     ...(view !== 'checklists' ? [{ key: 'report', label: VIEW_CHOICES.find((c) => c.value === view)?.label ?? 'Report' }] : []),
     ...(storeId && showStoreFilter ? [{ key: 'store', label: storeName ?? 'Store', onClear: () => setStoreId('') }] : []),
     ...(departmentId && showDepartmentFilter ? [{ key: 'department', label: departmentName ?? 'Department', onClear: () => setDepartmentId('') }] : []),
+    ...(view === 'checklists' && show !== 'all' ? [{ key: 'show', label: showOptions.find((o) => o.value === show)?.label ?? 'Filtered', onClear: () => patch({ rshow: 'all' }) }] : []),
   ];
+
+  const clearNarrowing = () => { setQuery(''); patch({ rshow: 'all', q: '' }); };
 
   return (
     <div className="flex w-full flex-col gap-4">
       <PageHeader icon={CalendarCheck2} title="Report" subtitle="Checklist scores by checklist, department and store, with the winner for each week, month or year. Tickets and delegations are in Scores." />
 
+      {/* The stats lead the page. They are worked out from the rows below, so search and Show change them too. */}
+      {view === 'checklists' && isPending && <StatsSkeleton />}
+      {view === 'checklists' && data && !!rows?.length && summary && (
+        <div className="flex flex-col gap-2" aria-busy={isPlaceholderData}>
+          {summaryCards && summary.due + summary.open > 0 && (
+            <StatusFigureStats label="Checklist fill summary" items={summaryCards.items} counts={summaryCards.counts} display={summaryCards.display} />
+          )}
+          {summary.due + summary.open === 0 && (
+            <p className="t-meta font-display text-text-muted">Nothing was due in this {periodWord} yet.</p>
+          )}
+          {summary.due + summary.open > 0 && (
+            <details className="group t-meta font-display text-text-muted">
+              <summary className="inline-flex items-center gap-1 min-h-9 pointer-coarse:min-h-11 cursor-pointer select-none font-semibold text-text-secondary hover:text-text list-none [&::-webkit-details-marker]:hidden">
+                How these figures are counted
+                <ChevronRight className="size-3.5 transition-transform duration-200 group-open:rotate-90" aria-hidden />
+              </summary>
+              <p className="pb-1 leading-relaxed">
+                Completion in the tiles is the share of due checklists that got filled, on time or late. It counts whole checklists. In the table, Questions done counts questions instead: a checklist with 8 questions due on 6 days has 48 questions due, and the count shows how many were answered. Only checklists whose cutoff has passed or that are filled are counted; open ones show as +open and stay out of every percentage until they are filled or their cutoff passes. Met deadline is days filled before the cutoff out of days due, so late and not-filled days both count against it. On time (of finished) is the share of filled checklists that were filled before their cutoff. Answers right is good answers out of checked answers, with critical questions counted twice and sent-back ones counted as failed.
+              </p>
+            </details>
+          )}
+        </div>
+      )}
+
       <section aria-label="Report controls" className="flex flex-wrap items-center gap-2">
-        <FilterPanel label={view === 'periods' ? 'Filters' : range.label} count={controlsBadgeCount} onReset={() => { setStoreId(''); setDepartmentId(''); }}>
+        <FilterPanel label={view === 'periods' ? 'Filters' : range.label} count={controlsBadgeCount} onReset={() => patch({ storeId: '', departmentId: '', rshow: 'all' })}>
           {leading && <FilterSection title="View">{leading}</FilterSection>}
           <FilterSection title="Report">
             <SelectDropdown aria-label="Report" label="Report" value={view} options={VIEW_CHOICES} onChange={setView} />
           </FilterSection>
           {view !== 'periods' && (
             <FilterSection title="Period">
-              <SelectDropdown aria-label="Period" label="Period" value={period} options={PERIOD_OPTIONS} onChange={(next) => { setPeriod(next); setOffset(0); }} />
+              <SelectDropdown aria-label="Period" label="Period" value={period} options={PERIOD_OPTIONS} onChange={setPeriod} />
               <PeriodStepper
                 label={range.label}
                 onPrev={() => setOffset((o) => o - 1)}
@@ -203,48 +271,66 @@ export const ChecklistWeeklyReport = ({ leading, viewLabel }: { leading?: ReactN
               )}
             </FilterSection>
           )}
+          {view === 'checklists' && (
+            <FilterSection title="Show">
+              <SlidingTabs label="Show" value={show} options={showOptions} onChange={(next) => patch({ rshow: next })} size="sm" fill="phone" />
+              {fillView === 'cards' && (
+                <SelectDropdown aria-label="Sort" label="Sort" value={sort} options={FILL_SORT_OPTIONS} onChange={(next) => patch({ rsort: next })} />
+              )}
+            </FilterSection>
+          )}
+          {view === 'checklists' && (
+            <FilterSection title="Layout">
+              <SlidingTabs label="Layout" value={fillView} options={FILL_VIEW_OPTIONS} onChange={setFillView} size="sm" fill />
+            </FilterSection>
+          )}
         </FilterPanel>
         <FilterChips chips={filterChips} />
         <span className="hidden sm:block sm:flex-1" aria-hidden />
-          {view === 'checklists' && (
-            <WeeklyExportMenu
-              period={period}
-              offset={offset}
-              storeId={storeId || undefined}
-              departmentId={appliedDepartmentId}
-              storeName={storeName}
-              departmentName={canPickDepartment ? departmentName : user?.role ? 'your department' : undefined}
-            />
-          )}
-          {(view === 'departments' || view === 'stores') && (
-            <ExportMenu
-              disabled={!boardItems?.length}
-              aria-label={`Export the ${view} scoreboard`}
-              filename={`report-${view}`}
-              sheetName="Report"
-              title={exportTitle({
-                what: `Report, ${view === 'departments' ? 'Departments' : 'Stores'}`,
-                from: range.from,
-                to: range.to,
-                period: range.label,
-                filters: view === 'departments' ? { Store: storeName } : { Department: departmentName },
-              })}
-              getRows={exportBoard}
-              className="h-11 rounded-xl"
-            />
-          )}
-          <Dropdown
-            title="Open in Scores"
-            items={[
-              { label: 'Compare in Scores', icon: BarChart3, to: '/admin/scores?view=checklist' },
-              { label: 'Fill matrix in Scores', icon: Grid3x3, to: scoresMatrixHref },
-            ]}
-            trigger={
-              <button type="button" aria-label="More options" className="ml-auto flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border/60 bg-surface text-text-secondary outline-none transition-colors duration-150 hover:border-border-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:ml-0">
-                <MoreHorizontal className="size-5" aria-hidden="true" />
-              </button>
-            }
+        {view === 'checklists' && (
+          <div className="w-full sm:w-64">
+            <Input id="report-search" icon={Search} placeholder="Search a checklist" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" aria-label="Search checklists" />
+          </div>
+        )}
+        {view === 'checklists' && (
+          <WeeklyExportMenu
+            period={period}
+            offset={offset}
+            storeId={storeId || undefined}
+            departmentId={appliedDepartmentId}
+            storeName={storeName}
+            departmentName={canPickDepartment ? departmentName : user?.role ? 'your department' : undefined}
           />
+        )}
+        {(view === 'departments' || view === 'stores') && (
+          <ExportMenu
+            disabled={!boardItems?.length}
+            aria-label={`Export the ${view} scoreboard`}
+            filename={`report-${view}`}
+            sheetName="Report"
+            title={exportTitle({
+              what: `Report, ${view === 'departments' ? 'Departments' : 'Stores'}`,
+              from: range.from,
+              to: range.to,
+              period: range.label,
+              filters: view === 'departments' ? { Store: storeName } : { Department: departmentName },
+            })}
+            getRows={exportBoard}
+            className="h-11 rounded-xl"
+          />
+        )}
+        <Dropdown
+          title="Open in Scores"
+          items={[
+            { label: 'Compare in Scores', icon: BarChart3, to: '/admin/scores?view=checklist' },
+            { label: 'Fill matrix in Scores', icon: Grid3x3, to: scoresMatrixHref },
+          ]}
+          trigger={
+            <button type="button" aria-label="More options" className="ml-auto flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border/60 bg-surface text-text-secondary outline-none transition-colors duration-150 hover:border-border-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:ml-0">
+              <MoreHorizontal className="size-5" aria-hidden="true" />
+            </button>
+          }
+        />
       </section>
 
       {view === 'periods' && (
@@ -256,9 +342,11 @@ export const ChecklistWeeklyReport = ({ leading, viewLabel }: { leading?: ReactN
         />
       )}
 
-      <p className={cn('t-meta font-display text-text-muted', view === 'periods' && 'hidden')}>
-        {range.label}: {view === 'stores' ? 'every store' : storeName ?? 'all stores'}, {view === 'departments' ? (canPickDepartment ? 'every department' : 'your department') : canPickDepartment ? departmentName ?? 'all departments' : 'your department'}.
-      </p>
+      {(view === 'departments' || view === 'stores') && (
+        <p className="t-meta font-display text-text-muted">
+          {range.label}: {view === 'stores' ? 'every store' : storeName ?? 'all stores'}, {view === 'departments' ? (canPickDepartment ? 'every department' : 'your department') : canPickDepartment ? departmentName ?? 'all departments' : 'your department'}.
+        </p>
+      )}
 
       {view === 'departments' && (
         <ReportScoreboard noun="department" items={departmentItems} loading={departmentScores.isPending} error={departmentScores.isError} onRetry={() => void departmentScores.refetch()} updating={departmentScores.isPlaceholderData} windowLabel={range.label} onOpen={openDepartment} />
@@ -268,7 +356,7 @@ export const ChecklistWeeklyReport = ({ leading, viewLabel }: { leading?: ReactN
         <ReportScoreboard noun="store" items={storeItems} loading={isPending} error={isError} onRetry={() => void refetch()} updating={isPlaceholderData} windowLabel={range.label} onOpen={openStore} />
       )}
 
-      {view === 'checklists' && isPending && <ReportSkeleton />}
+      {view === 'checklists' && isPending && <ListSkeleton />}
 
       {view === 'checklists' && isError && <InlineError message="We couldn't load the report. Check your connection and try again." onRetry={() => refetch()} />}
 
@@ -276,55 +364,23 @@ export const ChecklistWeeklyReport = ({ leading, viewLabel }: { leading?: ReactN
         <EmptyState icon={SearchX} title={`No daily checklists in this ${periodWord}`} description="Try another period, store or department." action={emptyAction} />
       )}
 
-      {view === 'checklists' && data && !!rows?.length && (
+      {view === 'checklists' && shownData && !!rows?.length && (
         <div className="flex flex-col gap-3" aria-busy={isPlaceholderData}>
-          {summaryCards && summary && summary.due + (summary.open ?? 0) > 0 && (
-            <StatusFigureStats label="Checklist fill summary" items={summaryCards.items} counts={summaryCards.counts} display={summaryCards.display} />
-          )}
-          {summary && summary.due + (summary.open ?? 0) === 0 && (
-            <p className="t-meta font-display text-text-muted">
-              Nothing was due in this {periodWord} yet.
-            </p>
-          )}
-          {!!summary?.open && (
-            <p role="status" className="t-meta font-display font-medium text-text-secondary">
-              {summary.open} checklist{summary.open === 1 ? ' is' : 's are'} still open and not in these percentages yet. An open checklist counts once its cutoff passes or it is filled.
-            </p>
-          )}
-          {summary && summary.due + (summary.open ?? 0) > 0 && (
-            <details className="group t-meta font-display text-text-muted">
-              <summary className="inline-flex items-center gap-1 min-h-9 pointer-coarse:min-h-11 cursor-pointer select-none font-semibold text-text-secondary hover:text-text list-none [&::-webkit-details-marker]:hidden">
-                How these figures are counted
-                <ChevronRight className="size-3.5 transition-transform duration-200 group-open:rotate-90" aria-hidden />
-              </summary>
-              <p className="pb-1 leading-relaxed">
-                Completion in the tiles is the share of due checklists that got filled, on time or late. It counts whole checklists. In the table, Questions done counts questions instead: a checklist with 8 questions due on 6 days has 48 questions due, and the count shows how many were answered. Only checklists whose cutoff has passed or that are filled are counted; open ones show as +open. Met deadline is days filled before the cutoff out of days due, so late and not-filled days both count against it. On time (of finished) is the share of filled checklists that were filled before their cutoff. Answers right is good answers out of checked answers, with critical questions counted twice and sent-back ones counted as failed.
-              </p>
-            </details>
-          )}
-
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="t-meta font-display font-semibold text-text-secondary">{rows.length} {rows.length === 1 ? 'checklist' : 'checklists'}</p>
-            <div className="flex items-center gap-2">
-              <SlidingTabs label="View" value={fillView} options={FILL_VIEW_OPTIONS} onChange={setFillView} size="sm" />
-              <ExportMenu
-                disabled={!rows?.length}
-                aria-label="Export the fill table"
-                filename="checklist-fill"
-                sheetName="Fill"
-                title={fillCsvTitle}
-                getRows={() => fillMatrixRows(data)}
-                className="h-11 rounded-lg sm:h-9"
-              />
-            </div>
-          </div>
-
-          {fillView === 'cards' ? (
-            <FillChecklistCards data={data} people={people} />
+          {visibleRows.length === 0 ? (
+            <EmptyState icon={SearchX} title="No checklists match" description="Try another search or filter." action={{ label: 'Clear search and filters', onClick: clearNarrowing }} />
           ) : (
             <>
-              <p className="t-meta font-display text-text-muted">Each row is one checklist with everyone's runs counted together. Tap the arrow to see each person. Completion is checklists filled out of due, and Compliance is answers right. Click Completion to download the full breakdown as CSV.</p>
-              <FillMatrix data={data} today={today} label={range.label} csvTitle={fillCsvTitle} people={people} />
+              <p className="t-meta font-display font-semibold text-text-secondary">
+                {visibleRows.length === rows.length ? `${rows.length} ${rows.length === 1 ? 'checklist' : 'checklists'}` : `${visibleRows.length} of ${rows.length} checklists`}
+              </p>
+              {fillView === 'cards' ? (
+                <FillChecklistCards data={shownData} people={people} sort={sort} />
+              ) : (
+                <>
+                  <p className="t-meta font-display text-text-muted">Each row is one checklist with everyone's runs counted together. Tap the arrow to see each person. Completion is checklists filled out of due, and Compliance is answers right. Click Completion to download the full breakdown as CSV.</p>
+                  <FillMatrix data={shownData} today={today} label={range.label} csvTitle={fillCsvTitle} people={people} />
+                </>
+              )}
             </>
           )}
 

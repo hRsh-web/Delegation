@@ -1,25 +1,16 @@
 import { memo, useId, useMemo, useState } from 'react';
-import { AlertTriangle, ChevronDown, ClipboardList, Store, XCircle } from 'lucide-react';
+import { ChevronDown, ClipboardList, Store } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Collapse, EmptyState, SelectDropdown, SlidingTabs, type SlidingTabOption } from '../../../components';
+import { Collapse, EmptyState } from '../../../components';
 import type { WeeklyReport } from '../../../api/checklistInstances';
-import { FAIR_FROM } from '../../../lib/scoreBands';
 import { formatWholePct } from '../../../lib/percent';
 import { FillCell, FillLegend } from './FillMatrix';
 import { fillTone } from './fillCount';
 import { groupByChecklist } from './fillMatrixState';
 import { MetricBar, ScoreBadge, ScoreTrack, StackBar } from './fillParts';
-import { FILL_SORT_OPTIONS, sortByScore, type FillSort } from './fillView';
+import { sortByScore, type FillSort } from './fillView';
 
 type FillRow = WeeklyReport['rows'][number];
-type Filter = 'all' | 'behind' | 'missed';
-
-const matchesFilter = (row: FillRow, filter: Filter) => {
-  if (filter === 'behind') return row.completion != null && row.completion < FAIR_FROM;
-  if (filter === 'missed') return row.missed > 0;
-  return true;
-};
-
 const rowKey = (row: FillRow) => `${row.definitionId}-${row.storeId}-${row.scopeKey}`;
 
 const ChecklistFillCard = memo(({ row, people }: { row: FillRow; people?: readonly FillRow[] }) => {
@@ -101,36 +92,17 @@ const ChecklistFillCard = memo(({ row, people }: { row: FillRow; people?: readon
 });
 ChecklistFillCard.displayName = 'ChecklistFillCard';
 
-export const FillChecklistCards = ({ data, people }: { data: WeeklyReport; people?: readonly FillRow[] }) => {
-  const [filter, setFilter] = useState<Filter>('all');
-  const [sort, setSort] = useState<FillSort>('low');
+// The list only. Show and Sort live in the filter panel, so the stats above the list and these cards use the same rows.
+export const FillChecklistCards = ({ data, people, sort }: { data: WeeklyReport; people?: readonly FillRow[]; sort: FillSort }) => {
   const peopleByChecklist = useMemo(() => groupByChecklist(people), [people]);
-  const counts = useMemo(() => ({
-    all: data.rows.length,
-    behind: data.rows.filter((r) => matchesFilter(r, 'behind')).length,
-    missed: data.rows.filter((r) => matchesFilter(r, 'missed')).length,
-  }), [data.rows]);
   const shown = useMemo(
-    () => sortByScore(data.rows.filter((r) => matchesFilter(r, filter)), (r) => r.completion, (r) => `${r.name} ${r.storeName}`, sort),
-    [data.rows, filter, sort],
+    () => sortByScore(data.rows, (r) => r.completion, (r) => `${r.name} ${r.storeName}`, sort),
+    [data.rows, sort],
   );
-
-  const filters: SlidingTabOption<Filter>[] = [
-    { value: 'all', label: 'All checklists', shortLabel: 'All', badge: counts.all },
-    { value: 'behind', label: 'Behind', icon: AlertTriangle, badge: counts.behind, badgeTone: 'danger' },
-    { value: 'missed', label: 'Has misses', shortLabel: 'Misses', icon: XCircle, badge: counts.missed },
-  ];
-
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <SlidingTabs label="Show" value={filter} options={filters} onChange={setFilter} size="sm" fill="phone" className="max-sm:w-full" />
-        <div className="sm:w-44">
-          <SelectDropdown aria-label="Sort" label="Sort" value={sort} options={FILL_SORT_OPTIONS} onChange={setSort} />
-        </div>
-      </div>
       {shown.length === 0 ? (
-        <EmptyState size="compact" icon={ClipboardList} title="No checklists here" description="Try another filter." action={{ label: 'Show all', onClick: () => setFilter('all') }} />
+        <EmptyState size="compact" icon={ClipboardList} title="No checklists here" description="Try another filter." />
       ) : (
         <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {shown.map((row) => <ChecklistFillCard key={rowKey(row)} row={row} people={peopleByChecklist.get(row.definitionId)} />)}
