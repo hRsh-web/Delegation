@@ -12,12 +12,12 @@ const tileColor = (name: string) => {
 interface ColorIconTileProps {
   icon: LucideIcon;
   name: string;
-  size?: 'md' | 'sm' | 'xs';
+  size?: 'md' | 'sm' | 'xs' | 'dot';
   className?: string;
 }
 
-const BOX_CLASS = { md: 'size-10 rounded-xl', sm: 'size-8 rounded-lg', xs: 'size-6 rounded-md' } as const;
-const GLYPH_CLASS = { md: 'size-5', sm: 'size-4', xs: 'size-3.5' } as const;
+const BOX_CLASS = { md: 'size-10 rounded-xl', sm: 'size-8 rounded-lg', xs: 'size-6 rounded-md', dot: 'size-7 rounded-full' } as const;
+const GLYPH_CLASS = { md: 'size-5', sm: 'size-4', xs: 'size-3.5', dot: 'size-3.5' } as const;
 
 export const ColorIconTile = ({ icon: Icon, name, size = 'md', className }: ColorIconTileProps) => (
   <span className={cn('flex items-center justify-center shrink-0 text-white', BOX_CLASS[size], tileColor(name), className)}>

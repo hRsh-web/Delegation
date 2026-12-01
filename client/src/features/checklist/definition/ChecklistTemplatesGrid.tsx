@@ -7,11 +7,12 @@ import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { toast } from 'sonner';
 import { DraftsDialog } from '../../drafts/DraftsDialog';
 import { useDraftsQuery } from '../../drafts/hook';
-import { Plus, ClipboardList, FileClock, FileDown, Upload, UserPlus, ListChecks as SelectIcon, X, Trash2, Repeat, Settings2, Store, Building2, User, Layers, ArrowUpDown } from 'lucide-react';
+import { Plus, ClipboardList, FileClock, FileDown, Upload, UserPlus, ListChecks as SelectIcon, X, Trash2, Repeat, Settings2, Store, Building2, User, Layers } from 'lucide-react';
 import { Button, Skeleton, EmptyState, InlineError, PageHeader, ViewToggle, ENTITY_CARD_CLASS, SearchField, AppliedFilters, SlidingTabs, type AppliedFilter, type SlidingTabOption, type ViewTab } from '../../../components';
 import { ChoiceChip, ChoiceClear, ChoiceIcon, ChoiceWrap, OptionSection, OptionsSheet } from '../../../components/optionsSheet';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { StatusFigureStats, type StatusFigureItem } from '../../dashboard/StatusFigureStats';
+import { SelectDropdown } from '../../../components/dropdown/SelectDropdown';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useConfirm } from '@/components/confirmDialog';
 import { cn } from '@/lib/utils';
@@ -32,7 +33,7 @@ interface ChecklistTemplatesGridProps {
 
 const RECURRENCE_TABS: Array<ChecklistRecurrence | 'all'> = ['all', ...RECURRENCE_ORDER];
 
-const SORT_OPTIONS: readonly { value: DefinitionSort; label: string }[] = [
+const SORT_OPTIONS: { value: DefinitionSort; label: string }[] = [
   { value: 'name', label: 'Name A–Z' },
   { value: 'name-desc', label: 'Name Z–A' },
   { value: 'newest', label: 'Newest first' },
@@ -344,10 +345,9 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
         actions={actions}
       />
 
-      <StatusFigureStats items={STATUS_ITEMS} counts={statusCounts} active={status} onToggle={(key) => setFilter('status', key)} label="Checklists by status" />
-
       {/* One compact toolbar: search and filters, period and view on top; status and frequency below. */}
       <div className="flex flex-col gap-3 rounded-2xl bg-white dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 shadow-xs p-3.5 sm:p-4">
+        <StatusFigureStats items={STATUS_ITEMS} counts={statusCounts} active={status} onToggle={(key) => setFilter('status', key)} label="Checklists by status" />
         {/* Tier 1: Search, Store/People Filters, Period Sliding Tabs, Grouping & View Toggle */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
@@ -375,15 +375,6 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
                 placeholder="Find a store, department or person"
                 className="w-full"
               />
-              <OptionSection icon={ArrowUpDown} label="Sort by">
-                <ChoiceWrap>
-                  {SORT_OPTIONS.map((o) => (
-                    <ChoiceChip key={o.value} active={sort === o.value} onClick={() => setFilter('sort', o.value)}>
-                      {o.label}
-                    </ChoiceChip>
-                  ))}
-                </ChoiceWrap>
-              </OptionSection>
               {shownStores.length > 0 && (
                 <OptionSection icon={Store} label="Store" aside={!!storeId && <ChoiceClear onClick={() => setFilter('store', '')} />}>
                   <ChoiceWrap>
@@ -446,6 +437,15 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
               fill="phone"
               className="min-w-0"
             />
+            <div className="w-44">
+              <SelectDropdown<DefinitionSort>
+                label="Sort"
+                aria-label="Sort checklists"
+                value={sort}
+                onChange={(next) => setFilter('sort', next)}
+                options={SORT_OPTIONS}
+              />
+            </div>
             {view !== 'table' && (
               <Button
                 size="sm"
@@ -495,7 +495,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
       )}
 
       {isPending && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4" aria-busy="true">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-busy="true">
           {Array.from({ length: 6 }).map((_, i) => (
             <ChecklistCardSkeleton key={i} />
           ))}
@@ -559,7 +559,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
                   <h3 className="t-card font-display font-bold text-text">{section.name}</h3>
                   <span className="t-meta font-display text-text-muted">{plural(section.defs.length, 'checklist')}</span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                   {section.defs.map((d) => (
                     <ChecklistDefinitionCard
                       key={d.id}
@@ -573,7 +573,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
               </div>
             ))
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {definitions.map((d) => (
                 <ChecklistDefinitionCard
                   key={d.id}
