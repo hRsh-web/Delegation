@@ -1,16 +1,18 @@
 import ExcelJS from "exceljs"
 import { db } from "../../config/db.js"
 import { stores, users } from "../../db/schema/index.js"
+import { ANSWER_MODE_TEXT } from "./checklistCreateAnswer.js"
 
-const HEADERS = ["Checklist Name", "Type", "Question", "Photos Required", "Person", "Store"] as const
+const HEADERS = ["Checklist Name", "Type", "Question", "Answer", "Person", "Store"] as const
 const RECURRENCES = ["Daily", "Weekly", "Monthly", "Quarterly", "Yearly"]
-const PHOTO_CHOICES = ["Yes", "No"]
+// The default comes first: most questions are a Yes/No with a photo on Yes and a remark on No.
+const ANSWER_CHOICES = [ANSWER_MODE_TEXT.YES_PHOTO_NO_REMARKS, ANSWER_MODE_TEXT.PHOTO_ONLY]
 
 const HOW_TO_FILL: [string, string][] = [
     ["Checklist Name", "Required. Rows with the same Checklist Name and Type become one checklist. Give several people the same name to share one checklist between them."],
     ["Type", "Required. How often it runs: Daily, Weekly, Monthly, Quarterly or Yearly."],
     ["Question", "Required. One task or question per row, exactly as it should appear on the checklist."],
-    ["Photos Required", "Optional. Yes if this question needs a photo, otherwise No."],
+    ["Answer", `Optional. "${ANSWER_MODE_TEXT.YES_PHOTO_NO_REMARKS}" is the default: a Yes/No with a photo on Yes and a remark on No. "${ANSWER_MODE_TEXT.PHOTO_ONLY}" is a photo and nothing else.`],
     ["Person", "Required. Who should fill it in. Type their email or full name. Add more rows with the same Checklist Name to add more people."],
     ["Store", "Required. The store this checklist runs at. Add more rows with the same Checklist Name to add more stores."],
 ]
@@ -24,7 +26,7 @@ export const buildChecklistCreateImportTemplate = async (): Promise<Buffer> => {
     const people = allUsers.map((u) => `${`${u.firstName} ${u.lastName ?? ""}`.trim()} (${u.email})`)
     const lists: string[][] = [
         RECURRENCES,
-        PHOTO_CHOICES,
+        ANSWER_CHOICES,
         people,
         allStores.map((s) => s.name),
     ]
@@ -66,7 +68,7 @@ export const buildChecklistCreateImportTemplate = async (): Promise<Buffer> => {
     const LAST_ROW = 601
     for (let row = FIRST_ROW; row <= LAST_ROW; row++) {
         sheet.getCell(row, 2).dataValidation = rule(0, "Type")
-        sheet.getCell(row, 4).dataValidation = rule(1, "Photos Required")
+        sheet.getCell(row, 4).dataValidation = rule(1, "Answer")
         sheet.getCell(row, 5).dataValidation = rule(2, "Person")
         sheet.getCell(row, 6).dataValidation = rule(3, "Store")
     }

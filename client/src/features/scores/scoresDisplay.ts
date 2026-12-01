@@ -126,6 +126,26 @@ export const periodOf = (from: string, to: string, today: string): { period: Sco
   return undefined;
 };
 
+export type WindowScope = ScorePeriod | 'custom';
+
+// Which preset a window is, if any. A drill link can open any dates, and those read as Custom.
+export const scopeOf = (from: string, to: string, today: string): WindowScope => periodOf(from, to, today)?.period ?? 'custom';
+
+// One step back or forward: a whole week, month, quarter or year when the window is one, otherwise the same number of days.
+export const stepWindow = (from: string, to: string, direction: -1 | 1, today: string): { from: string; to: string } => {
+  const known = periodOf(from, to, today);
+  if (known) {
+    const next = windowFor(known.period, known.offset + direction, today);
+    return { from: next.from, to: next.to };
+  }
+  const DAY = 86_400_000;
+  const start = Date.parse(`${from}T00:00:00Z`);
+  const end = Date.parse(`${to}T00:00:00Z`);
+  const span = Math.round((end - start) / DAY) + 1;
+  const shift = (ms: number) => new Date(ms + direction * span * DAY).toISOString().slice(0, 10);
+  return { from: shift(start), to: shift(end) };
+};
+
 export interface DrillLink { label: string; href: string }
 export interface ItemLinkWindow { from: string; to: string; period?: { period: ScorePeriod; offset: number } }
 

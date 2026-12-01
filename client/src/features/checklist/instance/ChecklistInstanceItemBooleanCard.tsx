@@ -135,7 +135,9 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
   const sessionIds = new Set(sessionPhotos.map((img) => img.id));
   const reasonReady = !needsReason || reasonDraft.trim().length > 0;
   const roundStart = useRoundStart(item);
-  const photoRoom = Math.max(0, Math.min(item.maxImageCount ?? MAX_LIVE_PHOTOS, MAX_LIVE_PHOTOS) - passingPhotos(photosInRound(images, roundStart)).length);
+  const passingInRound = passingPhotos(photosInRound(images, roundStart)).length;
+  const hasPhotoInRound = passingInRound > 0;
+  const photoRoom = Math.max(0, Math.min(item.maxImageCount ?? MAX_LIVE_PHOTOS, MAX_LIVE_PHOTOS) - passingInRound);
   const photoReady = !needsPhoto || passingPhotos(images).length > 0;
   const readyToSave = pendingAnswer !== null && reasonReady;
 
@@ -325,7 +327,7 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
           <FailedPhotoNote count={images.length - passingPhotos(images).length} needsMore={passingPhotos(images).length === 0} />
           {interactive && (
             <div className={cn('grid gap-2 sm:flex sm:flex-wrap sm:items-center', item.requiresLivePhoto ? 'grid-cols-1' : 'grid-cols-2')}>
-              <CaptureButton icon={Camera} label="Take photo" ariaLabel={`Take photo: ${item.label}`} live burst limit={photoRoom} accept="image/*" disabled={uploading || photoRoom <= 0} onFiles={handleFiles} />
+              <CaptureButton icon={Camera} label={hasPhotoInRound ? 'Add another photo' : 'Take photo'} ariaLabel={`${hasPhotoInRound ? 'Add another photo' : 'Take photo'}: ${item.label}`} live burst limit={photoRoom} accept="image/*" disabled={uploading || photoRoom <= 0} onFiles={handleFiles} />
               {!item.requiresLivePhoto && (
                 <CaptureButton icon={ImageUp} label="Gallery" ariaLabel={`Gallery photo: ${item.label}`} live={false} accept="image/*" disabled={uploading || photoRoom <= 0} onFiles={handleFiles} />
               )}

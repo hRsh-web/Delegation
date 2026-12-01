@@ -7,7 +7,6 @@ import { NAME_HEAD, drillTargets, isForeignDepartment, isHomeDepartment, measure
 import { TABLE_FRAME_CLASS } from './controlStyles';
 import { ScorePct } from './ScorePct';
 import { ScoreChip } from './ScoreChip';
-import { MobileScoreRow } from './MobileScoreRow';
 import { DepartmentLine, NumCell, NumHead, SortHead } from './scoreTableParts';
 
 const MEASURES: readonly Measure[] = ['completion', 'compliance'];
@@ -121,18 +120,3 @@ export const ScoresTable = memo(({ view, rows, ranks, modules, sortKey, ascendin
   </div>
 ));
 ScoresTable.displayName = 'ScoresTable';
-
-export const ScoresMobileList = ({ view, rows, ranks, modules, onOpen, scope }: { view: ExplorerView; rows: readonly ExplorerRow[]; ranks: ReadonlyMap<string, number>; modules: readonly ScoreModule[]; onOpen: (row: ExplorerRow) => void; scope?: ScoreScope }) => (
-  <ol className="flex flex-col gap-2 lg:hidden">
-    {rows.map((r) => (
-      <MobileScoreRow
-        key={`${r.kind}:${r.id}`}
-        rank={ranks.get(r.id) ?? null}
-        title={<NameBlock row={r} view={view} scope={scope} />}
-        overall={r.totalDue === 0 ? null : r.overall}
-        cells={modules.map((m) => ({ key: m, label: MODULE_LABEL[m], value: r[m].due === 0 ? null : r[m].score }))}
-        onOpen={() => onOpen(r)}
-      />
-    ))}
-  </ol>
-);
