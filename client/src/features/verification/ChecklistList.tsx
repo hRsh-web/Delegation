@@ -2,9 +2,10 @@ import { Fragment, useMemo, type ReactNode } from 'react';
 import { CheckCircle2, CheckCheck, Flag, Keyboard, SearchX, History, ShieldAlert, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button, EmptyState, InlineError, Skeleton } from '../../components';
+import { ChecklistQueueRow } from './ChecklistQueueRow';
 import { ChecklistQueueListRow } from './ChecklistQueueListRow';
 import { ChecklistQueueTable } from './ChecklistQueueTable';
-import { ROW_GRID } from './checklistQueueLayout';
+import { ROW_GRID, rowLayoutOf, type ChecklistQueueLayout, type RowLayout } from './checklistQueueLayout';
 import { groupOf, type ChecklistRow, type QueueGroup } from './verificationModel';
 
 const SkeletonRow = () => (
@@ -42,12 +43,17 @@ interface ChecklistListProps {
   onLoadMore: () => void;
   onShowShortcuts?: () => void;
   showDepartment?: boolean;
+  inlineActions?: 'below-lg' | 'always';
   heading?: string;
   titleSlot?: ReactNode;
+  /** The layout switch for this section, shown in its header. */
+  layoutControl?: ReactNode;
   grouped?: boolean;
+  layout?: ChecklistQueueLayout;
   onOpen: (id: string) => void;
   onApprove: (id: string) => void;
   onSendBack: (id: string) => void;
+  onSendBackItem?: (id: string, itemId: string) => void;
 }
 
 const GROUP_META: Record<QueueGroup, { label: string; icon: LucideIcon; tone: string }> = {
@@ -59,7 +65,7 @@ const GROUP_META: Record<QueueGroup, { label: string; icon: LucideIcon; tone: st
 export const ChecklistList = ({
   rows, activeId, isPending, loadFailed, onRetry, filtersActive, onClearFilters, onShowDecided,
   cleanCount = 0, bulk = null, onApproveAllClean, onApproveAll, hasMore, remaining, isFetchingMore, onLoadMore, onShowShortcuts,
-  showDepartment = true, heading = 'Checklists', titleSlot, grouped = false, onOpen, onApprove, onSendBack,
+  showDepartment = true, inlineActions = 'below-lg', heading = 'Checklists', titleSlot, layoutControl, grouped = false, layout = 'cards', onOpen, onApprove, onSendBack, onSendBackItem,
 }: ChecklistListProps) => {
   // One pass: each row's group and the per-group totals, so the render below never re-derives them.
   const { rowGroups, groupCounts } = useMemo(() => {
@@ -71,8 +77,8 @@ export const ChecklistList = ({
     }
     return { rowGroups: groups, groupCounts: counts };
   }, [rows]);
-  const renderRows = () => (
-      <ul className={ROW_GRID.list}>
+  const renderRows = (kind: RowLayout) => (
+      <ul className={ROW_GRID[kind]}>
         {rows.map((row, index) => {
           const group = rowGroups[index];
           const starts = grouped && (index === 0 || rowGroups[index - 1] !== group);
@@ -101,14 +107,27 @@ export const ChecklistList = ({
                   )}
                 </li>
               )}
-              <ChecklistQueueListRow
-                row={row}
-                active={row.id === activeId}
-                showDepartment={showDepartment}
-                onOpen={onOpen}
-                onApprove={onApprove}
-                onSendBack={onSendBack}
-              />
+              {kind === 'list' ? (
+                <ChecklistQueueListRow
+                  row={row}
+                  active={row.id === activeId}
+                  showDepartment={showDepartment}
+                  onOpen={onOpen}
+                  onApprove={onApprove}
+                  onSendBack={onSendBack}
+                />
+              ) : (
+                <ChecklistQueueRow
+                  row={row}
+                  active={row.id === activeId}
+                  showDepartment={showDepartment}
+                  inlineActions={inlineActions}
+                  onOpen={onOpen}
+                  onApprove={onApprove}
+                  onSendBack={onSendBack}
+                  onSendBackItem={onSendBackItem}
+                />
+              )}
             </Fragment>
           );
         })}
@@ -127,6 +146,7 @@ export const ChecklistList = ({
         </div>
       )}
       <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
+        {layoutControl}
         {onShowShortcuts && (
           <Button size="sm" variant="ghost" className="hidden lg:inline-flex" onClick={onShowShortcuts}>
             <Keyboard size={14} aria-hidden />
@@ -163,7 +183,7 @@ export const ChecklistList = ({
 
     {loadFailed && <InlineError message="We couldn't load the checklists waiting for review. Check your connection and try again." onRetry={onRetry} />}
 
-    {isPending && <ul className={ROW_GRID.list}><SkeletonRow /><SkeletonRow /><SkeletonRow /></ul>}
+    {isPending && <ul className={ROW_GRID[rowLayoutOf(layout)]}><SkeletonRow /><SkeletonRow /><SkeletonRow /></ul>}
 
     {!isPending && !loadFailed && rows.length === 0 && (
       filtersActive ? (
@@ -184,7 +204,7 @@ export const ChecklistList = ({
       )
     )}
 
-    {rows.length > 0 && (
+    {rows.length > 0 && layout === 'table' && (
       <>
         <div className="hidden md:block">
           <ChecklistQueueTable
@@ -196,7 +216,14 @@ export const ChecklistList = ({
             onSendBack={onSendBack}
           />
         </div>
-        <div className="md:hidden">{renderRows()}</div>
+        <div className="md:hidden">{renderRows('list')}</div>
+      </>
+    )}
+
+    {rows.length > 0 && layout !== 'table' && (
+      <>
+        <div className="hidden md:block">{renderRows(rowLayoutOf(layout))}</div>
+        <div className="md:hidden">{renderRows('list')}</div>
       </>
     )}
 

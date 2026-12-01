@@ -134,6 +134,7 @@ export const ChecklistApprovals = ({ embedded = false }: { embedded?: boolean })
         isFetchingMore={query.isFetchingNextPage}
         onLoadMore={() => { void query.fetchNextPage(); }}
         showDepartment={false}
+        inlineActions="always"
         heading="Waiting for review"
         onOpen={setOpenId}
         onApprove={approve}
