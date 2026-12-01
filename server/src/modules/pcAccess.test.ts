@@ -15,9 +15,9 @@ describe("PC settings limits", () => {
 })
 
 describe("PC user limits", () => {
-    it("flags role, email and active changes", () => {
+    it("flags role and active changes, not email", () => {
         expect(adminOnlyUserFieldsIn({ role: "ADMIN" })).toEqual(["role"])
-        expect(adminOnlyUserFieldsIn({ isActive: false, email: "a@b.c", departmentId: "d" })).toEqual(["isActive", "email"])
+        expect(adminOnlyUserFieldsIn({ isActive: false, email: "a@b.c", departmentId: "d" })).toEqual(["isActive"])
     })
     it("lets department, store and phone changes through", () => {
         expect(adminOnlyUserFieldsIn({ departmentId: "d", storeId: "s", phone: "123" })).toEqual([])
