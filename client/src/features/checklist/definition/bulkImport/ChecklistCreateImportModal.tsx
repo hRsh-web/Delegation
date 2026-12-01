@@ -270,24 +270,24 @@ export const ChecklistCreateImportModal = ({ open, onClose }: ChecklistCreateImp
       size="3xl"
       footer={
         step === 'review' ? (
-          <>
-            <Button variant="outline" onClick={() => setStep('upload')}>
+          <div className="flex w-full flex-wrap items-center justify-between gap-3">
+            <Button variant="outline" className="h-10" onClick={() => setStep('upload')}>
               <ChevronLeft size={14} /> Start over
             </Button>
-            <div className="flex flex-col items-end gap-1.5">
+            <div className="flex flex-wrap items-center justify-end gap-3">
               {!canContinueFromReview && (
-                <p className="t-meta font-display text-warning flex items-center gap-1 max-w-sm text-right">
+                <p className="t-meta font-display text-warning flex items-center gap-1.5 text-right">
                   <AlertCircle size={12} className="shrink-0" />
                   {includedGroups.length === 0
                     ? "You've excluded every checklist. Include at least one to continue."
                     : `Fix ${problems.length} checklist${problems.length === 1 ? '' : 's'} to continue.`}
                 </p>
               )}
-              <Button onClick={() => setStep('schedule')} disabled={!canContinueFromReview}>
+              <Button className="h-10" onClick={() => setStep('schedule')} disabled={!canContinueFromReview}>
                 Continue with {includedGroups.length} checklist{includedGroups.length === 1 ? '' : 's'}
               </Button>
             </div>
-          </>
+          </div>
         ) : step === 'schedule' ? (
           <>
             <Button variant="outline" onClick={() => setStep('review')}>

@@ -2,7 +2,7 @@ import { memo, useCallback, useMemo } from 'react';
 import { Link } from 'react-router';
 import { Camera, MapPin, PenLine, Wallet, ScanLine, ListChecks, Check, FileClock, type LucideIcon } from 'lucide-react';
 import { definitionState } from './definitionState';
-import { ChecklistProgressBar, DepartmentChip, ENTITY_CARD_CLASS } from '../../../components';
+import { ChecklistProgressBar, DepartmentChip } from '../../../components';
 import { IconChip } from '../../../components/iconChip';
 import { cn } from '@/lib/utils';
 import { smallRateToneClass, smallInverseRateToneClass, rateBarClass, formatDate, orgDayKey, plural } from '../checklistDisplay';
@@ -52,8 +52,9 @@ const cardTags = (definition: ChecklistDefinition) => {
 
 const TITLE_CLASS = 'font-display text-base font-bold text-text leading-snug line-clamp-2 min-h-[2.5rem]';
 
+// The title link covers the whole card, so a tap anywhere opens it. Actions sit above it (relative z-10).
 const STRETCH_CLASS =
-  'text-left outline-none cursor-pointer after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-primary-500/40';
+  'text-left outline-none cursor-pointer after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-primary-500/40';
 
 export const ChecklistDefinitionCard = memo(function ChecklistDefinitionCard({
   definition,
@@ -65,7 +66,7 @@ export const ChecklistDefinitionCard = memo(function ChecklistDefinitionCard({
 
   const Icon = CHECKLIST_ICON_MAP[definition.icon];
   const tags = useMemo(() => cardTags(definition), [definition]);
-  const { id, name, completionRate, qualityRate, issueRate } = definition;
+  const { id, name, completionRate, issueRate } = definition;
   const state = definitionState(definition);
   const startsLater = startsAfterToday(definition.startDate);
   const ResponseIcon = RESPONSE_MODE_ICON[definition.responseMode];
@@ -79,28 +80,23 @@ export const ChecklistDefinitionCard = memo(function ChecklistDefinitionCard({
     .join(' · ');
   const hasRuns = completionRate !== null;
   const headline = definition.currentRate ?? completionRate;
+  const headlineLabel = definition.currentRate !== null ? (definition.recurrence === 'DAILY' ? 'Today' : 'This run') : 'All time';
 
   return (
     <article
       className={cn(
-        ENTITY_CARD_CLASS,
-        'gap-4 justify-start',
-        'bg-white dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-700/60 rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200',
-        'relative overflow-hidden',
-        selected && 'border-primary-500 hover:border-primary-500 bg-primary-500/5',
+        'relative flex flex-col gap-3 rounded-xl border bg-surface p-4 transition-colors duration-150',
+        selected ? 'border-primary-500 bg-primary-500/5' : 'border-border hover:border-border-hover',
         isDeleting && 'opacity-50 pointer-events-none',
       )}
     >
-      {/* Subtle gradient overlay at the top of the card */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-slate-100/40 to-transparent dark:from-slate-700/20 dark:to-transparent rounded-t-2xl" aria-hidden />
-
-      <div className="relative flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-3">
         {selectionMode ? (
           <span
             aria-hidden
             className={cn(
-              'flex items-center justify-center size-10 rounded-xl border-2 shrink-0 transition-colors duration-150',
-              selected ? 'bg-primary-600 border-primary-600 text-white' : 'border-border-hover text-transparent',
+              'flex size-10 shrink-0 items-center justify-center rounded-xl border-2 transition-colors duration-150',
+              selected ? 'border-primary-600 bg-primary-600 text-white' : 'border-border-hover text-transparent',
             )}
           >
             <Check size={16} strokeWidth={3} />
@@ -112,7 +108,7 @@ export const ChecklistDefinitionCard = memo(function ChecklistDefinitionCard({
         {selectionMode ? null : <DefinitionActions definition={definition} onDelete={() => { void remove(); }} deleting={isDeleting} />}
       </div>
 
-      <div className="relative flex flex-col gap-1 min-w-0">
+      <div className="flex min-w-0 flex-col gap-1">
         <h3 className="min-w-0">
           {selectionMode ? (
             <button type="button" aria-pressed={selected} onClick={handleToggleSelected} className={cn(TITLE_CLASS, STRETCH_CLASS)}>
@@ -124,10 +120,10 @@ export const ChecklistDefinitionCard = memo(function ChecklistDefinitionCard({
             </Link>
           )}
         </h3>
-        <p className="t-meta font-display text-text-muted leading-snug">{meta}</p>
+        <p className="t-meta text-text-muted leading-snug">{meta}</p>
       </div>
 
-      {(shownDepartments.length > 0 || definition.responseMode !== 'SHARED' || definition.assigneeIds.length === 0) && (
+      {(shownDepartments.length > 0 || definition.responseMode !== 'SHARED' || definition.assigneeIds.length === 0 || tags.length > 0) && (
         <div className="relative flex flex-wrap gap-1.5">
           {definition.assigneeIds.length === 0 && (
             <IconChip icon={FileClock} tone="bg-warning" label={state === 'draft' ? 'Draft, nobody assigned' : 'Nobody assigned'} labelClassName="text-warning" title="Saved as a draft. Add the people and it goes live." />
@@ -137,70 +133,56 @@ export const ChecklistDefinitionCard = memo(function ChecklistDefinitionCard({
           {definition.responseMode !== 'SHARED' && (
             <IconChip icon={ResponseIcon} tone="bg-primary-600" label={RESPONSE_MODE_LABEL[definition.responseMode]} />
           )}
-        </div>
-      )}
-
-      {tags.length > 0 && (
-        <ul className="relative flex flex-wrap gap-2">
           {tags.map((tag) => (
-            <li key={tag} className="contents">
-              <IconChip icon={TAG_ICON_BY_LABEL[tag] ?? ListChecks} tone="bg-text-muted" label={tag} />
-            </li>
+            <IconChip key={tag} icon={TAG_ICON_BY_LABEL[tag] ?? ListChecks} tone="bg-text-muted" label={tag} />
           ))}
-        </ul>
+        </div>
       )}
 
-      {hasRuns ? (
-        <div className="relative flex flex-col gap-3.5 pt-4 mt-auto border-t border-slate-200/70 dark:border-slate-700/50">
-          <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-            <div className="flex flex-col gap-1">
-              <span className="t-meta font-display font-medium text-text-muted tracking-wide">
-                {definition.currentRate !== null ? (definition.recurrence === 'DAILY' ? 'Today' : 'This run') : 'All time'}
-              </span>
-              <span className={cn('text-3xl font-display font-extrabold leading-none tabular-nums tracking-tight', headline === 100 ? 'text-success' : 'text-text')}>
-                {headline}%
-              </span>
+      <div className="relative mt-auto flex flex-col gap-2 border-t border-border/60 pt-3">
+        {hasRuns ? (
+          <>
+            <div className="flex items-end justify-between gap-3">
+              <div className="flex flex-col">
+                <span className="t-meta text-text-muted">{headlineLabel}</span>
+                <span className={cn('t-stat font-display tabular-nums', headline === 100 ? 'text-success' : 'text-text')}>{headline}%</span>
+              </div>
+              <div className="flex items-center gap-4">
+                {definition.currentRate !== null && <Stat label="All time" value={completionRate} tone={smallRateToneClass(completionRate)} />}
+                {issueRate !== null && issueRate > 0 && <Stat label="Flagged" value={issueRate} tone={smallInverseRateToneClass(issueRate)} />}
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-              {definition.currentRate !== null && (
-                <Stat label="All time" value={completionRate} tone={smallRateToneClass(completionRate)} />
-              )}
-              {qualityRate !== null && <Stat label="Photo proof" value={qualityRate} tone={smallRateToneClass(qualityRate)} />}
-              {issueRate !== null && issueRate > 0 && <Stat label="Flagged" value={issueRate} tone={smallInverseRateToneClass(issueRate)} />}
+            {definition.currentRate !== null ? (
+              <ChecklistProgressBar done={definition.currentRate} total={100} bare thin />
+            ) : (
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-hover">
+                <div
+                  className={cn('h-full w-full origin-left rounded-full transition-transform duration-500 ease-out', rateBarClass(completionRate))}
+                  style={{ transform: `scaleX(${completionRate / 100})` }}
+                />
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="flex items-end justify-between gap-3">
+              <div className="flex flex-col">
+                <span className="t-meta text-text-muted">Completion</span>
+                <span className="t-stat font-display tabular-nums text-text-light">—</span>
+              </div>
+              <span className="t-meta text-text-muted">{startsLater ? `Starts ${formatDate(definition.startDate)}` : 'No runs yet'}</span>
             </div>
-          </div>
-          {definition.currentRate !== null ? (
-            <ChecklistProgressBar done={definition.currentRate} total={100} bare thin />
-          ) : (
-            <div className="h-1.5 w-full rounded-full bg-surface-hover overflow-hidden">
-              <div
-                className={cn('h-full w-full rounded-full origin-left transition-transform duration-500 ease-out', rateBarClass(completionRate))}
-                style={{ transform: `scaleX(${completionRate / 100})` }}
-              />
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="relative flex flex-col justify-between gap-3.5 pt-4 mt-auto border-t border-slate-200/70 dark:border-slate-700/50 min-h-[5.5rem]">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex flex-col gap-1">
-              <span className="t-meta font-display font-medium text-text-muted tracking-wide">Completion</span>
-              <span className="text-3xl font-display font-bold leading-none tabular-nums text-text-muted/50">—</span>
-            </div>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-display font-semibold text-text-muted">
-              {startsLater ? `Starts ${formatDate(definition.startDate)}` : 'No runs yet'}
-            </span>
-          </div>
-          <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800/80 overflow-hidden" />
-        </div>
-      )}
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-hover" />
+          </>
+        )}
+      </div>
     </article>
   );
 });
 
 const Stat = ({ label, value, tone }: { label: string; value: number; tone: string }) => (
-  <div className="flex flex-col gap-0.5">
-    <span className="t-meta font-display text-text-muted tracking-wide">{label}</span>
-    <span className={cn('text-sm font-display font-bold tabular-nums', tone)}>{value}%</span>
+  <div className="flex flex-col">
+    <span className="t-meta text-text-muted">{label}</span>
+    <span className={cn('font-display font-bold tabular-nums t-meta', tone)}>{value}%</span>
   </div>
 );

@@ -11,6 +11,7 @@ import { Plus, ClipboardList, FileClock, FileDown, Upload, UserPlus, ListChecks 
 import { Button, Skeleton, EmptyState, InlineError, PageHeader, ViewToggle, ENTITY_CARD_CLASS, SearchField, AppliedFilters, SlidingTabs, type AppliedFilter, type SlidingTabOption, type ViewTab } from '../../../components';
 import { ChoiceChip, ChoiceClear, ChoiceIcon, ChoiceWrap, OptionSection, OptionsSheet } from '../../../components/optionsSheet';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { StatusFigureStats, type StatusFigureItem } from '../../dashboard/StatusFigureStats';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useConfirm } from '@/components/confirmDialog';
 import { cn } from '@/lib/utils';
@@ -47,6 +48,14 @@ const VIEW_TABS: ViewTab<DefinitionView>[] = [
 const VIEW_KEYS: readonly string[] = VIEW_TABS.map((t) => t.key);
 
 type StatusFilter = 'all' | 'active' | 'draft' | 'paused';
+
+// Same four-card look as the Team checklists page: colour sits only in the icon square.
+const STATUS_ITEMS: readonly StatusFigureItem<StatusFilter>[] = [
+  { key: 'all', kind: 'total', label: 'All', help: 'Every checklist' },
+  { key: 'active', kind: 'completed', label: 'Active', help: 'Running on its schedule' },
+  { key: 'draft', kind: 'due', label: 'Draft', help: 'Saved, nobody assigned yet' },
+  { key: 'paused', kind: 'pending', label: 'Paused', help: 'Switched off for now' },
+];
 
 type Period = 'all' | 'week' | 'month' | 'year';
 const PERIOD_OPTIONS: readonly SlidingTabOption<Period>[] = [
@@ -167,13 +176,12 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
     ...(createdFrom ? { createdFrom } : {}),
   });
 
-  // Counts ride along in the labels, so the status filter needs no separate stat cards.
-  const statusOptions = useMemo<SlidingTabOption<StatusFilter>[]>(() => [
-    { value: 'all', label: `All ${statusSummary?.total ?? 0}` },
-    { value: 'active', label: `Active ${statusSummary?.active ?? 0}` },
-    { value: 'draft', label: `Draft ${statusSummary?.draft ?? 0}` },
-    { value: 'paused', label: `Paused ${statusSummary?.paused ?? 0}` },
-  ], [statusSummary]);
+  const statusCounts = useMemo<Record<StatusFilter, number>>(() => ({
+    all: statusSummary?.total ?? 0,
+    active: statusSummary?.active ?? 0,
+    draft: statusSummary?.draft ?? 0,
+    paused: statusSummary?.paused ?? 0,
+  }), [statusSummary]);
 
   const storeSections = useMemo(() => {
     if (!groupByStore) return null;
@@ -333,9 +341,10 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
       <PageHeader
         icon={Repeat}
         title="Recurring Checklists"
-        subtitle="Scheduled checklists for your stores."
         actions={actions}
       />
+
+      <StatusFigureStats items={STATUS_ITEMS} counts={statusCounts} active={status} onToggle={(key) => setFilter('status', key)} label="Checklists by status" />
 
       {/* One compact toolbar: search and filters, period and view on top; status and frequency below. */}
       <div className="flex flex-col gap-3 rounded-2xl bg-white dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 shadow-xs p-3.5 sm:p-4">
@@ -455,7 +464,6 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
 
         {/* Tier 2: Frequency (Recurrence) Segmented Strip with Clear Action */}
         <div className="border-t border-slate-200/70 dark:border-slate-800 pt-2.5 flex flex-wrap items-center gap-2">
-          <SlidingTabs label="Status" value={status} options={statusOptions} onChange={(next) => setFilter('status', next)} size="sm" fill="phone" className="min-w-0" />
           <Tabs value={recurrence} onValueChange={(v) => setFilter('recurrence', v === 'all' ? 'all' : v.toLowerCase())} className="min-w-0 flex-1">
             <div className="overflow-x-auto no-scrollbar -mx-1 px-1 sm:mx-0 sm:px-0">
               <TabsList className="w-fit bg-slate-100/80 dark:bg-slate-800/60 p-0.5 rounded-xl border border-slate-200/50 dark:border-slate-700/40">
@@ -487,7 +495,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
       )}
 
       {isPending && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-5" aria-busy="true">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4" aria-busy="true">
           {Array.from({ length: 6 }).map((_, i) => (
             <ChecklistCardSkeleton key={i} />
           ))}
@@ -551,7 +559,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
                   <h3 className="t-card font-display font-bold text-text">{section.name}</h3>
                   <span className="t-meta font-display text-text-muted">{plural(section.defs.length, 'checklist')}</span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   {section.defs.map((d) => (
                     <ChecklistDefinitionCard
                       key={d.id}
@@ -565,7 +573,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
               </div>
             ))
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               {definitions.map((d) => (
                 <ChecklistDefinitionCard
                   key={d.id}

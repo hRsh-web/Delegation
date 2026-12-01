@@ -11,6 +11,7 @@ import { ChecklistIconTile } from './ChecklistIconTile';
 import { DefinitionActions } from './DefinitionActions';
 import { useDefinitionDelete } from './useDefinitionDelete';
 import { scheduleLabel } from './scheduleLabel';
+import { definitionState, STATE_LABEL } from './definitionState';
 
 export interface DefinitionViewProps {
   definitions: readonly ChecklistDefinition[];
@@ -34,6 +35,14 @@ const SelectBox = ({ selected, label }: { selected: boolean; label: string }) =>
 );
 
 const rateOf = (d: ChecklistDefinition): number | null => d.currentRate ?? d.completionRate;
+
+const STATE_TONE = { live: 'text-success', draft: 'text-warning', paused: 'text-text-muted' } as const;
+
+// Same words as the card's status, so a checklist reads the same in both views.
+const StatusText = ({ definition }: { definition: ChecklistDefinition }) => {
+  const state = definitionState(definition);
+  return <span className={cn('t-meta font-display font-semibold', STATE_TONE[state])}>{STATE_LABEL[state]}</span>;
+};
 
 const RateText = ({ value }: { value: number | null }) =>
   value === null
@@ -77,6 +86,7 @@ const TableRow = memo(({ definition, selectionMode, selected, onToggle }: { defi
           <span className="text-text-muted">{definition.assigneeIds.length === 0 ? 'Nobody assigned' : 'None'}</span>
         )}
       </td>
+      <td className={TD_CLASS}><StatusText definition={definition} /></td>
       <td className={cn(TD_CLASS, NUM_CLASS)}><RateText value={rateOf(definition)} /></td>
       <td className={TD_CLASS}>{selectionMode ? null : <DefinitionActions definition={definition} onDelete={() => { void remove(); }} deleting={isDeleting} />}</td>
     </tr>
@@ -95,6 +105,7 @@ export const ChecklistDefinitionTable = memo(({ definitions, selectionMode, sele
           <th scope="col" className={cn(TH_CLASS, 'text-right')}>Stores</th>
           <th scope="col" className={cn(TH_CLASS, 'text-right')}>Questions</th>
           <th scope="col" className={TH_CLASS}>Department</th>
+          <th scope="col" className={TH_CLASS}>Status</th>
           <th scope="col" className={cn(TH_CLASS, 'text-right')}>Completion</th>
           <th scope="col" className={TH_CLASS}><span className="sr-only">Status and actions</span></th>
         </tr>
