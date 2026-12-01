@@ -7,9 +7,13 @@ export type ApiResponse<T> = { success: boolean; data: T };
 
 export type CreateImportMatchConfidence = 'exact' | 'fuzzy' | 'none';
 
+// PHOTO_ONLY is a single photo input. YES_PHOTO_NO_REMARKS is a Yes/No with a photo on Yes and a remark on No.
+export type AnswerMode = 'PHOTO_ONLY' | 'YES_PHOTO_NO_REMARKS';
+
 export type CreateImportMatchedRow = {
   rowIndex: number;
-  raw: { checklistName: string; recurrenceText: string; question: string; photoRequired: boolean; personName: string; storeName: string };
+  raw: { checklistName: string; recurrenceText: string; question: string; personName: string; storeName: string };
+  answer: AnswerMode;
   recurrence: ChecklistRecurrence | null;
   personId: string | null;
   personMatchConfidence: CreateImportMatchConfidence;
@@ -22,7 +26,7 @@ export type CreateImportGroupPreview = {
   checklistName: string;
   recurrence: ChecklistRecurrence | null;
   rowIndexes: number[];
-  items: { label: string; photoRequired: boolean; conflict: boolean }[];
+  items: { label: string; answer: AnswerMode; conflict: boolean }[];
   personIds: string[];
   unmatchedPeople: string[];
   storeIds: string[];
@@ -47,7 +51,7 @@ export type CreateImportGroupPayload = {
   recurrence: ChecklistRecurrence;
   storeIds: string[];
   assigneeIds: string[];
-  items: { label: string; photoRequired: boolean }[];
+  items: { label: string; answer: AnswerMode }[];
   opensTime?: string;
   cutoffTime?: string;
   lateUntilTime?: string;

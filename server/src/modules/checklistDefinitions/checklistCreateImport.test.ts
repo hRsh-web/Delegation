@@ -1,21 +1,43 @@
 import { describe, expect, it } from "vitest"
 import { buildGroupPreviews, groupKeyOf, parseRecurrenceText, readRowTimes, scheduleTimesFor, type CreateImportMatchedRow } from "./checklistCreateImport.service.js"
+import { answerItemFields, parseAnswerMode, type AnswerMode } from "./checklistCreateAnswer.js"
 
-const row = (over: Partial<CreateImportMatchedRow["raw"]> & { rowIndex: number; personId?: string | null; storeId?: string | null }): CreateImportMatchedRow => ({
+const row = (over: Partial<CreateImportMatchedRow["raw"]> & { rowIndex: number; answer?: AnswerMode; personId?: string | null; storeId?: string | null }): CreateImportMatchedRow => ({
     rowIndex: over.rowIndex,
     raw: {
         checklistName: over.checklistName ?? "Stock & Tagging",
         recurrenceText: over.recurrenceText ?? "Daily",
         question: over.question ?? "In-transit stock age checked",
-        photoRequired: over.photoRequired ?? false,
         personName: over.personName ?? "Sandeep Rahi",
         storeName: over.storeName ?? "Solan",
     },
+    answer: over.answer ?? "YES_PHOTO_NO_REMARKS",
     recurrence: parseRecurrenceText(over.recurrenceText ?? "Daily"),
     personId: over.personId === undefined ? "u1" : over.personId,
     personMatchConfidence: over.personId === null ? "none" : "exact",
     storeId: over.storeId === undefined ? "s1" : over.storeId,
     storeMatchConfidence: over.storeId === null ? "none" : "exact",
+})
+
+describe("answer modes", () => {
+    it("reads the sheet's answer text, defaulting to Yes/No with photo and remarks", () => {
+        expect(parseAnswerMode("Photo only")).toBe("PHOTO_ONLY")
+        expect(parseAnswerMode("  photo  ")).toBe("PHOTO_ONLY")
+        expect(parseAnswerMode("Yes")).toBe("PHOTO_ONLY")
+        expect(parseAnswerMode("Yes with photo, No with remarks")).toBe("YES_PHOTO_NO_REMARKS")
+        expect(parseAnswerMode("")).toBe("YES_PHOTO_NO_REMARKS")
+        expect(parseAnswerMode("No")).toBe("YES_PHOTO_NO_REMARKS")
+    })
+
+    it("maps photo-only to a single photo input and Yes/No to photo-on-Yes and remark-on-No", () => {
+        expect(answerItemFields("PHOTO_ONLY")).toMatchObject({ itemType: "STANDARD", requiredImageCount: 1 })
+        expect(answerItemFields("YES_PHOTO_NO_REMARKS")).toMatchObject({
+            itemType: "YES_NO",
+            requiredImageCount: 0,
+            yesActions: ["REQUIRE_PHOTO"],
+            noActions: ["ASK_REASON"],
+        })
+    })
 })
 
 describe("reading the Type column", () => {
@@ -76,8 +98,8 @@ describe("grouping rows into checklists", () => {
         expect(group!.items).toHaveLength(1)
     })
 
-    it("flags a question whose photo requirement disagrees between rows", () => {
-        const rows = [row({ rowIndex: 1, question: "Same task", photoRequired: true }), row({ rowIndex: 2, question: "Same task", photoRequired: false })]
+    it("flags a question whose answer type disagrees between rows", () => {
+        const rows = [row({ rowIndex: 1, question: "Same task", answer: "PHOTO_ONLY" }), row({ rowIndex: 2, question: "Same task", answer: "YES_PHOTO_NO_REMARKS" })]
         const [group] = buildGroupPreviews(rows)
         expect(group!.items).toHaveLength(1)
         expect(group!.items[0]!.conflict).toBe(true)

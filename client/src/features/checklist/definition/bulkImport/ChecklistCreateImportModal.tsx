@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { UploadCloud, FileSpreadsheet, AlertCircle, ChevronLeft, PartyPopper, Download, Camera, Trash2, Store as StoreIcon, User, Repeat, CheckCircle2, Clock, ClipboardPaste } from 'lucide-react';
+import { UploadCloud, FileSpreadsheet, AlertCircle, ChevronLeft, PartyPopper, Download, Trash2, Store as StoreIcon, User, Repeat, CheckCircle2, Clock, ClipboardPaste } from 'lucide-react';
 import {
-  Modal, Button, DatePicker, TimePicker, InlineError, NoticeBanner, Switch, IconChip, useConfirm,
+  Modal, Button, DatePicker, TimePicker, InlineError, NoticeBanner, IconChip, useConfirm,
 } from '../../../../components';
 import { UserMultiSelect } from '../../../../components/userMultiSelect';
 import { SelectDropdown } from '../../../../components/dropdown/SelectDropdown';
@@ -16,9 +16,10 @@ import {
   useChecklistCreateImportPublishMutation,
 } from '../../hook';
 import { checklistCreateImportApi } from '../../../../api/checklistCreateImport';
-import type { CreateImportGroupPreview, CreateImportMatchedRow, CreateImportSummary } from '../../../../api/checklistCreateImport';
+import type { AnswerMode, CreateImportGroupPreview, CreateImportMatchedRow, CreateImportSummary } from '../../../../api/checklistCreateImport';
 import type { ChecklistRecurrence } from '../../../../api/checklistDefinitions';
 import { pastedRowsToCsv } from './pastedTable';
+import { AnswerModeSwitch } from './AnswerModeControls';
 import { DEFAULT_CUTOFF_TIME, DEFAULT_LATE_UNTIL_TIME, DEFAULT_OPENS_TIME } from '../builder/builderModel';
 
 interface ChecklistCreateImportModalProps {
@@ -37,7 +38,7 @@ type EditableGroup = {
   name: string;
   recurrence: ChecklistRecurrence | '';
   excluded: boolean;
-  items: { label: string; photoRequired: boolean; conflict: boolean }[];
+  items: { id: string; label: string; answer: AnswerMode; conflict: boolean }[];
   personIds: string[];
   storeIds: string[];
   opensTime: string;
@@ -59,7 +60,7 @@ const toEditable = (g: CreateImportGroupPreview): EditableGroup => ({
   name: g.checklistName,
   recurrence: SUPPORTED_RECURRENCES.includes(g.recurrence as ChecklistRecurrence) ? (g.recurrence as ChecklistRecurrence) : '',
   excluded: false,
-  items: g.items.map((i) => ({ ...i })),
+  items: g.items.map((i, index) => ({ ...i, id: `${g.key}#${index}` })),
   personIds: g.personIds,
   storeIds: g.storeIds,
   opensTime: g.opensTime ?? '',
@@ -88,6 +89,8 @@ export const ChecklistCreateImportModal = ({ open, onClose }: ChecklistCreateImp
   const [step, setStep] = useState<Step>('upload');
   const [dragOver, setDragOver] = useState(false);
   const [groups, setGroups] = useState<EditableGroup[]>([]);
+  // Question ids picked in the review step. A Set keeps every pick and un-pick O(1).
+  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
   const [rawRows, setRawRows] = useState<CreateImportMatchedRow[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [storeOptions, setStoreOptions] = useState<{ id: string; name: string }[]>([]);
@@ -119,6 +122,7 @@ export const ChecklistCreateImportModal = ({ open, onClose }: ChecklistCreateImp
   const reset = () => {
     setStep('upload');
     setGroups([]);
+    setSelected(new Set());
     setRawRows([]);
     setWarnings([]);
     setStartDate('');
@@ -182,11 +186,49 @@ export const ChecklistCreateImportModal = ({ open, onClose }: ChecklistCreateImp
   const updateGroup = (key: string, patch: Partial<EditableGroup>) =>
     setGroups((prev) => prev.map((g) => (g.key === key ? { ...g, ...patch } : g)));
 
-  const updateItem = (key: string, index: number, patch: Partial<EditableGroup['items'][number]>) =>
-    setGroups((prev) => prev.map((g) => (g.key !== key ? g : { ...g, items: g.items.map((it, i) => (i === index ? { ...it, ...patch, conflict: false } : it)) })));
+  // One pass over the affected questions. Scope narrows by checklist, by picked questions, or both;
+  // no scope means every question in the batch.
+  const applyAnswer = (answer: AnswerMode, scope: { groupKey?: string; itemIds?: ReadonlySet<string> }) =>
+    setGroups((prev) => prev.map((g) => {
+      if (scope.groupKey !== undefined && g.key !== scope.groupKey) return g;
+      return {
+        ...g,
+        items: g.items.map((it) => {
+          if (scope.itemIds && !scope.itemIds.has(it.id)) return it;
+          return it.answer === answer && !it.conflict ? it : { ...it, answer, conflict: false };
+        }),
+      };
+    }));
 
-  const removeItem = (key: string, index: number) =>
-    setGroups((prev) => prev.map((g) => (g.key !== key ? g : { ...g, items: g.items.filter((_, i) => i !== index) })));
+  const toggleItem = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const toggleGroupItems = (g: EditableGroup) => {
+    const allPicked = g.items.every((i) => selected.has(i.id));
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const i of g.items) {
+        if (allPicked) next.delete(i.id);
+        else next.add(i.id);
+      }
+      return next;
+    });
+  };
+
+  const removeItem = (key: string, id: string) => {
+    setGroups((prev) => prev.map((g) => (g.key !== key ? g : { ...g, items: g.items.filter((i) => i.id !== id) })));
+    setSelected((prev) => {
+      if (!prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+  };
 
   const includedGroups = useMemo(() => groups.filter((g) => !g.excluded), [groups]);
   const problems = useMemo(
@@ -203,7 +245,7 @@ export const ChecklistCreateImportModal = ({ open, onClose }: ChecklistCreateImp
           recurrence: g.recurrence as ChecklistRecurrence,
           storeIds: g.storeIds,
           assigneeIds: g.personIds,
-          items: g.items.map((i) => ({ label: i.label, photoRequired: i.photoRequired })),
+          items: g.items.map((i) => ({ label: i.label, answer: i.answer })),
           opensTime: g.opensTime || undefined,
           cutoffTime: g.cutoffTime || undefined,
           lateUntilTime: g.lateUntilTime || undefined,
@@ -272,7 +314,7 @@ export const ChecklistCreateImportModal = ({ open, onClose }: ChecklistCreateImp
             <li className="flex flex-col items-start gap-2 rounded-lg border border-border bg-surface p-4">
               <span className="t-meta font-display font-bold text-text-muted">Step 1</span>
               <p className="t-card font-display font-bold text-text">Get the template</p>
-              <p className="t-meta text-text-secondary">A sheet with dropdown lists for type, person and store.</p>
+              <p className="t-meta text-text-secondary">A sheet with dropdown lists for type, answer, person and store.</p>
               <Button type="button" variant="outline" size="sm" onClick={() => void handleTemplate()} isLoading={downloading} className="mt-auto max-sm:h-11">
                 <Download size={15} aria-hidden />
                 Download template
@@ -331,7 +373,7 @@ export const ChecklistCreateImportModal = ({ open, onClose }: ChecklistCreateImp
               onChange={(e) => setPasted(e.target.value)}
               rows={5}
               spellCheck={false}
-              placeholder={'Checklist Name	Type	Question	Photos Required	Person	Store	Time Slot'}
+              placeholder={'Checklist Name	Type	Question	Answer	Person	Store	Time Slot'}
               className="w-full resize-y rounded-md border border-border bg-surface px-3 py-2 font-mono text-sm text-text outline-none focus-visible:border-primary-500 focus-visible:ring-2 focus-visible:ring-primary-500/30"
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -359,6 +401,20 @@ export const ChecklistCreateImportModal = ({ open, onClose }: ChecklistCreateImp
           <p className="t-meta font-display text-text-muted">
             {rawRows.length} row{rawRows.length === 1 ? '' : 's'} grouped into {groups.length} checklist{groups.length === 1 ? '' : 's'}.
           </p>
+
+          <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="t-meta font-display font-semibold text-text">Every question in this batch</span>
+              <AnswerModeSwitch onChange={(next) => applyAnswer(next, {})} label="Set every question in this batch" />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2">
+              <span className="t-meta font-display text-text-muted">{selected.size} selected</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <AnswerModeSwitch onChange={(next) => applyAnswer(next, { itemIds: selected })} label="Set the selected questions" disabled={selected.size === 0} />
+                <Button variant="ghost" size="sm" disabled={selected.size === 0} onClick={() => setSelected(new Set())}>Clear</Button>
+              </div>
+            </div>
+          </div>
 
           <div className="flex flex-col gap-3 max-h-[60vh] overflow-y-auto pr-1">
             {groups.map((g) => {
@@ -413,23 +469,43 @@ export const ChecklistCreateImportModal = ({ open, onClose }: ChecklistCreateImp
                   )}
 
                   <div className="flex flex-col gap-1.5">
-                    <span className="flex items-center gap-1.5 t-meta font-display font-semibold text-text-muted">
-                      <Repeat size={13} aria-hidden /> Questions ({g.items.length})
-                    </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="flex items-center gap-1.5 t-meta font-display font-semibold text-text-muted">
+                        <Repeat size={13} aria-hidden /> Questions ({g.items.length})
+                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button variant="ghost" size="sm" disabled={g.excluded || g.items.length === 0} onClick={() => toggleGroupItems(g)}>
+                          {g.items.every((i) => selected.has(i.id)) ? 'Clear selection' : 'Select all'}
+                        </Button>
+                        <AnswerModeSwitch onChange={(next) => applyAnswer(next, { groupKey: g.key })} label={`Set every question in ${g.name || 'this checklist'}`} disabled={g.excluded} />
+                      </div>
+                    </div>
                     <ul className="flex flex-col divide-y divide-border/60 rounded-lg border border-border/60">
-                      {g.items.map((item, index) => (
-                        <li key={index} className="flex items-center gap-2 px-3 py-2">
-                          <span className="min-w-0 flex-1 truncate t-meta text-text">{item.label}</span>
-                          {item.conflict && (
-                            <IconChip icon={AlertCircle} tone="bg-warning" label="Photo flag disagreed" labelClassName="text-warning" />
-                          )}
-                          <label className="flex shrink-0 cursor-pointer items-center gap-1.5">
-                            <Camera size={13} className="text-text-light" aria-hidden />
-                            <Switch checked={item.photoRequired} onChange={(v) => updateItem(g.key, index, { photoRequired: v })} disabled={g.excluded} />
+                      {g.items.map((item) => (
+                        <li key={item.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
+                          <label className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center sm:min-h-9 sm:min-w-9">
+                            <input
+                              type="checkbox"
+                              checked={selected.has(item.id)}
+                              onChange={() => toggleItem(item.id)}
+                              disabled={g.excluded}
+                              aria-label={`Select question: ${item.label}`}
+                              className="size-4 cursor-pointer accent-primary-600 disabled:cursor-not-allowed"
+                            />
                           </label>
+                          <span className="min-w-0 flex-1 basis-40 t-meta text-text">{item.label}</span>
+                          {item.conflict && (
+                            <IconChip icon={AlertCircle} tone="bg-warning" label="Answer differs between rows" labelClassName="text-warning" />
+                          )}
+                          <AnswerModeSwitch
+                            value={item.answer}
+                            onChange={(next) => applyAnswer(next, { itemIds: new Set([item.id]) })}
+                            label={`Answer for ${item.label}`}
+                            disabled={g.excluded}
+                          />
                           <button
                             type="button"
-                            onClick={() => removeItem(g.key, index)}
+                            onClick={() => removeItem(g.key, item.id)}
                             aria-label={`Remove question: ${item.label}`}
                             disabled={g.excluded}
                             className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-text-muted outline-none transition-colors hover:bg-danger/10 hover:text-danger disabled:cursor-not-allowed disabled:opacity-40"
