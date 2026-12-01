@@ -14,12 +14,10 @@ import type { Ticket } from '../../api/ticket';
 import type { Task } from '../../api/task';
 import type { ChecklistInstance } from '../../api/checklistInstances';
 import { ChecklistList } from './ChecklistList';
-import { useChecklistQueueLayout } from './checklistQueueLayout';
 import { DecidedToday } from './DecidedToday';
 import { QueueToolbar } from './QueueToolbar';
 import { QueueSections } from './QueueSections';
 import { SectionTitle } from './SectionTitle';
-import { ChecklistLayoutSwitch } from './ChecklistLayoutSwitch';
 import { summarize, taskWaitingSince, ticketWaitingSince } from './sectionStats';
 import { ReviewPane, type SendBackPayload } from './ReviewPane';
 import { ShortcutsHelp } from './ShortcutsHelp';
@@ -65,7 +63,6 @@ interface Latest {
 
 export const VerificationQueue = () => {
   const { params, patch, searchParams } = useQueueParams();
-  const [checklistLayout, setChecklistLayout] = useChecklistQueueLayout();
   const now = useNow();
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const confirm = useConfirm();
@@ -236,16 +233,6 @@ export const VerificationQueue = () => {
     } else {
       current?.startSendBackFor(id);
       setPendingSend({ id, itemId: null });
-      update({ open: id });
-    }
-  }, []);
-
-  const sendBackItem = useCallback((id: string, itemId: string) => {
-    const { openId, draft: current, patch: update } = latest.current;
-    setCursor(id);
-    current?.startPickFor(id, itemId);
-    if (openId !== id) {
-      setPendingSend({ id, itemId });
       update({ open: id });
     }
   }, []);
@@ -421,12 +408,9 @@ export const VerificationQueue = () => {
             grouped
             heading="Pending approval"
             titleSlot={<SectionTitle section="checklists" stats={sectionStats.checklists} now={now} />}
-            layoutControl={<ChecklistLayoutSwitch layout={checklistLayout} onChange={setChecklistLayout} attentionAvailable={showChecklists} />}
-            layout={checklistLayout}
             onOpen={openRun}
             onApprove={approve}
             onSendBack={startSendBack}
-            onSendBackItem={sendBackItem}
           />
 
         </div>
@@ -451,7 +435,7 @@ export const VerificationQueue = () => {
           personNameById={personNameById}
           decisions={{ heldIds, schedule, hold, release }}
           refresh={refresh}
-          layout={checklistLayout}
+          layout="cards"
         />
       )}
 
