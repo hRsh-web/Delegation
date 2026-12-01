@@ -51,10 +51,22 @@ import { normalizeItemOrder, cloneItemDraft, MAX_CHECKLIST_ITEMS } from '../item
 import { BuilderItemsList } from './BuilderItemsList';
 import type { ChecklistDefinition, ChecklistRecurrence, ChecklistScoringMode, ChecklistIcon, ChecklistResponseMode } from '../../../../api/checklistDefinitions';
 
-export const ChecklistBuilder = () => {
-  const { definitionId } = useParams();
+interface ChecklistBuilderProps {
+  /** Set when the builder opens inside a dialog on the list page. The route supplies it otherwise. */
+  definitionId?: string;
+  /** Set when embedded: called instead of navigating away, once the builder saves or leaves. */
+  onDone?: () => void;
+}
+
+export const ChecklistBuilder = ({ definitionId: embeddedId, onDone }: ChecklistBuilderProps = {}) => {
+  const { definitionId: routeId } = useParams();
+  const definitionId = embeddedId ?? routeId;
   const isEditing = !!definitionId;
   const navigate = useNavigate();
+  const leave = (path: string) => {
+    if (onDone) onDone();
+    else navigate(path);
+  };
   const shouldReduceMotion = useReducedMotion();
   const [searchParams] = useSearchParams();
   const copyFromId = isEditing ? '' : searchParams.get('copyFrom') ?? '';
@@ -505,7 +517,7 @@ export const ChecklistBuilder = () => {
             justSavedRef.current = false;
             return;
           }
-          navigate(`/admin/scheduled-checklists/${definition.id}`);
+          leave(`/admin/scheduled-checklists/${definition.id}`);
         },
       });
     } else {
@@ -513,7 +525,7 @@ export const ChecklistBuilder = () => {
         onSuccess: (created) => {
           markClean();
           if (savedDraftId) void draftApi.remove(savedDraftId).catch(() => undefined);
-          navigate(`/admin/scheduled-checklists/${created.id}`);
+          leave(`/admin/scheduled-checklists/${created.id}`);
         },
       });
     }
@@ -528,7 +540,7 @@ export const ChecklistBuilder = () => {
           icon={ClipboardX}
           title="This checklist was deleted"
           description={`${isCopying ? "There's nothing left to copy." : "There's nothing left here to edit."} Its run history is still on the Checklist Compliance page if you need it.`}
-          action={{ label: 'Back to Recurring Checklists', icon: ArrowLeft, onClick: () => navigate('/admin/scheduled-checklists') }}
+          action={{ label: 'Back to Recurring Checklists', icon: ArrowLeft, onClick: () => leave('/admin/scheduled-checklists') }}
         />
       </div>
     );
@@ -742,7 +754,7 @@ export const ChecklistBuilder = () => {
         existing={existing}
         copySource={copySource}
         stepLabel={STEPS[step].label}
-        onBack={() => navigate('/admin/scheduled-checklists')}
+        onBack={() => leave('/admin/scheduled-checklists')}
       />
 
       <div className={PANEL_CLASS}>
@@ -760,7 +772,7 @@ export const ChecklistBuilder = () => {
             allUnlocked={isEditing || isCopying}
             isStepValid={isStepValid}
             onSelect={goToStep}
-            onExit={() => navigate('/admin/scheduled-checklists')}
+            onExit={() => leave('/admin/scheduled-checklists')}
           />
         </div>
 

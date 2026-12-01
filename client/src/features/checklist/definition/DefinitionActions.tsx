@@ -11,9 +11,11 @@ interface DefinitionActionsProps {
   definition: ChecklistDefinition;
   onDelete: () => void;
   deleting: boolean;
+  /** Cards: the switch alone, with the state in its tooltip, so a long title keeps its room. */
+  compact?: boolean;
 }
 
-export const DefinitionActions = ({ definition, onDelete, deleting }: DefinitionActionsProps) => {
+export const DefinitionActions = ({ definition, onDelete, deleting, compact = false }: DefinitionActionsProps) => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const setActive = useSetChecklistDefinitionActiveMutation();
@@ -40,15 +42,19 @@ export const DefinitionActions = ({ definition, onDelete, deleting }: Definition
           </button>
         </div>
       ) : (
-        <label className="flex min-h-8 cursor-pointer items-center gap-2 pl-1 pr-1" title={definition.isActive ? 'Active — click to pause' : 'Paused — click to resume'}>
-          <span
-            className={cn(
-              'rounded-full px-2 py-0.5 t-meta font-display font-semibold transition-colors',
-              definition.isActive ? 'bg-success/10 text-success' : 'bg-surface-hover text-text-muted',
-            )}
-          >
-            {STATE_LABEL[state]}
-          </span>
+        <label className="flex min-h-8 shrink-0 cursor-pointer items-center gap-2 pl-1 pr-1" title={definition.isActive ? 'Active. Switch off to pause.' : 'Paused. Switch on to resume.'}>
+          {compact ? (
+            <span className="sr-only">{STATE_LABEL[state]}</span>
+          ) : (
+            <span
+              className={cn(
+                'rounded-full px-2 py-0.5 t-meta font-display font-semibold transition-colors',
+                definition.isActive ? 'bg-success/10 text-success' : 'bg-surface-hover text-text-muted',
+              )}
+            >
+              {STATE_LABEL[state]}
+            </span>
+          )}
           {setActive.isPending ? (
             <span className="flex h-6 w-11 items-center justify-center"><Loader size="sm" variant="slate" className="size-4" /></span>
           ) : (

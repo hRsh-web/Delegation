@@ -36,12 +36,15 @@ const SelectBox = ({ selected, label }: { selected: boolean; label: string }) =>
 
 const rateOf = (d: ChecklistDefinition): number | null => d.currentRate ?? d.completionRate;
 
-const STATE_TONE = { live: 'text-success', draft: 'text-warning', paused: 'text-text-muted' } as const;
-
-// Same words as the card's status, so a checklist reads the same in both views.
+// Green for live, grey for everything else. The dot carries the state, so the word can stay short.
 const StatusText = ({ definition }: { definition: ChecklistDefinition }) => {
   const state = definitionState(definition);
-  return <span className={cn('t-meta font-display font-semibold', STATE_TONE[state])}>{STATE_LABEL[state]}</span>;
+  return (
+    <span className="inline-flex items-center gap-1.5 t-meta font-display font-semibold text-text-secondary">
+      <span aria-hidden className={cn('size-2 rounded-full', state === 'live' ? 'bg-success' : 'bg-text-light')} />
+      {STATE_LABEL[state]}
+    </span>
+  );
 };
 
 const RateText = ({ value }: { value: number | null }) =>
@@ -88,7 +91,7 @@ const TableRow = memo(({ definition, selectionMode, selected, onToggle }: { defi
       </td>
       <td className={TD_CLASS}><StatusText definition={definition} /></td>
       <td className={cn(TD_CLASS, NUM_CLASS)}><RateText value={rateOf(definition)} /></td>
-      <td className={TD_CLASS}>{selectionMode ? null : <DefinitionActions definition={definition} onDelete={() => { void remove(); }} deleting={isDeleting} />}</td>
+      <td className={TD_CLASS}>{selectionMode ? null : <DefinitionActions definition={definition} onDelete={() => { void remove(); }} deleting={isDeleting} compact />}</td>
     </tr>
   );
 });
@@ -135,8 +138,8 @@ const ListRow = memo(({ definition, selectionMode, selected, onToggle }: { defin
           {[scheduleLabel(definition), plural(definition.storeIds.length, 'store'), plural(definition.items.length, 'question')].join(' · ')}
         </p>
       </div>
-      <span className="hidden shrink-0 t-meta font-display sm:inline"><RateText value={rateOf(definition)} /></span>
-      {selectionMode ? null : <DefinitionActions definition={definition} onDelete={() => { void remove(); }} deleting={isDeleting} />}
+      <span className="hidden shrink-0 items-center gap-3 sm:flex"><StatusText definition={definition} /><RateText value={rateOf(definition)} /></span>
+      {selectionMode ? null : <DefinitionActions definition={definition} onDelete={() => { void remove(); }} deleting={isDeleting} compact />}
     </li>
   );
 });
