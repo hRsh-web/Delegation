@@ -360,7 +360,7 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
       const payload: UpdateUserPayload = {};
       if (data.firstName !== user.firstName) payload.firstName = data.firstName;
       if ((data.lastName ?? '') !== (user.lastName ?? '')) payload.lastName = data.lastName ?? '';
-      if (!isPcEditing && data.email.trim().toLowerCase() !== user.email.toLowerCase()) payload.email = data.email;
+      if (data.email.trim().toLowerCase() !== user.email.toLowerCase()) payload.email = data.email;
       if ((phone ?? null) !== ((user.phone?.trim() || null))) payload.phone = phone ?? '';
       if (!isPcEditing && data.role !== user.role) payload.role = data.role;
       if (!isPcEditing && (data.customRoleId || null) !== (user.customRoleId ?? null)) payload.customRoleId = data.customRoleId || null;
@@ -538,7 +538,7 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
                   <Input id="lastName" label="Last name (optional)" icon={User} autoComplete="off" error={errors.lastName?.message} {...register('lastName')} />
                 </div>
 
-                <Input id="email" label="Email address" type="email" icon={Mail} autoComplete="off" readOnly={isPcEditing} error={errors.email?.message} {...register('email')} />
+                <Input id="email" label="Email address" type="email" icon={Mail} autoComplete="off" error={errors.email?.message} {...register('email')} />
 
                 <Input id="phone" label="Phone (optional)" type="tel" inputMode="tel" icon={Phone} autoComplete="off" error={errors.phone?.message} {...register('phone')} />
 

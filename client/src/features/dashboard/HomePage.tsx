@@ -1,13 +1,13 @@
 import { Suspense, lazy, startTransition, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
-import { Briefcase, Globe2, Siren, SlidersHorizontal, User, Users } from 'lucide-react';
+import { Globe2, SlidersHorizontal, User, Users } from 'lucide-react';
 import { HomeSection } from './HomeSection';
 import { CustomizeHomeSheet } from './CustomizeHomeSheet';
 import { useHomeLayout, type HomeSectionId } from './homeLayout';
 import { haptic } from '../../lib/haptics';
 import { useAuth } from '../../context/AuthContext';
 import { useNow } from '../../lib/useNow';
-import { SlidingTabs, Skeleton, type SlidingTabOption } from '../../components';
+import { Skeleton, type SlidingTabOption } from '../../components';
 import { useTicketsPagedQuery } from '../tickets/hook';
 import { NumbersTodaySection } from './NumbersTodaySection';
 import type { StatScope } from './HomeStats';
@@ -21,17 +21,13 @@ import { StreakGoalCard } from './StreakGoalCard';
 import { CoverBanner } from './CoverBanner';
 import { dashboardViewFor } from './dashboardView';
 import { useDashboardSummaries } from './useDashboardSummaries';
-import { useExceptionTotalsQuery } from './useExceptionsQuery';
 import { useApprovalSources } from './useApprovalSources';
 import { usePcApprovalBuckets } from '../pc/usePcApprovalBuckets';
 import type { Ticket } from '../../api/ticket';
-import type { StatsView } from './work/statsRegistry';
 
-const ExceptionsCard = lazy(() => import('./ExceptionsCard').then((m) => ({ default: m.ExceptionsCard })));
 const TeamWeekHeat = lazy(() => import('./TeamWeekHeat').then((m) => ({ default: m.TeamWeekHeat })));
 const MyTeamCard = lazy(() => import('../attention/MyTeamCard').then((m) => ({ default: m.MyTeamCard })));
 
-const ATTENTION_TAB_LIMIT = 20;
 const NO_TICKETS: Ticket[] = [];
 
 const STAT_SCOPE_KEY = 'tm-home-stat-scope';
@@ -43,11 +39,6 @@ const readStatScope = (): StatScope => {
     return 'overall';
   }
 };
-
-type HomeTab = 'work' | 'attention';
-
-const HOME_TABS: readonly HomeTab[] = ['work', 'attention'];
-const isHomeTab = (value: string | null): value is HomeTab => !!value && (HOME_TABS as readonly string[]).includes(value);
 
 const PANEL_FALLBACK = <Skeleton className="h-64 rounded-2xl" />;
 
@@ -64,23 +55,9 @@ export const HomePage = () => {
   const orgToday = useOrgToday();
   const [params, setParams] = useSearchParams();
   const requested = params.get('tab');
-  const tab: HomeTab = hasTabs && isHomeTab(requested) ? requested : 'work';
 
   const approvalSources = useApprovalSources();
   const queueHref = approvalSources.queueHref ?? '/verify';
-
-  const changeTab = (next: HomeTab) => {
-    if (next === tab) return;
-    haptic('tap');
-    startTransition(() => {
-      setParams((prev) => {
-        const out = new URLSearchParams(prev);
-        if (next === 'work') out.delete('tab');
-        else out.set('tab', next);
-        return out;
-      }, { replace: true });
-    });
-  };
 
   useEffect(() => clearDashboardOrigin(), []);
 
@@ -108,24 +85,10 @@ export const HomePage = () => {
   };
 
   const summaries = useDashboardSummaries(!hasTabs || ownStats ? 'mine' : undefined);
-  const ownSummaries = useDashboardSummaries('mine');
   const lateTicketsQuery = useTicketsPagedQuery({ page: 1, bucket: 'delayed', assigneeIds: userId ? [userId] : [] }, !!userId);
   const approvalBuckets = usePcApprovalBuckets();
-  const exceptionTotals = useExceptionTotalsQuery();
   const myLateTickets = lateTicketsQuery.data?.data ?? NO_TICKETS;
   const myLateTotal = lateTicketsQuery.data?.meta?.total;
-
-  const attentionCount = exceptionTotals.data
-    ? exceptionTotals.data.tickets + exceptionTotals.data.delegations + exceptionTotals.data.missedRuns
-    : 0;
-
-  const ownKpi = ownSummaries.kpi;
-  const myPending = (ownKpi.tasks.data?.pending ?? 0) + (ownKpi.tickets.data?.pending ?? 0) + (ownKpi.checklistToday.data?.pending ?? 0) + (ownKpi.todos.data?.pending ?? 0);
-
-  const tabOptions: readonly SlidingTabOption<HomeTab>[] = [
-    { value: 'work', label: 'My work', icon: Briefcase, badge: myPending, badgeTone: 'primary', ariaLabel: `My work, ${myPending} open` },
-    { value: 'attention', label: 'Needs attention', shortLabel: 'Attention', icon: Siren, badge: attentionCount, badgeTone: 'danger', ariaLabel: `Needs attention, ${attentionCount} items` },
-  ];
 
   const scopeOptions: readonly SlidingTabOption<StatScope>[] = [
     { value: 'overall', label: dashboardView.orgWide ? 'Overall' : 'My team', icon: dashboardView.orgWide ? Globe2 : Users },
@@ -147,9 +110,9 @@ export const HomePage = () => {
   );
   const currentScope: StatScope = hasTabs ? statScope : 'mine';
   const teamLabel = dashboardView.orgWide ? 'Overall' : 'My team';
-  const statSection = (view: StatsView) => (
+  const statSection = () => (
     <NumbersTodaySection
-      view={view}
+      view="work"
       scope={currentScope}
       teamLabel={teamLabel}
       kpi={summaries.kpi}
@@ -203,32 +166,17 @@ export const HomePage = () => {
 
       {hasTabs ? (
         <>
-          <SlidingTabs label="Home views" value={tab} options={tabOptions} onChange={changeTab} fill="phone" className="max-sm:w-full sm:self-start" />
-          <div key={tab} className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-1 duration-200 ease-out motion-reduce:animate-none">
-            {tab === 'work' && (
-              <>
-                {section('stats', statSection('work'))}
-                {section('streak', <StreakGoalCard />)}
-                <Suspense fallback={PANEL_FALLBACK}>
-                  {dashboardView.isHod && section('myTeam', <MyTeamCard />)}
-                  {section('teamWeek', <TeamWeekHeat />)}
-                </Suspense>
-                {customizeFooter}
-              </>
-            )}
-            {tab === 'attention' && (
-              <>
-                {statSection('attention')}
-                <Suspense fallback={PANEL_FALLBACK}>
-                  <ExceptionsCard limit={ATTENTION_TAB_LIMIT} />
-                </Suspense>
-              </>
-            )}
-          </div>
+          {section('stats', statSection())}
+          {section('streak', <StreakGoalCard />)}
+          <Suspense fallback={PANEL_FALLBACK}>
+            {dashboardView.isHod && section('myTeam', <MyTeamCard />)}
+            {section('teamWeek', <TeamWeekHeat />)}
+          </Suspense>
+          {customizeFooter}
         </>
       ) : (
         <>
-          {section('stats', statSection('work'))}
+          {section('stats', statSection())}
           {section('streak', <StreakGoalCard />)}
           {customizeFooter}
         </>

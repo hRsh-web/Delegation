@@ -21,10 +21,8 @@ export const NumbersTodaySection = ({ view, scope, teamLabel, kpi, approval, sco
   if (!scopeOptions || !onScopeChange) return stats;
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h2 id={headingId} className="t-section font-display font-bold text-text">{STATS_VIEW_SCHEMA[view].heading}</h2>
-        <SlidingTabs label="Whose numbers to show" value={scope} options={scopeOptions} onChange={onScopeChange} size="sm" fill="phone" className="max-sm:w-full" />
-      </div>
+      <h2 id={headingId} className="sr-only">{STATS_VIEW_SCHEMA[view].heading}</h2>
+      <SlidingTabs label="Whose numbers to show" value={scope} options={scopeOptions} onChange={onScopeChange} size="sm" fill="phone" className="max-sm:w-full" />
       {stats}
     </section>
   );

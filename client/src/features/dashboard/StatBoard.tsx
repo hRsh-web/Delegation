@@ -2,7 +2,6 @@ import { memo } from 'react';
 import { ChevronRight, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '../../components/skeleton';
-import { ApprovalPills } from './ApprovalPills';
 import { ModuleStatCard } from './ModuleStatCard';
 import { StatLink } from './StatLink';
 import type { BoardColumn, BoardSummary } from './boardTypes';
@@ -42,7 +41,6 @@ export const StatBoard = memo(({ summary, columns, label, note }: StatBoardProps
               </span>
               {summary.label}
             </span>
-            <span className="t-meta text-white/70">{summary.failed ? "Couldn't load" : summary.caption}</span>
           </span>
           {summary.loading
             ? <Skeleton className="h-8 w-12 bg-white/15" />
@@ -85,7 +83,6 @@ export const StatBoard = memo(({ summary, columns, label, note }: StatBoardProps
                 : <span className="t-card font-figure font-extrabold tabular-nums">{approvals.failed ? '-' : approvals.value}</span>}
               <ChevronRight size={15} className="shrink-0 text-white/60 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
             </StatLink>
-            <ApprovalPills parts={approvals.parts} missing={approvals.failed || approvals.loading} tone="dark" />
           </div>
         )}
 
