@@ -218,7 +218,7 @@ export const TeamChecklists = () => {
         title="Team checklists"
         subtitle={`${scopeText}. Includes checklists nobody has started yet.`}
         actions={
-          <Link to="/checklists" viewTransition className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border px-3.5 t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 hover:border-border-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-fine:min-h-9">
+          <Link to="/checklists" viewTransition className="hidden min-h-11 sm:inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 hover:border-border-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-fine:min-h-9">
             My checklists
           </Link>
         }

@@ -39,7 +39,6 @@ const spoken = (item: StatStripItem) =>
 
 const shown = (item: StatStripItem) => (item.failed || item.loading ? '-' : item.value);
 
-const BAR = 'after:pointer-events-none after:absolute after:bottom-0 after:rounded-full';
 
 const TILE_CLASS = 'relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-2 text-center outline-none transition-colors duration-150 first:rounded-l-2xl last:rounded-r-2xl active:bg-surface-hover focus-visible:bg-surface-hover';
 
@@ -84,7 +83,7 @@ export const StatStrip = memo(({ items, label }: StatStripProps) => {
                 aria-expanded={!!item.selected}
                 aria-controls={item.controls}
                 aria-label={spoken(item)}
-                className={cn(TILE_CLASS, 'cursor-pointer', item.selected && cn('bg-primary-500/10 after:inset-x-3 after:h-0.5 after:bg-primary-600 dark:after:bg-primary-400', BAR))}
+                className={cn(TILE_CLASS, 'cursor-pointer', item.selected && 'bg-primary-500/10')}
               >
                 {inner}
               </button>

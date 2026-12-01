@@ -57,7 +57,6 @@ const CARD = cn(
 
 const CARD_ACTION = 'cursor-pointer touch-manipulation outline-none hover:border-border-hover hover:bg-surface-hover active:scale-[0.985] focus-visible:ring-2 focus-visible:ring-primary-500/40';
 
-const SELECTED_BAR = 'after:pointer-events-none after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full sm:after:inset-x-4';
 
 /** Five never divides into a phone's two columns, so the last one takes the spare half. */
 const GRID: Readonly<Record<number, string>> = {
@@ -126,7 +125,7 @@ export const StatusFigureStats = <K extends string>({
             aria-pressed={retry ? undefined : selected}
             aria-label={failed ? `${item.label}, couldn't load. Tap to try again` : isLoading ? item.label : `${item.label}, ${shown}`}
             title={failed ? "Couldn't load. Tap to try again." : item.help}
-            className={cn(CARD, CARD_ACTION, selected && cn(look.selected, SELECTED_BAR, look.bar))}
+            className={cn(CARD, CARD_ACTION, selected && look.selected)}
           >
             {body}
           </button>
