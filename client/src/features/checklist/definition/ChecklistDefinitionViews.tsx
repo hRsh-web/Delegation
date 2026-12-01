@@ -54,7 +54,7 @@ const NameCell = ({ definition, selectionMode, selected, onToggle }: { definitio
   const title = 'min-w-0 break-words text-sm font-display font-bold leading-snug text-text line-clamp-2';
   return (
     <div className="flex min-w-0 items-center gap-3">
-      {selectionMode ? <SelectBox selected={selected} label={`Select ${definition.name}`} /> : <ChecklistIconTile icon={Icon} name={definition.name} />}
+      {selectionMode ? <SelectBox selected={selected} label={`Select ${definition.name}`} /> : <ChecklistIconTile icon={Icon} name={definition.name} size="dot" />}
       {selectionMode ? (
         <button type="button" onClick={onToggle} aria-pressed={selected} className={cn(title, 'cursor-pointer text-left outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40')}>{definition.name}</button>
       ) : (
@@ -143,7 +143,7 @@ const ListRow = memo(({ definition, selectionMode, selected, onToggle }: { defin
 ListRow.displayName = 'DefinitionListRow';
 
 export const ChecklistDefinitionRows = memo(({ definitions, selectionMode, selection, onToggleSelected }: DefinitionViewProps) => (
-  <ul className="flex flex-col gap-2">
+  <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
     {definitions.map((d) => (
       <ListRow key={d.id} definition={d} selectionMode={selectionMode} selected={selection.has(d.id)} onToggle={onToggleSelected} />
     ))}

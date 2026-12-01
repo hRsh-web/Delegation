@@ -85,46 +85,45 @@ export const ChecklistDefinitionCard = memo(function ChecklistDefinitionCard({
   return (
     <article
       className={cn(
-        'relative flex flex-col gap-3 rounded-xl border bg-surface p-4 transition-colors duration-150',
+        'relative flex flex-col gap-2.5 rounded-xl border bg-surface p-3.5 transition-colors duration-150',
         selected ? 'border-primary-500 bg-primary-500/5' : 'border-border hover:border-border-hover',
         isDeleting && 'opacity-50 pointer-events-none',
       )}
     >
-      <div className="flex items-start justify-between gap-3">
-        {selectionMode ? (
-          <span
-            aria-hidden
-            className={cn(
-              'flex size-10 shrink-0 items-center justify-center rounded-xl border-2 transition-colors duration-150',
-              selected ? 'border-primary-600 bg-primary-600 text-white' : 'border-border-hover text-transparent',
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2.5">
+          {selectionMode ? (
+            <span
+              aria-hidden
+              className={cn(
+                'flex size-7 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-150',
+                selected ? 'border-primary-600 bg-primary-600 text-white' : 'border-border-hover text-transparent',
+              )}
+            >
+              <Check size={14} strokeWidth={3} />
+            </span>
+          ) : (
+            <ChecklistIconTile icon={Icon} name={name} size="dot" />
+          )}
+          <h3 className="min-w-0">
+            {selectionMode ? (
+              <button type="button" aria-pressed={selected} onClick={handleToggleSelected} className={cn(TITLE_CLASS, STRETCH_CLASS)}>
+                {name}
+              </button>
+            ) : (
+              <Link to={`/admin/scheduled-checklists/${id}`} className={cn(TITLE_CLASS, STRETCH_CLASS, 'block')}>
+                {name}
+              </Link>
             )}
-          >
-            <Check size={16} strokeWidth={3} />
-          </span>
-        ) : (
-          <ChecklistIconTile icon={Icon} name={name} />
-        )}
-
+          </h3>
+        </div>
         {selectionMode ? null : <DefinitionActions definition={definition} onDelete={() => { void remove(); }} deleting={isDeleting} />}
       </div>
 
-      <div className="flex min-w-0 flex-col gap-1">
-        <h3 className="min-w-0">
-          {selectionMode ? (
-            <button type="button" aria-pressed={selected} onClick={handleToggleSelected} className={cn(TITLE_CLASS, STRETCH_CLASS)}>
-              {name}
-            </button>
-          ) : (
-            <Link to={`/admin/scheduled-checklists/${id}`} className={cn(TITLE_CLASS, STRETCH_CLASS, 'block')}>
-              {name}
-            </Link>
-          )}
-        </h3>
-        <p className="t-meta text-text-muted leading-snug">{meta}</p>
-      </div>
+      <p className="pl-9 t-meta text-text-muted leading-snug">{meta}</p>
 
       {(shownDepartments.length > 0 || definition.responseMode !== 'SHARED' || definition.assigneeIds.length === 0 || tags.length > 0) && (
-        <div className="relative flex flex-wrap gap-1.5">
+        <div className="relative flex flex-wrap gap-1.5 pl-9">
           {definition.assigneeIds.length === 0 && (
             <IconChip icon={FileClock} tone="bg-warning" label={state === 'draft' ? 'Draft, nobody assigned' : 'Nobody assigned'} labelClassName="text-warning" title="Saved as a draft. Add the people and it goes live." />
           )}
@@ -139,15 +138,15 @@ export const ChecklistDefinitionCard = memo(function ChecklistDefinitionCard({
         </div>
       )}
 
-      <div className="relative mt-auto flex flex-col gap-2 border-t border-border/60 pt-3">
+      <div className="relative mt-auto flex flex-col gap-2 border-t border-border/60 pt-2.5">
         {hasRuns ? (
           <>
             <div className="flex items-end justify-between gap-3">
-              <div className="flex flex-col">
-                <span className="t-meta text-text-muted">{headlineLabel}</span>
+              <div className="flex items-baseline gap-2">
+                <span className="t-meta font-semibold uppercase tracking-wider text-text-light">{headlineLabel}</span>
                 <span className={cn('t-stat font-display tabular-nums', headline === 100 ? 'text-success' : 'text-text')}>{headline}%</span>
               </div>
-              <div className="flex items-center gap-4">
+              <div className="flex items-baseline gap-3">
                 {definition.currentRate !== null && <Stat label="All time" value={completionRate} tone={smallRateToneClass(completionRate)} />}
                 {issueRate !== null && issueRate > 0 && <Stat label="Flagged" value={issueRate} tone={smallInverseRateToneClass(issueRate)} />}
               </div>
@@ -165,9 +164,9 @@ export const ChecklistDefinitionCard = memo(function ChecklistDefinitionCard({
           </>
         ) : (
           <>
-            <div className="flex items-end justify-between gap-3">
-              <div className="flex flex-col">
-                <span className="t-meta text-text-muted">Completion</span>
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-baseline gap-2">
+                <span className="t-meta font-semibold uppercase tracking-wider text-text-light">Completion</span>
                 <span className="t-stat font-display tabular-nums text-text-light">—</span>
               </div>
               <span className="t-meta text-text-muted">{startsLater ? `Starts ${formatDate(definition.startDate)}` : 'No runs yet'}</span>
@@ -181,8 +180,8 @@ export const ChecklistDefinitionCard = memo(function ChecklistDefinitionCard({
 });
 
 const Stat = ({ label, value, tone }: { label: string; value: number; tone: string }) => (
-  <div className="flex flex-col">
-    <span className="t-meta text-text-muted">{label}</span>
+  <span className="flex items-baseline gap-1.5">
+    <span className="t-meta font-semibold uppercase tracking-wider text-text-light">{label}</span>
     <span className={cn('font-display font-bold tabular-nums t-meta', tone)}>{value}%</span>
-  </div>
+  </span>
 );

@@ -43,8 +43,8 @@ export const DefinitionActions = ({ definition, onDelete, deleting }: Definition
         <label className="flex min-h-8 cursor-pointer items-center gap-2 pl-1 pr-1" title={definition.isActive ? 'Active — click to pause' : 'Paused — click to resume'}>
           <span
             className={cn(
-              'text-xs font-display font-semibold transition-colors',
-              definition.isActive ? 'text-success' : 'text-text-muted',
+              'rounded-full px-2 py-0.5 t-meta font-display font-semibold transition-colors',
+              definition.isActive ? 'bg-success/10 text-success' : 'bg-surface-hover text-text-muted',
             )}
           >
             {STATE_LABEL[state]}
