@@ -575,7 +575,9 @@ export const MyChecklists = () => {
         )}
 
         {!isPending && !isError && totalPages > 1 && (
-          <PageNav page={page} totalPages={totalPages} onPageChange={setPage} />
+          <div className="hidden sm:block">
+            <PageNav page={page} totalPages={totalPages} onPageChange={setPage} />
+          </div>
         )}
       </div>
     </div>

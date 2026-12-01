@@ -20,7 +20,7 @@ describe("getUpcomingPeriod", () => {
   })
 
   it("covers months and the very first run", () => {
-    expect(getUpcomingPeriod("MONTHLY", start, at("2026-11-14T06:00:00.000Z"), 330)?.periodKey).toBe("2026-11-16")
+    expect(getUpcomingPeriod("MONTHLY", start, at("2026-11-27T06:00:00.000Z"), 330)?.periodKey).toBe("2026-11-30")
     expect(getUpcomingPeriod("WEEKLY", start, at("2026-10-14T06:00:00.000Z"), 330)?.periodKey).toBe("2026-10-16")
   })
 })
@@ -34,16 +34,18 @@ describe("getCurrentPeriod for weekly and monthly runs", () => {
     expect(getCurrentPeriod("WEEKLY", start, at("2026-10-25T06:00:00.000Z"), 330)).toBeNull()
   })
 
-  it("repeats a monthly run on the same date and nothing in between", () => {
-    expect(getCurrentPeriod("MONTHLY", start, at("2026-11-16T06:00:00.000Z"), 330)?.periodKey).toBe("2026-11-16")
-    expect(getCurrentPeriod("MONTHLY", start, at("2026-11-20T06:00:00.000Z"), 330)).toBeNull()
+  it("is due on the last day of each month, not the start day", () => {
+    expect(getCurrentPeriod("MONTHLY", start, at("2026-10-31T06:00:00.000Z"), 330)?.periodKey).toBe("2026-10-31")
+    expect(getCurrentPeriod("MONTHLY", start, at("2026-11-30T06:00:00.000Z"), 330)?.periodKey).toBe("2026-11-30")
+    expect(getCurrentPeriod("MONTHLY", start, at("2026-11-16T06:00:00.000Z"), 330)).toBeNull()
     expect(getCurrentPeriod("MONTHLY", start, at("2026-10-10T06:00:00.000Z"), 330)).toBeNull()
   })
 
-  it("uses the last day of a shorter month", () => {
+  it("is due on February's last day, 28 or 29", () => {
     const jan31 = new Date("2026-01-31T00:00:00.000Z")
     expect(getCurrentPeriod("MONTHLY", jan31, at("2026-02-28T06:00:00.000Z"), 330)?.periodKey).toBe("2026-02-28")
     expect(getCurrentPeriod("MONTHLY", jan31, at("2026-02-27T06:00:00.000Z"), 330)).toBeNull()
+    expect(getCurrentPeriod("MONTHLY", jan31, at("2028-02-29T06:00:00.000Z"), 330)?.periodKey).toBe("2028-02-29")
   })
 
   it("steps quarterly and yearly runs", () => {
@@ -53,9 +55,9 @@ describe("getCurrentPeriod for weekly and monthly runs", () => {
   })
 
   it("shows the monthly run only in the three days before it", () => {
-    expect(getUpcomingPeriod("MONTHLY", start, at("2026-11-12T06:00:00.000Z"), 330)).toBeNull()
-    expect(getUpcomingPeriod("MONTHLY", start, at("2026-11-13T06:00:00.000Z"), 330)?.periodKey).toBe("2026-11-16")
-    expect(getUpcomingPeriod("MONTHLY", start, at("2026-11-16T06:00:00.000Z"), 330)).toBeNull()
+    expect(getUpcomingPeriod("MONTHLY", start, at("2026-11-26T06:00:00.000Z"), 330)).toBeNull()
+    expect(getUpcomingPeriod("MONTHLY", start, at("2026-11-27T06:00:00.000Z"), 330)?.periodKey).toBe("2026-11-30")
+    expect(getUpcomingPeriod("MONTHLY", start, at("2026-11-30T06:00:00.000Z"), 330)).toBeNull()
   })
 })
 

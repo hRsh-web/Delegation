@@ -4,6 +4,7 @@ import { memo, useState } from 'react';
 import { Link } from 'react-router';
 import { cn } from '@/lib/utils';
 import { ENTITY_CARD_CLASS, IconChip, StatusChip, VerifiedAtChip } from '../../../components';
+import { ICON_WINDOW_CLASS } from './iconWindow';
 import {
   complianceToneClass,
   dueTooltip,
@@ -68,22 +69,22 @@ export const ChecklistInstanceCard = memo(({ instance }: ChecklistInstanceCardPr
     <div className="relative h-full">
     <Link
       to={`/checklists/${instance.id}`}
-      className={cn(ENTITY_CARD_CLASS, 'h-full justify-start gap-2.5 p-3 sm:p-4 active:bg-surface-hover/50 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/30 [-webkit-tap-highlight-color:transparent]', (inLateWindow || closed) && 'border-danger/50 bg-danger/5 hover:border-danger')}
+      className={cn(ENTITY_CARD_CLASS, 'relative h-full justify-start gap-2.5 p-3 sm:p-4 active:bg-surface-hover/50 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/30 [-webkit-tap-highlight-color:transparent]', (inLateWindow || closed) && 'border-danger/50 bg-danger/5 hover:border-danger')}
     >
       {inLateWindow && <LateWindowOverlay instance={instance} now={now} />}
       <div className="flex flex-col gap-1 min-w-0">
-        <p className={cn('t-meta sm:t-card font-display font-semibold text-text leading-snug line-clamp-2', canPreview && 'pr-11')}>{displayTitle(instance.title)}</p>
+        <p className={cn('t-meta sm:t-card font-display font-semibold text-text leading-snug line-clamp-2 max-sm:pr-20', canPreview && 'pr-11')}>{displayTitle(instance.title)}</p>
         <p className="t-meta font-medium text-text-muted">
           {RECURRENCE_LABEL[instance.recurrence]} · {formatPeriodSpan(instance, true)}
           {!isComplete && deadlineTime && <> · Due {deadlineTime}</>}
         </p>
       </div>
 
-      <div className="flex items-center gap-1.5 flex-wrap">
-        {!closed && <StatusChip status={chipStatus} title={dueTooltip(instance, chipStatus, now)} iconOnlyOnMobile />}
+      <div className={cn('flex items-center gap-1.5 flex-wrap max-sm:absolute max-sm:top-3 max-sm:right-3 max-sm:z-[1]', canPreview && 'max-sm:right-16')}>
+        {!closed && <StatusChip status={chipStatus} title={dueTooltip(instance, chipStatus, now)} iconOnlyOnMobile className={ICON_WINDOW_CLASS} />}
 <OpensChip opensOn={opensOn} dueInDays={dueInDays} />
-{closed && <IconChip icon={AlarmClockOff} tone="bg-danger" label={closedAt ? `Missed, closed ${closedAt}` : 'Missed'} />}
-        {doneLate && <IconChip icon={Clock} tone="bg-warning" label="Done late" />}
+{closed && <IconChip icon={AlarmClockOff} tone="bg-danger" label={closedAt ? `Missed, closed ${closedAt}` : 'Missed'} iconOnlyOnMobile className={ICON_WINDOW_CLASS} />}
+        {doneLate && <IconChip icon={Clock} tone="bg-warning" label="Done late" iconOnlyOnMobile className={ICON_WINDOW_CLASS} />}
         {showVerification && <RunVerificationChip instance={instance} compactOnMobile />}
         {instance.verificationStatus === 'APPROVED' && instance.verifiedAt && isAdminOrPC && (
           <VerifiedAtChip timestamp={instance.verifiedAt} format="short" className="max-sm:hidden" />

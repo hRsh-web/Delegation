@@ -56,6 +56,8 @@ const occurrenceOn = (recurrence: ChecklistRecurrence, anchor: Date, day: Date, 
     const pickedMatch = PICKED_DAY_MATCH[recurrence]
     if (pickedMatch) return picked && picked.length > 0 && pickedMatch(day, picked) ? dayPeriod(day) : null
     if (recurrence === "WEEKLY") return daysBetweenUTC(anchor, day) % 7 === 0 ? dayPeriod(day) : null
+    // A monthly run is due on the last day of every month, February included, from the month it starts in.
+    if (recurrence === "MONTHLY") return day.getUTCDate() === lastDayOfMonth(day) ? dayPeriod(day) : null
     const step = MONTH_STEP[recurrence]
     if (!step) return null
     const months = monthsBetweenUTC(anchor, day)

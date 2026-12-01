@@ -3,6 +3,7 @@ import { useContext } from 'react';
 import { AlertTriangle, Check, CornerUpLeft, Flag, RotateCcw } from 'lucide-react';
 import { IconChip } from '../../../components';
 import { ChecklistItemIconTile } from './ChecklistItemIconTile';
+import { ICON_WINDOW_CLASS } from './iconWindow';
 import { ITEM_TYPE_ICON, itemRequirementBadges } from './checklistItemIcon';
 import { formatDateTime, isFlaggedAnswer } from '../checklistDisplay';
 import { useCanReopen } from './useCanReopen';
@@ -30,17 +31,17 @@ export const ChecklistItemCardHeader = ({ item, interactive, onReopen, reopenPen
   return (
     <div className="flex items-start gap-3">
       <ChecklistItemIconTile icon={ITEM_TYPE_ICON[item.itemType]} done={item.isDone} number={number} />
-      <div className="flex-1 min-w-0 flex flex-col gap-1">
+      <div className="flex-1 min-w-0 flex flex-col gap-1 max-sm:pr-16">
         <p className="text-sm sm:t-card font-display font-semibold leading-snug text-text break-words">{item.label}</p>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 max-sm:absolute max-sm:top-3.5 max-sm:right-16 max-sm:z-[1]">
           {item.isCritical && (
-            <IconChip icon={Flag} tone="bg-danger" label="Critical" title="Critical question: a bad answer counts double against compliance" iconOnlyOnMobile />
+            <IconChip icon={Flag} tone="bg-danger" label="Critical" title="Critical question: a bad answer counts double against compliance" iconOnlyOnMobile className={ICON_WINDOW_CLASS} />
           )}
-          {!item.isDone && item.sendBackNote && <IconChip icon={CornerUpLeft} tone="bg-danger" label="Sent back" iconOnlyOnMobile />}
-          {item.isDone && isFlaggedAnswer(item) && !interactive && <IconChip icon={AlertTriangle} tone="bg-warning" label="Flagged" iconOnlyOnMobile />}
-          {item.isDone && (interactive || !isFlaggedAnswer(item)) && <IconChip icon={Check} tone="bg-success" label="Done" iconOnlyOnMobile />}
+          {!item.isDone && item.sendBackNote && <IconChip icon={CornerUpLeft} tone="bg-danger" label="Sent back" iconOnlyOnMobile className={ICON_WINDOW_CLASS} />}
+          {item.isDone && isFlaggedAnswer(item) && !interactive && <IconChip icon={AlertTriangle} tone="bg-warning" label="Flagged" iconOnlyOnMobile className={ICON_WINDOW_CLASS} />}
+          {item.isDone && (interactive || !isFlaggedAnswer(item)) && <IconChip icon={Check} tone="bg-success" label="Done" iconOnlyOnMobile className={ICON_WINDOW_CLASS} />}
           {!item.isDone && requirementBadges.map((badge) => (
-            <IconChip key={badge.label} icon={badge.icon} tone={badge.tone} label={badge.label} title={badge.title} iconOnlyOnMobile />
+            <IconChip key={badge.label} icon={badge.icon} tone={badge.tone} label={badge.label} title={badge.title} iconOnlyOnMobile className={ICON_WINDOW_CLASS} />
           ))}
         </div>
         {subtitle}
