@@ -9,7 +9,7 @@ import { PeriodTabControl } from '../../dashboard/PeriodTabControl';
 import { useMyExtraWorkingDaysQuery } from '../../admin/holidays/hook';
 import { cn } from '@/lib/utils';
 import {
-  Button, EmptyState, IconChip, InlineError, NoticeBanner, PANEL_CLASS, Skeleton, StatusChip, VerificationNoteBanner, ActionLabel, ApprovalStatusChip, VerifiedByChip, VerifiedAtChip, } from '../../../components';
+  Button, EmptyState, Fab, IconChip, InlineError, NoticeBanner, PANEL_CLASS, Skeleton, StatusChip, VerificationNoteBanner, ActionLabel, ApprovalStatusChip, VerifiedByChip, VerifiedAtChip, } from '../../../components';
 import { useChecklistInstanceQuery } from '../hook';
 import { useReviewDraft } from '../../verification/useReviewDraft';
 import { pickDefaults, runCorrectionItems } from '../../verification/correctionItems';
@@ -174,7 +174,8 @@ export const ChecklistInstanceDetail = () => {
   const labels = instance as typeof instance & RunLabels;
   const isMine = !!user && instance.assigneeIds.includes(user.id);
   const inLateWindow = isInstanceInLateWindow(instance, isComplete, now);
-  const isAdminOrPC = user?.role === 'ADMIN' || user?.role === 'PC';
+  const isAdmin = user?.role === 'ADMIN';
+  const isAdminOrPC = isAdmin || user?.role === 'PC';
   const isMissed = instance.isMissed === true || isInstanceEnded(instance, now);
   const closedWhen = describeInstanceEnd(instance.endedAt ? new Date(instance.endedAt).getTime() : instanceClosing(instance));
   const canWorkRaw = isAdminOrPC || (!!user && instance.assigneeIds.includes(user.id) && !isMissed);
@@ -283,30 +284,30 @@ export const ChecklistInstanceDetail = () => {
         <div className="flex min-w-0 flex-col gap-3 lg:col-span-8">
       {/* Frozen while the questions scroll beneath it. The card is opaque, so the questions do not show through. */}
       <div className={cn(PANEL_CLASS, 'sticky top-0 z-20 flex flex-col gap-3 p-3.5 sm:p-5')}>
-        {/* Editing the template sits in the flow of the page. It used to be a floating button,
-            which on a phone covered the N/A control on whichever question it landed over. */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-1">
             <h1 className="t-title font-display font-bold leading-snug text-text break-words">{displayTitle(instance.title)}</h1>
             <p className="t-meta font-display text-text-muted line-clamp-2">{metaParts.join(' · ')}</p>
           </div>
-          {isAdminOrPC && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-11 min-w-11 shrink-0 justify-center md:h-9 md:min-w-0"
-              onClick={() => navigate(`/admin/scheduled-checklists/builder/${instance.definitionId}`)}
-              aria-label="Edit this checklist's template"
-              title="Edit this checklist's template. Changes apply to future runs, not this one."
-            >
-              <Pencil size={13} aria-hidden />
-              <ActionLabel>Edit template</ActionLabel>
-            </Button>
-          )}
+          <div className="flex shrink-0 items-center gap-2">
+            <StatusChip status={chipStatus} title={dueTooltip(instance, chipStatus, now)} iconOnlyOnMobile />
+            {isAdminOrPC && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="max-md:hidden"
+                onClick={() => navigate(`/admin/scheduled-checklists/builder/${instance.definitionId}`)}
+                aria-label="Edit this checklist's template"
+                title="Edit this checklist's template. Changes apply to future runs, not this one."
+              >
+                <Pencil size={13} aria-hidden />
+                <ActionLabel>Edit template</ActionLabel>
+              </Button>
+            )}
+          </div>
         </div>
 
         <div className="flex items-center gap-1.5 flex-wrap">
-          <StatusChip status={chipStatus} title={dueTooltip(instance, chipStatus, now)} iconOnlyOnMobile />
           {doneLate && <IconChip icon={Clock} tone="bg-warning" label="Done late" iconOnlyOnMobile />}
           {overtime && <IconChip icon={Clock} tone="bg-warning" label={`Overtime: ${overtime.reason}`} iconOnlyOnMobile />}
           {(isComplete || instance.verificationStatus !== 'NOT_SUBMITTED') && (
@@ -333,7 +334,11 @@ export const ChecklistInstanceDetail = () => {
           )}
         </div>
 
-        <ChecklistScoreBreakdown definitionId={instance.definitionId} title={displayTitle(instance.title)} />
+        {isAdmin && (
+          <div className="hidden sm:block">
+            <ChecklistScoreBreakdown definitionId={instance.definitionId} title={displayTitle(instance.title)} />
+          </div>
+        )}
 
         <div className="rounded-xl border border-border/60 bg-surface p-3.5 sm:hidden">
           <ChecklistHeadline done={done} total={total} progress={progress} overdue={overdue} isComplete={isComplete} compliance={compliance} />
@@ -530,6 +535,13 @@ export const ChecklistInstanceDetail = () => {
         )}
       </div>
     </div>
+    {isAdminOrPC && (
+      <Fab
+        actions={[{ key: 'edit-template', label: 'Edit template', icon: Pencil, onClick: () => navigate(`/admin/scheduled-checklists/builder/${instance.definitionId}`) }]}
+        icon={Pencil}
+        aria-label="Edit this checklist's template"
+      />
+    )}
     </PhotoRemovalProvider>
     </ReviewEditsProvider>
   );
