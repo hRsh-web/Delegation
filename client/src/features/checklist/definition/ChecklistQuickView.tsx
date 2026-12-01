@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../../components/ui/dialog';
-import { SlidingTabs, type SlidingTabOption } from '../../../components';
+import { ChecklistProgressBar, SlidingTabs, type SlidingTabOption } from '../../../components';
 import { cn } from '@/lib/utils';
 import { ChecklistIconTile } from './ChecklistIconTile';
 import { CHECKLIST_ICON_MAP } from './checklistIconMap';
@@ -20,6 +20,8 @@ const TABS: SlidingTabOption<QuickTab>[] = [
 
 interface ChecklistQuickViewProps {
   definition: ChecklistDefinition | null;
+  /** Which tab opens first: cards open on Scores, rows open on Edit. */
+  initialTab?: QuickTab;
   onClose: () => void;
 }
 
@@ -43,6 +45,15 @@ const ScoresPanel = ({ definition }: { definition: ChecklistDefinition }) => {
           </div>
         ))}
       </dl>
+      {definition.completionRate !== null && (
+        <div className="flex flex-col gap-2 rounded-xl border border-border/60 bg-surface-hover/40 p-3.5">
+          <div className="flex items-center justify-between gap-3">
+            <span className="t-meta font-semibold uppercase tracking-wider text-text-light">All time</span>
+            <span className="t-card font-display font-bold tabular-nums text-text">{definition.completionRate}%</span>
+          </div>
+          <ChecklistProgressBar done={definition.completionRate} total={100} bare thin />
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-surface-hover/40 p-3.5">
         <p className="t-meta text-text-muted">
           {scheduleLabel(definition)} · {plural(definition.storeIds.length, 'store')} · {plural(definition.items.length, 'question')}
@@ -54,8 +65,8 @@ const ScoresPanel = ({ definition }: { definition: ChecklistDefinition }) => {
 };
 
 /** Keyed by checklist, so opening another card starts on Scores again. */
-const QuickBody = ({ definition, onClose }: { definition: ChecklistDefinition; onClose: () => void }) => {
-  const [tab, setTab] = useState<QuickTab>('scores');
+const QuickBody = ({ definition, initialTab, onClose }: { definition: ChecklistDefinition; initialTab: QuickTab; onClose: () => void }) => {
+  const [tab, setTab] = useState<QuickTab>(initialTab);
   return (
     <>
       <div className="flex flex-wrap items-center gap-3 border-b border-border/60 px-5 py-4 pr-14">
@@ -83,10 +94,10 @@ const QuickBody = ({ definition, onClose }: { definition: ChecklistDefinition; o
 };
 
 /** Opens from a card on the list page, so scores and edits happen without leaving it. */
-export const ChecklistQuickView = ({ definition, onClose }: ChecklistQuickViewProps) => (
+export const ChecklistQuickView = ({ definition, initialTab = 'scores', onClose }: ChecklistQuickViewProps) => (
   <Dialog open={definition !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
     <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
-      {definition && <QuickBody key={definition.id} definition={definition} onClose={onClose} />}
+      {definition && <QuickBody key={definition.id} definition={definition} initialTab={initialTab} onClose={onClose} />}
     </DialogContent>
   </Dialog>
 );

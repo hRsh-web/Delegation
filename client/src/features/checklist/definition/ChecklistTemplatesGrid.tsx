@@ -7,19 +7,18 @@ import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { toast } from 'sonner';
 import { DraftsDialog } from '../../drafts/DraftsDialog';
 import { useDraftsQuery } from '../../drafts/hook';
-import { Plus, ClipboardList, FileClock, FileDown, Upload, UserPlus, ListChecks as SelectIcon, X, Trash2, Repeat, Search, Settings2, Store, Building2, User, Layers } from 'lucide-react';
-import { Button, Skeleton, EmptyState, InlineError, PageHeader, ViewToggle, ENTITY_CARD_CLASS, SearchField, AppliedFilters, SlidingTabs, type AppliedFilter, type SlidingTabOption, type ViewTab } from '../../../components';
+import { Plus, ClipboardList, FileClock, FileDown, Upload, UserPlus, ListChecks as SelectIcon, X, Trash2, Repeat, Search, Settings2, Store, Building2, User, Calendar } from 'lucide-react';
+import { Button, Skeleton, EmptyState, InlineError, PageHeader, ENTITY_CARD_CLASS, SearchField, AppliedFilters, type AppliedFilter, type SlidingTabOption } from '../../../components';
 import { ChoiceChip, ChoiceClear, ChoiceIcon, ChoiceWrap, OptionSection, OptionsSheet } from '../../../components/optionsSheet';
 import { StatusFigureStats, type StatusFigureItem } from '../../dashboard/StatusFigureStats';
-import { SelectDropdown } from '../../../components/dropdown/SelectDropdown';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/ui/tooltip';
 import { ChecklistQuickView } from './ChecklistQuickView';
+import { UnderlineTabs, type UnderlineOption } from './UnderlineTabs';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useConfirm } from '@/components/confirmDialog';
 import { cn } from '@/lib/utils';
 import { useAuth } from '../../../context/AuthContext';
 import { useChecklistDefinitionsQuery, useChecklistDefinitionsSummaryQuery, useStoresQuery, useDepartmentsQuery, useAssignableUsersQuery } from '../hook';
-import { ChecklistDefinitionCard } from './ChecklistDefinitionCard';
 import { ChecklistBulkImportModal } from './bulkImport/ChecklistBulkImportModal';
 import { ChecklistCreateImportModal } from './bulkImport/ChecklistCreateImportModal';
 import { ExportDialog } from '../../reports';
@@ -33,6 +32,11 @@ interface ChecklistTemplatesGridProps {
 }
 
 const RECURRENCE_TABS: Array<ChecklistRecurrence | 'all'> = ['all', ...RECURRENCE_ORDER];
+
+const PERIOD_TABS: readonly UnderlineOption<Period>[] = [
+  { value: 'all', label: 'All' },
+  { value: 'year', label: 'Year' },
+];
 
 const RECURRENCE_SHORT: Partial<Record<ChecklistRecurrence, string>> = {
   QUARTERLY: 'Qtr',
@@ -48,13 +52,12 @@ const SORT_OPTIONS: { value: DefinitionSort; label: string }[] = [
   { value: 'oldest', label: 'Oldest' },
 ];
 
-type DefinitionView = 'cards' | 'list' | 'table';
-const VIEW_TABS: ViewTab<DefinitionView>[] = [
-  { key: 'cards', label: 'Cards' },
-  { key: 'list', label: 'List' },
-  { key: 'table', label: 'Table', mobileHidden: true },
+type DefinitionView = 'list' | 'table';
+const VIEW_TABS: readonly UnderlineOption<DefinitionView>[] = [
+  { value: 'list', label: 'List' },
+  { value: 'table', label: 'Table' },
 ];
-const VIEW_KEYS: readonly string[] = VIEW_TABS.map((t) => t.key);
+const VIEW_KEYS: readonly string[] = VIEW_TABS.map((t) => t.value);
 
 type StatusFilter = 'all' | 'active' | 'draft' | 'paused';
 
@@ -126,7 +129,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
   const departmentId = searchParams.get('department') ?? '';
   const assigneeId = searchParams.get('user') ?? '';
   const viewParam = searchParams.get('view');
-  const view: DefinitionView = VIEW_KEYS.includes(viewParam ?? '') ? (viewParam as DefinitionView) : 'cards';
+  const view: DefinitionView = VIEW_KEYS.includes(viewParam ?? '') ? (viewParam as DefinitionView) : 'list';
   const periodParam = searchParams.get('period');
   const period: Period = periodParam === 'week' || periodParam === 'month' || periodParam === 'year' ? periodParam : 'all';
   const groupByStore = searchParams.get('group') === 'store';
@@ -174,11 +177,12 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
   const definitions = useMemo(() => data?.pages.flatMap((p) => p.data) ?? [], [data]);
   const total = data?.pages[0]?.meta?.total ?? definitions.length;
   const isRefreshing = isPlaceholderData;
-  const [quickId, setQuickId] = useState<string | null>(null);
-  const openQuick = useCallback((id: string) => setQuickId(id), []);
-  const quickDefinition = useMemo(() => definitions.find((d) => d.id === quickId) ?? null, [definitions, quickId]);
+  // Rows open on the editor; the quick view's Scores tab is opened from its own button.
+  const [quick, setQuick] = useState<{ id: string; tab: 'scores' | 'edit' } | null>(null);
+  const openEditor = useCallback((id: string) => setQuick({ id, tab: 'edit' }), []);
+  const quickDefinition = useMemo(() => (quick ? definitions.find((d) => d.id === quick.id) ?? null : null), [definitions, quick]);
   const [searchOpen, setSearchOpen] = useState(false);
-  const activeFilterCount = (recurrence !== 'all' ? 1 : 0) + (storeId ? 1 : 0) + (departmentId ? 1 : 0) + (assigneeId ? 1 : 0);
+  const activeFilterCount = (period !== 'all' ? 1 : 0) + (recurrence !== 'all' ? 1 : 0) + (storeId ? 1 : 0) + (departmentId ? 1 : 0) + (assigneeId ? 1 : 0);
 
   const { data: statusSummary } = useChecklistDefinitionsSummaryQuery({
     ...(recurrence === 'all' ? {} : { recurrence }),
@@ -219,7 +223,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
   const setFilter = (key: 'recurrence' | 'status' | 'view' | 'store' | 'department' | 'user' | 'period' | 'group' | 'sort', value: string) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
-      const isDefault = value === 'all' || value === '' || (key === 'view' && value === 'cards') || (key === 'sort' && value === 'name');
+      const isDefault = value === 'all' || value === '' || (key === 'view' && value === 'list') || (key === 'sort' && value === 'name');
       if (isDefault) next.delete(key); else next.set(key, value);
       return next;
     }, { replace: true });
@@ -354,15 +358,13 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
       <PageHeader
         icon={Repeat}
         title="Recurring Checklists"
-        actions={actions}
       />
 
-      {/* One compact toolbar: search and filters, period and view on top; status and frequency below. */}
+      {/* Toolbar: stats, then search, filter and actions, then underlined choices for period, sort, grouping and view. */}
       <div className="flex flex-col gap-3 rounded-2xl bg-white dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 shadow-xs p-3.5 sm:p-4">
         <StatusFigureStats items={STATUS_ITEMS} counts={statusCounts} active={status} onToggle={(key) => setFilter('status', key)} label="Checklists by status" />
-        {/* Tier 1: Search, Store/People Filters, Period Sliding Tabs, Grouping & View Toggle */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             {searchOpen || search ? (
               <div className="relative h-10 w-full sm:w-72">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted" aria-hidden />
@@ -398,10 +400,23 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
               subtitle={plural(total, 'checklist')}
               onReset={clearFilters}
               canReset={activeFilterCount > 0}
-              triggerLabel="Filter by store, department, person or frequency"
+              triggerLabel="Filter by period, store, department, person or frequency"
               iconOnly
               showLabel={`Show ${plural(total, 'checklist')}`}
             >
+              <OptionSection
+                icon={Calendar}
+                label="Period"
+                aside={period !== 'all' && <ChoiceClear onClick={() => setFilter('period', 'all')} />}
+              >
+                <ChoiceWrap>
+                  {PERIOD_OPTIONS.map((o) => (
+                    <ChoiceChip key={o.value} active={period === o.value} onClick={() => setFilter('period', o.value)}>
+                      {o.label}
+                    </ChoiceChip>
+                  ))}
+                </ChoiceWrap>
+              </OptionSection>
               <OptionSection
                 icon={Repeat}
                 label="How often"
@@ -477,43 +492,20 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
               {noSheetMatch && <p className="t-meta text-text-muted">No store, department or person matches “{sheetQuery.trim()}”.</p>}
             </OptionsSheet>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2 self-end lg:self-auto shrink-0">
-            <SlidingTabs
-              label="Period"
-              value={period}
-              options={PERIOD_OPTIONS}
-              onChange={(next) => setFilter('period', next)}
-              size="sm"
-              fill="phone"
-              className="min-w-0"
-            />
-            <div className="w-32">
-              <SelectDropdown<DefinitionSort>
-                label="Sort checklists"
-                triggerClassName="h-10"
-                aria-label="Sort checklists"
-                value={sort}
-                onChange={(next) => setFilter('sort', next)}
-                options={SORT_OPTIONS}
-              />
-            </div>
+          <div className="flex shrink-0 items-center gap-2">{actions}</div>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-border/60 pt-2">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <UnderlineTabs label="Period" value={period === 'all' || period === 'year' ? period : null} options={PERIOD_TABS} onChange={(next) => setFilter('period', next)} />
+            <UnderlineTabs label="Sort" value={sort} options={SORT_OPTIONS} onChange={(next) => setFilter('sort', next)} />
+          </div>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             {view !== 'table' && (
-              <Button
-                size="sm"
-                variant={groupByStore ? 'secondary' : 'ghost'}
-                aria-pressed={groupByStore}
-                onClick={() => setFilter('group', groupByStore ? '' : 'store')}
-                className="h-8"
-              >
-                <Layers size={14} className={groupByStore ? 'text-primary-600' : 'text-text-muted'} />
-                <span className="hidden sm:inline">By store</span>
-              </Button>
+              <UnderlineTabs label="Grouping" value={groupByStore ? 'store' : null} options={[{ value: 'store', label: 'By store' }]} onChange={() => setFilter('group', groupByStore ? '' : 'store')} />
             )}
-            <ViewToggle tabs={VIEW_TABS} value={view} onChange={(next) => setFilter('view', next)} storageKey="view:recurring-checklists" />
+            <UnderlineTabs label="View" value={view} options={VIEW_TABS} onChange={(next) => setFilter('view', next)} />
           </div>
         </div>
-
       </div>
 
       <AppliedFilters items={appliedFilters} onClearAll={clearFilters} />
@@ -554,7 +546,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
 
       {definitions.length > 0 && view === 'table' && (
         <div className={cn('transition-opacity', isRefreshing && 'opacity-60')}>
-          <ChecklistDefinitionTable definitions={definitions} selectionMode={selectMode} selection={selection} onToggleSelected={toggleSelected} />
+          <ChecklistDefinitionTable definitions={definitions} selectionMode={selectMode} selection={selection} onToggleSelected={toggleSelected} onOpen={openEditor} />
         </div>
       )}
 
@@ -568,55 +560,15 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
                   <h3 className="t-card font-display font-bold text-text">{section.name}</h3>
                   <span className="t-meta font-display text-text-muted">{plural(section.defs.length, 'checklist')}</span>
                 </div>
-                <ChecklistDefinitionRows definitions={section.defs} selectionMode={selectMode} selection={selection} onToggleSelected={toggleSelected} />
+                <ChecklistDefinitionRows definitions={section.defs} selectionMode={selectMode} selection={selection} onToggleSelected={toggleSelected} onOpen={openEditor} />
               </div>
             ))
           ) : (
-            <ChecklistDefinitionRows definitions={definitions} selectionMode={selectMode} selection={selection} onToggleSelected={toggleSelected} />
+            <ChecklistDefinitionRows definitions={definitions} selectionMode={selectMode} selection={selection} onToggleSelected={toggleSelected} onOpen={openEditor} />
           )}
         </div>
       )}
 
-      {definitions.length > 0 && view === 'cards' && (
-        <div className={cn('flex flex-col gap-6 transition-opacity', isRefreshing && 'opacity-60')}>
-          {storeSections ? (
-            storeSections.map((section) => (
-              <div key={section.id} className="flex flex-col gap-3">
-                <div className="flex items-center gap-2 px-1">
-                  <Store size={14} className="text-text-muted shrink-0" aria-hidden />
-                  <h3 className="t-card font-display font-bold text-text">{section.name}</h3>
-                  <span className="t-meta font-display text-text-muted">{plural(section.defs.length, 'checklist')}</span>
-                </div>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                  {section.defs.map((d) => (
-                    <ChecklistDefinitionCard
-                      key={d.id}
-                      definition={d}
-                      selectionMode={selectMode}
-                      selected={selection.has(d.id)}
-                      onToggleSelected={toggleSelected}
-                      onOpen={openQuick}
-                    />
-                  ))}
-                </div>
-              </div>
-            ))
-          ) : (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {definitions.map((d) => (
-                <ChecklistDefinitionCard
-                  key={d.id}
-                  definition={d}
-                  selectionMode={selectMode}
-                  selected={selection.has(d.id)}
-                  onToggleSelected={toggleSelected}
-                  onOpen={openQuick}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
 
       {!isPending && !isError && hasNextPage && (
         <Button
@@ -630,7 +582,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
         </Button>
       )}
 
-      <ChecklistQuickView definition={quickDefinition} onClose={() => setQuickId(null)} />
+      <ChecklistQuickView definition={quickDefinition} initialTab={quick?.tab} onClose={() => setQuick(null)} />
 
       {showExport && (
         <ExportDialog
