@@ -19,6 +19,7 @@ import { DecidedToday } from './DecidedToday';
 import { QueueToolbar } from './QueueToolbar';
 import { QueueSections } from './QueueSections';
 import { SectionTitle } from './SectionTitle';
+import { ChecklistLayoutSwitch } from './ChecklistLayoutSwitch';
 import { summarize, taskWaitingSince, ticketWaitingSince } from './sectionStats';
 import { ReviewPane, type SendBackPayload } from './ReviewPane';
 import { ShortcutsHelp } from './ShortcutsHelp';
@@ -392,8 +393,6 @@ export const VerificationQueue = () => {
         filtersActive={filtersActive}
         onClear={clearFilters}
         shownCount={params.tab === 'tickets' ? ticketCount : params.tab === 'delegations' ? taskCount : params.tab === 'checklists' ? checklistCount : (counts?.all ?? null)}
-        layout={checklistLayout}
-        onLayoutChange={setChecklistLayout}
       />
 
       {params.dept && showTicketTask && (
@@ -422,6 +421,7 @@ export const VerificationQueue = () => {
             grouped
             heading="Pending approval"
             titleSlot={<SectionTitle section="checklists" stats={sectionStats.checklists} now={now} />}
+            layoutControl={<ChecklistLayoutSwitch layout={checklistLayout} onChange={setChecklistLayout} attentionAvailable={showChecklists} />}
             layout={checklistLayout}
             onOpen={openRun}
             onApprove={approve}

@@ -13,7 +13,7 @@ export const PageBackButton = () => {
     <button
       type="button"
       onClick={goBack}
-      className="inline-flex h-11 w-fit cursor-pointer items-center gap-1.5 rounded-xl border border-border/60 bg-surface px-3 t-meta font-display font-semibold text-text-secondary outline-none transition-[border-color,color,transform] duration-150 ease-out hover:border-border-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.985] pointer-fine:h-9"
+      className="hidden h-11 w-fit cursor-pointer sm:inline-flex items-center gap-1.5 rounded-xl border border-border/60 bg-surface px-3 t-meta font-display font-semibold text-text-secondary outline-none transition-[border-color,color,transform] duration-150 ease-out hover:border-border-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.985] pointer-fine:h-9"
     >
       <ArrowLeft size={16} aria-hidden="true" />
       Back to Home

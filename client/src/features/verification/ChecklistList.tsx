@@ -46,6 +46,8 @@ interface ChecklistListProps {
   inlineActions?: 'below-lg' | 'always';
   heading?: string;
   titleSlot?: ReactNode;
+  /** The layout switch for this section, shown in its header. */
+  layoutControl?: ReactNode;
   grouped?: boolean;
   layout?: ChecklistQueueLayout;
   onOpen: (id: string) => void;
@@ -63,7 +65,7 @@ const GROUP_META: Record<QueueGroup, { label: string; icon: LucideIcon; tone: st
 export const ChecklistList = ({
   rows, activeId, isPending, loadFailed, onRetry, filtersActive, onClearFilters, onShowDecided,
   cleanCount = 0, bulk = null, onApproveAllClean, onApproveAll, hasMore, remaining, isFetchingMore, onLoadMore, onShowShortcuts,
-  showDepartment = true, inlineActions = 'below-lg', heading = 'Checklists', titleSlot, grouped = false, layout = 'cards', onOpen, onApprove, onSendBack, onSendBackItem,
+  showDepartment = true, inlineActions = 'below-lg', heading = 'Checklists', titleSlot, layoutControl, grouped = false, layout = 'cards', onOpen, onApprove, onSendBack, onSendBackItem,
 }: ChecklistListProps) => {
   // One pass: each row's group and the per-group totals, so the render below never re-derives them.
   const { rowGroups, groupCounts } = useMemo(() => {
@@ -144,6 +146,7 @@ export const ChecklistList = ({
         </div>
       )}
       <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
+        {layoutControl}
         {onShowShortcuts && (
           <Button size="sm" variant="ghost" className="hidden lg:inline-flex" onClick={onShowShortcuts}>
             <Keyboard size={14} aria-hidden />
