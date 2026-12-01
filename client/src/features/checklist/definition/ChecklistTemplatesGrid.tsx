@@ -33,11 +33,18 @@ interface ChecklistTemplatesGridProps {
 
 const RECURRENCE_TABS: Array<ChecklistRecurrence | 'all'> = ['all', ...RECURRENCE_ORDER];
 
+const RECURRENCE_SHORT: Partial<Record<ChecklistRecurrence, string>> = {
+  QUARTERLY: 'Qtr',
+  TWICE_WEEKLY: '2×/wk',
+  TWICE_MONTHLY: '2×/mo',
+  ONE_TIME: 'Once',
+};
+
 const SORT_OPTIONS: { value: DefinitionSort; label: string }[] = [
-  { value: 'name', label: 'Name A–Z' },
-  { value: 'name-desc', label: 'Name Z–A' },
-  { value: 'newest', label: 'Newest first' },
-  { value: 'oldest', label: 'Oldest first' },
+  { value: 'name', label: 'A–Z' },
+  { value: 'name-desc', label: 'Z–A' },
+  { value: 'newest', label: 'Newest' },
+  { value: 'oldest', label: 'Oldest' },
 ];
 
 type DefinitionView = 'cards' | 'list' | 'table';
@@ -60,10 +67,10 @@ const STATUS_ITEMS: readonly StatusFigureItem<StatusFilter>[] = [
 
 type Period = 'all' | 'week' | 'month' | 'year';
 const PERIOD_OPTIONS: readonly SlidingTabOption<Period>[] = [
-  { value: 'all', label: 'All time', shortLabel: 'All' },
-  { value: 'week', label: 'This week', shortLabel: 'Week' },
-  { value: 'month', label: 'This month', shortLabel: 'Month' },
-  { value: 'year', label: 'This year', shortLabel: 'Year' },
+  { value: 'all', label: 'All', shortLabel: 'All' },
+  { value: 'week', label: 'Week', shortLabel: 'Week' },
+  { value: 'month', label: 'Month', shortLabel: 'Month' },
+  { value: 'year', label: 'Year', shortLabel: 'Year' },
 ];
 
 const periodStartIso = (period: Period): string | undefined => {
@@ -355,8 +362,8 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
               value={search}
               onChange={setSearch}
               label="Search checklists"
-              placeholder="Search checklists, stores or people"
-              className="w-full flex-none sm:w-auto sm:flex-1 sm:max-w-xs"
+              placeholder="Search checklists, stores, people"
+              className="h-10 w-full flex-none sm:w-auto sm:flex-1 sm:max-w-xs"
             />
             <OptionsSheet
               isOpen={showFilters}
@@ -365,7 +372,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
               subtitle={plural(total, 'checklist')}
               onReset={clearFilters}
               canReset={activeFilterCount > 0}
-              triggerLabel="Store, department or person"
+              triggerLabel="Filter"
               showLabel={`Show ${plural(total, 'checklist')}`}
             >
               <SearchField
@@ -437,9 +444,10 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
               fill="phone"
               className="min-w-0"
             />
-            <div className="w-44">
+            <div className="w-32">
               <SelectDropdown<DefinitionSort>
-                label="Sort"
+                label="Sort checklists"
+                triggerClassName="h-10"
                 aria-label="Sort checklists"
                 value={sort}
                 onChange={(next) => setFilter('sort', next)}
@@ -455,7 +463,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
                 className="h-8"
               >
                 <Layers size={14} className={groupByStore ? 'text-primary-600' : 'text-text-muted'} />
-                <span className="hidden sm:inline">Group by store</span>
+                <span className="hidden sm:inline">By store</span>
               </Button>
             )}
             <ViewToggle tabs={VIEW_TABS} value={view} onChange={(next) => setFilter('view', next)} storageKey="view:recurring-checklists" />
@@ -471,9 +479,10 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
                   <TabsTrigger
                     key={r}
                     value={r}
+                    title={r === 'all' ? 'All checklists' : RECURRENCE_LABEL[r]}
                     className="min-h-8 px-3 text-xs font-display font-semibold rounded-lg data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:shadow-xs transition-all duration-150"
                   >
-                    {r === 'all' ? 'All' : RECURRENCE_LABEL[r]}
+                    {r === 'all' ? 'All' : RECURRENCE_SHORT[r] ?? RECURRENCE_LABEL[r]}
                   </TabsTrigger>
                 ))}
               </TabsList>
