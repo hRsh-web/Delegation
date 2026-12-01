@@ -75,7 +75,7 @@ const NameCell = ({ definition, selectionMode, selected, onToggle, onOpen, stret
         title={definition.name}
         className={cn(
           title,
-          'cursor-pointer text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary-500/40',
+          'cursor-pointer text-left outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40',
           stretch && 'after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-primary-500/40',
         )}
       >

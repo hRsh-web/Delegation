@@ -64,7 +64,7 @@ const DecisionRow = memo(function DecisionRow({ decision, canReopen, reopening, 
           <Link
             to={`/checklists/${decision.instanceId}`}
             title={decision.title}
-            className="t-card font-display font-semibold text-text truncate rounded-sm hover:underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+            className="t-card font-display font-semibold text-text truncate rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
           >
             {decision.title}
           </Link>
