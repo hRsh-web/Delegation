@@ -7,12 +7,13 @@ import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { toast } from 'sonner';
 import { DraftsDialog } from '../../drafts/DraftsDialog';
 import { useDraftsQuery } from '../../drafts/hook';
-import { Plus, ClipboardList, FileClock, FileDown, Upload, UserPlus, ListChecks as SelectIcon, X, Trash2, Repeat, Settings2, Store, Building2, User, Layers } from 'lucide-react';
+import { Plus, ClipboardList, FileClock, FileDown, Upload, UserPlus, ListChecks as SelectIcon, X, Trash2, Repeat, Search, Settings2, Store, Building2, User, Layers } from 'lucide-react';
 import { Button, Skeleton, EmptyState, InlineError, PageHeader, ViewToggle, ENTITY_CARD_CLASS, SearchField, AppliedFilters, SlidingTabs, type AppliedFilter, type SlidingTabOption, type ViewTab } from '../../../components';
 import { ChoiceChip, ChoiceClear, ChoiceIcon, ChoiceWrap, OptionSection, OptionsSheet } from '../../../components/optionsSheet';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { StatusFigureStats, type StatusFigureItem } from '../../dashboard/StatusFigureStats';
 import { SelectDropdown } from '../../../components/dropdown/SelectDropdown';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/ui/tooltip';
+import { ChecklistQuickView } from './ChecklistQuickView';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useConfirm } from '@/components/confirmDialog';
 import { cn } from '@/lib/utils';
@@ -61,8 +62,8 @@ type StatusFilter = 'all' | 'active' | 'draft' | 'paused';
 const STATUS_ITEMS: readonly StatusFigureItem<StatusFilter>[] = [
   { key: 'all', kind: 'total', label: 'All', help: 'Every checklist' },
   { key: 'active', kind: 'completed', label: 'Active', help: 'Running on its schedule' },
-  { key: 'draft', kind: 'due', label: 'Draft', help: 'Saved, nobody assigned yet' },
-  { key: 'paused', kind: 'pending', label: 'Paused', help: 'Switched off for now' },
+  { key: 'draft', kind: 'total', label: 'Draft', help: 'Saved, nobody assigned yet' },
+  { key: 'paused', kind: 'total', label: 'Paused', help: 'Switched off for now' },
 ];
 
 type Period = 'all' | 'week' | 'month' | 'year';
@@ -173,7 +174,11 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
   const definitions = useMemo(() => data?.pages.flatMap((p) => p.data) ?? [], [data]);
   const total = data?.pages[0]?.meta?.total ?? definitions.length;
   const isRefreshing = isPlaceholderData;
-  const activeFilterCount = (storeId ? 1 : 0) + (departmentId ? 1 : 0) + (assigneeId ? 1 : 0);
+  const [quickId, setQuickId] = useState<string | null>(null);
+  const openQuick = useCallback((id: string) => setQuickId(id), []);
+  const quickDefinition = useMemo(() => definitions.find((d) => d.id === quickId) ?? null, [definitions, quickId]);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const activeFilterCount = (recurrence !== 'all' ? 1 : 0) + (storeId ? 1 : 0) + (departmentId ? 1 : 0) + (assigneeId ? 1 : 0);
 
   const { data: statusSummary } = useChecklistDefinitionsSummaryQuery({
     ...(recurrence === 'all' ? {} : { recurrence }),
@@ -358,13 +363,34 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
         {/* Tier 1: Search, Store/People Filters, Period Sliding Tabs, Grouping & View Toggle */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
-            <SearchField
-              value={search}
-              onChange={setSearch}
-              label="Search checklists"
-              placeholder="Search checklists, stores, people"
-              className="h-10 w-full flex-none sm:w-auto sm:flex-1 sm:max-w-xs"
-            />
+            {searchOpen || search ? (
+              <div className="relative h-10 w-full sm:w-72">
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted" aria-hidden />
+                <input
+                  autoFocus
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  onBlur={() => { if (!search.trim()) setSearchOpen(false); }}
+                  placeholder="Search checklists, stores, people"
+                  aria-label="Search checklists, stores or people"
+                  className="h-10 w-full rounded-xl border border-border bg-surface pl-9 pr-3 t-meta font-display text-text outline-none transition-colors placeholder:text-text-light focus:border-primary-500 focus-visible:ring-2 focus-visible:ring-primary-500/30"
+                />
+              </div>
+            ) : (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    onClick={() => setSearchOpen(true)}
+                    aria-label="Search checklists, stores or people"
+                    className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface text-text-secondary outline-none transition-colors duration-150 hover:border-border-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40"
+                  >
+                    <Search className="size-4" aria-hidden />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">Search checklists, stores or people</TooltipContent>
+              </Tooltip>
+            )}
             <OptionsSheet
               isOpen={showFilters}
               setIsOpen={setShowFilters}
@@ -372,9 +398,27 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
               subtitle={plural(total, 'checklist')}
               onReset={clearFilters}
               canReset={activeFilterCount > 0}
-              triggerLabel="Filter"
+              triggerLabel="Filter by store, department, person or frequency"
+              iconOnly
               showLabel={`Show ${plural(total, 'checklist')}`}
             >
+              <OptionSection
+                icon={Repeat}
+                label="How often"
+                aside={recurrence !== 'all' && <ChoiceClear onClick={() => setFilter('recurrence', 'all')} />}
+              >
+                <ChoiceWrap>
+                  {RECURRENCE_TABS.map((r) => (
+                    <ChoiceChip
+                      key={r}
+                      active={recurrence === r}
+                      onClick={() => setFilter('recurrence', r === 'all' ? 'all' : r.toLowerCase())}
+                    >
+                      {r === 'all' ? 'All' : RECURRENCE_SHORT[r] ?? RECURRENCE_LABEL[r]}
+                    </ChoiceChip>
+                  ))}
+                </ChoiceWrap>
+              </OptionSection>
               <SearchField
                 value={sheetQuery}
                 onChange={setSheetQuery}
@@ -470,31 +514,6 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
           </div>
         </div>
 
-        {/* Tier 2: Frequency (Recurrence) Segmented Strip with Clear Action */}
-        <div className="border-t border-slate-200/70 dark:border-slate-800 pt-2.5 flex flex-wrap items-center gap-2">
-          <Tabs value={recurrence} onValueChange={(v) => setFilter('recurrence', v === 'all' ? 'all' : v.toLowerCase())} className="min-w-0 flex-1">
-            <div className="overflow-x-auto no-scrollbar -mx-1 px-1 sm:mx-0 sm:px-0">
-              <TabsList className="w-fit bg-slate-100/80 dark:bg-slate-800/60 p-0.5 rounded-xl border border-slate-200/50 dark:border-slate-700/40">
-                {RECURRENCE_TABS.map((r) => (
-                  <TabsTrigger
-                    key={r}
-                    value={r}
-                    title={r === 'all' ? 'All checklists' : RECURRENCE_LABEL[r]}
-                    className="min-h-8 px-3 text-xs font-display font-semibold rounded-lg data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:shadow-xs transition-all duration-150"
-                  >
-                    {r === 'all' ? 'All' : RECURRENCE_SHORT[r] ?? RECURRENCE_LABEL[r]}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </div>
-          </Tabs>
-
-          {isFiltered && (
-            <Button size="sm" variant="ghost" onClick={clearFilters} className="shrink-0 text-xs h-8 text-text-muted hover:text-text">
-              Clear filters
-            </Button>
-          )}
-        </div>
       </div>
 
       <AppliedFilters items={appliedFilters} onClearAll={clearFilters} />
@@ -576,6 +595,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
                       selectionMode={selectMode}
                       selected={selection.has(d.id)}
                       onToggleSelected={toggleSelected}
+                      onOpen={openQuick}
                     />
                   ))}
                 </div>
@@ -590,6 +610,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
                   selectionMode={selectMode}
                   selected={selection.has(d.id)}
                   onToggleSelected={toggleSelected}
+                  onOpen={openQuick}
                 />
               ))}
             </div>
@@ -608,6 +629,8 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
           {isFetchingNextPage ? 'Loading' : `Load more (${total - definitions.length} remaining)`}
         </Button>
       )}
+
+      <ChecklistQuickView definition={quickDefinition} onClose={() => setQuickId(null)} />
 
       {showExport && (
         <ExportDialog

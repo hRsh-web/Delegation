@@ -1,5 +1,4 @@
 import { memo, useCallback, useMemo, type ReactNode } from 'react';
-import { Link } from 'react-router';
 import { AlertCircle, Calendar, Camera, Check, ListChecks, MapPin, PenLine, ScanLine, Store, Wallet, type LucideIcon } from 'lucide-react';
 import { definitionState } from './definitionState';
 import { ChecklistProgressBar, DepartmentChip } from '../../../components';
@@ -20,6 +19,8 @@ interface ChecklistDefinitionCardProps {
   selectionMode?: boolean;
   selected?: boolean;
   onToggleSelected?: (id: string) => void;
+  /** Opens the quick view with scores and the editor. */
+  onOpen?: (id: string) => void;
 }
 
 const TAG_BY_ITEM_TYPE: Partial<Record<ChecklistItemType, string>> = {
@@ -93,6 +94,7 @@ export const ChecklistDefinitionCard = memo(function ChecklistDefinitionCard({
   selectionMode = false,
   selected = false,
   onToggleSelected,
+  onOpen,
 }: ChecklistDefinitionCardProps) {
   const { remove, isDeleting } = useDefinitionDelete(definition);
 
@@ -104,6 +106,7 @@ export const ChecklistDefinitionCard = memo(function ChecklistDefinitionCard({
   const ResponseIcon = RESPONSE_MODE_ICON[definition.responseMode];
 
   const handleToggleSelected = useCallback(() => onToggleSelected?.(id), [onToggleSelected, id]);
+  const handleOpen = useCallback(() => onOpen?.(id), [onOpen, id]);
 
   const firstDepartment = definition.departmentNames[0];
   const moreDepartments = definition.departmentNames.length - 1;
@@ -141,9 +144,9 @@ export const ChecklistDefinitionCard = memo(function ChecklistDefinitionCard({
               {name}
             </button>
           ) : (
-            <Link to={`/admin/scheduled-checklists/${id}`} title={name} className={cn(TITLE_CLASS, STRETCH_CLASS, 'block')}>
+            <button type="button" onClick={handleOpen} title={name} className={cn(TITLE_CLASS, STRETCH_CLASS, 'block w-full')}>
               {name}
-            </Link>
+            </button>
           )}
         </h3>
         {selectionMode ? null : <DefinitionActions definition={definition} onDelete={() => { void remove(); }} deleting={isDeleting} compact />}
