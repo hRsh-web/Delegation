@@ -20,7 +20,7 @@ import { clearSummariesForDefinition, dropUntouchedCurrentRunsFor, generateInsta
 import { env } from "../../config/env.js"
 import { isBeforeToday, sameLocalDate, windowTimesFor } from "./lateWindow.js"
 import { auditService } from "../audit/audit.service.js";
-import { emitToStores, NOT_DELETED, DEFAULT_WORKING_WEEKDAYS, pickedDaysFor, type ListChecklistDefinitionsFilter, type DefinitionScopeFilter, paginateDefinitions, buildDefinitionsMeta, hydrateDefinitions, assertUsersBelongToStores, closedForToday, countActiveUsers, assertReviewersValid, scopeConditionsFor, noAssigneesExpr } from "./checklistDefinitionSupport.js"
+import { definitionOrder, emitToStores, NOT_DELETED, DEFAULT_WORKING_WEEKDAYS, pickedDaysFor, type ListChecklistDefinitionsFilter, type DefinitionScopeFilter, paginateDefinitions, buildDefinitionsMeta, hydrateDefinitions, assertUsersBelongToStores, closedForToday, countActiveUsers, assertReviewersValid, scopeConditionsFor, noAssigneesExpr } from "./checklistDefinitionSupport.js"
 import { cached, cacheKey } from "../../config/queryCache.js"
 
 const SCORABLE_TYPES = new Set(["YES_NO", "PASS_FAIL", "MULTIPLE_CHOICE", "DROPDOWN", "NUMBER_ENTRY", "RATING"])
@@ -84,7 +84,7 @@ export const checklistDefinitionService = {
         const [{ value: total } = { value: 0 }] = await db.select({ value: sql<number>`COUNT(*)` }).from(checklistDefinitions).where(where)
         const definitionRows = await db.select().from(checklistDefinitions)
             .where(where)
-            .orderBy(asc(checklistDefinitions.name))
+            .orderBy(...definitionOrder(filter.sort))
             .limit(p.limit).offset(p.offset)
         return { data: await hydrateDefinitions(definitionRows), meta: buildDefinitionsMeta(p, Number(total ?? 0)) }
     },

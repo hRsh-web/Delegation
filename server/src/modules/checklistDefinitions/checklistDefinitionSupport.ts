@@ -8,11 +8,13 @@ import {
     checklistDefinitionReviewers,
     checklistDefinitionItems,
     checklistDefinitionItemAuditUsers,
+    stores,
     users,
     departments,
     type CHECKLIST_RECURRENCES,
 } from "../../db/schema/index.js"
-import { eq, and, asc, count, gte, inArray, isNull, like, lte, sql, type SQL } from "drizzle-orm"
+import { eq, and, asc, desc, count, gte, inArray, isNull, lte, sql, type SQL } from "drizzle-orm"
+import type { DefinitionSort } from "./checklistDefinition.validation.js"
 import { cached, cacheKey } from "../../config/queryCache.js"
 import { env } from "../../config/env.js"
 import { AppError } from "../../utils/AppError.js"
@@ -48,6 +50,7 @@ export type ListChecklistDefinitionsFilter = {
     createdTo?: string
     page?: number
     limit?: number
+    sort?: DefinitionSort
 }
 
 export const DEFINITION_DEFAULT_PAGE_SIZE = 50
@@ -68,7 +71,33 @@ export const buildDefinitionsMeta = (p: { page: number; limit: number }, total: 
 
 export const noAssigneesExpr = sql`NOT EXISTS (SELECT 1 FROM ${checklistDefinitionAssignees} a WHERE a.definitionId = ${checklistDefinitions.id})`
 
-export type DefinitionScopeFilter = Pick<ListChecklistDefinitionsFilter, "storeId" | "departmentId" | "assigneeId" | "search" | "recurrence" | "createdFrom" | "createdTo">
+// One search term matches the checklist name, any store it runs at, or any person assigned to it.
+// Subqueries keep it a single round trip and never duplicate a checklist row.
+const searchCondition = (term: string): SQL => {
+    const pattern = `%${term}%`
+    return sql`(${checklistDefinitions.name} LIKE ${pattern}
+        OR ${checklistDefinitions.id} IN (
+            SELECT ${checklistDefinitionStores.definitionId} FROM ${checklistDefinitionStores}
+            INNER JOIN ${stores} ON ${stores.id} = ${checklistDefinitionStores.storeId}
+            WHERE ${stores.name} LIKE ${pattern})
+        OR ${checklistDefinitions.id} IN (
+            SELECT ${checklistDefinitionAssignees.definitionId} FROM ${checklistDefinitionAssignees}
+            INNER JOIN ${users} ON ${users.id} = ${checklistDefinitionAssignees.userId}
+            WHERE CONCAT(${users.firstName}, ' ', COALESCE(${users.lastName}, '')) LIKE ${pattern}))`
+}
+
+// Stable order: the chosen key first, then id so pages never shuffle between requests.
+export const definitionOrder = (sort: DefinitionSort = "name"): SQL[] => {
+    const tie = asc(checklistDefinitions.id)
+    switch (sort) {
+        case "name-desc": return [desc(checklistDefinitions.name), tie]
+        case "newest": return [desc(checklistDefinitions.createdAt), tie]
+        case "oldest": return [asc(checklistDefinitions.createdAt), tie]
+        default: return [asc(checklistDefinitions.name), tie]
+    }
+}
+
+export type DefinitionScopeFilter =Pick<ListChecklistDefinitionsFilter, "storeId" | "departmentId" | "assigneeId" | "search" | "recurrence" | "createdFrom" | "createdTo">
 
 export const scopeConditionsFor = async (filter: DefinitionScopeFilter): Promise<SQL[] | null> => {
     const conditions: SQL[] = [NOT_DELETED]
@@ -95,7 +124,7 @@ export const scopeConditionsFor = async (filter: DefinitionScopeFilter): Promise
         if (!links.length) return null
         conditions.push(inArray(checklistDefinitions.id, links.map((l) => l.definitionId)))
     }
-    if (filter.search?.trim()) conditions.push(like(checklistDefinitions.name, `%${filter.search.trim()}%`))
+    if (filter.search?.trim()) conditions.push(searchCondition(filter.search.trim()))
     if (filter.createdFrom) {
         const from = new Date(filter.createdFrom)
         if (!Number.isNaN(from.getTime())) conditions.push(gte(checklistDefinitions.createdAt, from))

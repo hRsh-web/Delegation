@@ -231,9 +231,13 @@ export const setChecklistDefinitionActiveSchema = z.object({
     isActive: z.boolean(),
 })
 
+export const DEFINITION_SORTS = ["name", "name-desc", "newest", "oldest"] as const
+export type DefinitionSort = (typeof DEFINITION_SORTS)[number]
+
 export const listChecklistDefinitionsQuerySchema = z.object({
     page: z.coerce.number().int().min(1).optional(),
     limit: z.coerce.number().int().min(1).max(200).optional(),
+    sort: z.enum(DEFINITION_SORTS).optional(),
 })
 
 export type CreateChecklistDefinitionInput = z.infer<typeof createChecklistDefinitionSchema>
