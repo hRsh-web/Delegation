@@ -385,8 +385,8 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
         <p className="t-meta text-text-muted">You answered {previousAnswer} last time. Please take another look and answer again.</p>
       )}
 
-      <div className="flex items-center gap-2">
-        <div className={cn('grid w-60 max-w-full gap-1.5 sm:w-full sm:max-w-lg sm:flex-1 sm:gap-2', canMarkNa ? 'grid-cols-[1fr_1fr_auto] sm:grid-cols-3' : 'grid-cols-2')} role="group" aria-label={`Answer: ${item.label}`}>
+      <div className="flex items-center gap-2 max-sm:pl-9">
+        <div className={cn('grid min-w-0 flex-1 gap-1.5 sm:max-w-lg sm:gap-2', canMarkNa ? 'grid-cols-[1fr_1fr_auto] sm:grid-cols-3' : 'grid-cols-2')} role="group" aria-label={`Answer: ${item.label}`}>
           {answerButton('YES')}
           {answerButton('NO')}
           {canMarkNa && (
