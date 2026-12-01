@@ -68,15 +68,7 @@ export const checklistInstanceImageService = {
         const existing = await db.select().from(checklistInstanceImages)
             .where(and(eq(checklistInstanceImages.checklistInstanceItemId, item.id), eq(checklistInstanceImages.purpose, purpose)));
 
-        // A Yes/No answer with a required follow-up photo saves as done the moment it's picked —
-        // the photo is a separate, later step (see ChecklistInstanceItemBooleanCard). So "done"
-        // only locks this purpose's evidence once a clear photo actually exists for it; until
-        // then, the item being done is exactly the state that's still waiting on this upload.
-        if (item.isDone && passingPhotos(existing).length > 0) {
-            files.forEach((f) => fs.unlink(f.path, () => {}));
-            throw AppError.badRequest("This item is already done — reopen it first to change its evidence");
-        }
-
+        // A done answer can still take more photos: the per-item photo limit below is what caps them.
         if (item.requiresLivePhoto && captureMethod !== "LIVE") {
             files.forEach((f) => fs.unlink(f.path, () => {}));
             throw AppError.badRequest("This item requires a live camera photo, not a gallery upload");
