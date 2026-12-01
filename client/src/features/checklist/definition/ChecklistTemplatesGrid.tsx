@@ -7,10 +7,9 @@ import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { toast } from 'sonner';
 import { DraftsDialog } from '../../drafts/DraftsDialog';
 import { useDraftsQuery } from '../../drafts/hook';
-import { Plus, ClipboardList, FileClock, FileDown, Upload, UserPlus, ListChecks as SelectIcon, X, Trash2, Repeat, ChevronDown, Store, Building2, User, Layers } from 'lucide-react';
+import { Plus, ClipboardList, FileClock, FileDown, Upload, UserPlus, ListChecks as SelectIcon, X, Trash2, Repeat, Settings2, Store, Building2, User, Layers } from 'lucide-react';
 import { Button, Skeleton, EmptyState, InlineError, PageHeader, ViewToggle, ENTITY_CARD_CLASS, SearchField, AppliedFilters, SlidingTabs, type AppliedFilter, type SlidingTabOption, type ViewTab } from '../../../components';
 import { ChoiceChip, ChoiceClear, ChoiceIcon, ChoiceWrap, OptionSection, OptionsSheet } from '../../../components/optionsSheet';
-import { QuickFilterStats, statusTiles } from '../../../components/quickFilterStats';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useConfirm } from '@/components/confirmDialog';
@@ -41,7 +40,6 @@ const VIEW_TABS: ViewTab<DefinitionView>[] = [
 const VIEW_KEYS: readonly string[] = VIEW_TABS.map((t) => t.key);
 
 type StatusFilter = 'all' | 'active' | 'draft' | 'paused';
-const STATUS_TILES = statusTiles<Exclude<StatusFilter, 'all'>>(['active', 'draft', 'paused']);
 
 type Period = 'all' | 'week' | 'month' | 'year';
 const PERIOD_OPTIONS: readonly SlidingTabOption<Period>[] = [
@@ -142,7 +140,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
   const isRefreshing = isPlaceholderData;
   const activeFilterCount = (storeId ? 1 : 0) + (departmentId ? 1 : 0) + (assigneeId ? 1 : 0);
 
-  const { data: statusSummary, isPending: isSummaryPending } = useChecklistDefinitionsSummaryQuery({
+  const { data: statusSummary } = useChecklistDefinitionsSummaryQuery({
     ...(recurrence === 'all' ? {} : { recurrence }),
     ...(storeId ? { storeId } : {}),
     ...(departmentId ? { departmentId } : {}),
@@ -150,6 +148,14 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
     ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
     ...(createdFrom ? { createdFrom } : {}),
   });
+
+  // Counts ride along in the labels, so the status filter needs no separate stat cards.
+  const statusOptions = useMemo<SlidingTabOption<StatusFilter>[]>(() => [
+    { value: 'all', label: `All ${statusSummary?.total ?? 0}` },
+    { value: 'active', label: `Active ${statusSummary?.active ?? 0}` },
+    { value: 'draft', label: `Draft ${statusSummary?.draft ?? 0}` },
+    { value: 'paused', label: `Paused ${statusSummary?.paused ?? 0}` },
+  ], [statusSummary]);
 
   const storeSections = useMemo(() => {
     if (!groupByStore) return null;
@@ -266,75 +272,53 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
   ) : (
     canManage && (
       <div className="flex items-center gap-2">
-        <div className="flex items-center gap-1.5 border-r border-slate-200/80 dark:border-slate-800 pr-2 mr-0.5">
-          <Button size="sm" variant="secondary" className="h-8 min-w-8 sm:min-w-0" onClick={() => setShowExport(true)} aria-label="Export">
-            <FileDown size={14} className="text-text-muted" />
-            <span className="hidden sm:inline">Export</span>
-          </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button size="sm" variant="secondary" className="h-8 min-w-8 sm:min-w-0" aria-label="Bulk upload options">
-                <Upload size={14} className="text-text-muted" />
-                <span className="hidden sm:inline">Import</span>
-                <ChevronDown size={12} className="hidden text-text-muted sm:inline" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-64">
-              <DropdownMenuItem onClick={() => setShowBulkImport(true)}>
-                <Upload size={14} className="shrink-0 text-text-muted" />
-                <span className="flex min-w-0 flex-col">
-                  <span className="font-display font-semibold text-text">Assign an existing checklist</span>
-                  <span className="t-meta text-text-muted">Give a checklist you already built to more stores or people</span>
-                </span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setShowCreateImport(true)}>
-                <UserPlus size={14} className="shrink-0 text-text-muted" />
-                <span className="flex min-w-0 flex-col">
-                  <span className="font-display font-semibold text-text">Create new checklists</span>
-                  <span className="t-meta text-text-muted">Build whole new checklists, with their questions, from a sheet</span>
-                </span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          {definitions.length > 0 && (
-            <Button size="sm" variant="secondary" className="h-8 min-w-8 sm:min-w-0" onClick={() => setSelectMode(true)} aria-label="Select checklists to delete">
-              <SelectIcon size={14} className="text-text-muted" />
-              <span className="hidden sm:inline">Select</span>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="sm" variant="secondary" className="h-8 min-w-8 sm:min-w-0" aria-label="Checklist tools">
+              <Settings2 size={14} className="text-text-muted" />
+              <span className="hidden sm:inline">Tools</span>
             </Button>
-          )}
-          <Button size="sm" variant="secondary" className="h-8 min-w-8 sm:min-w-0" onClick={() => setShowDrafts(true)} aria-label="Drafts">
-            <FileClock size={14} className="text-text-muted" />
-            <span className="hidden sm:inline">Drafts{checklistDrafts?.length ? ` (${checklistDrafts.length})` : ''}</span>
-          </Button>
-        </div>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-64">
+            <DropdownMenuItem onClick={() => setShowExport(true)}>
+              <FileDown size={14} className="shrink-0 text-text-muted" />
+              <span className="font-display font-semibold text-text">Export</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setShowBulkImport(true)}>
+              <Upload size={14} className="shrink-0 text-text-muted" />
+              <span className="font-display font-semibold text-text">Assign an existing checklist</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setShowCreateImport(true)}>
+              <UserPlus size={14} className="shrink-0 text-text-muted" />
+              <span className="font-display font-semibold text-text">Create new checklists from a sheet</span>
+            </DropdownMenuItem>
+            {definitions.length > 0 && (
+              <DropdownMenuItem onClick={() => setSelectMode(true)}>
+                <SelectIcon size={14} className="shrink-0 text-text-muted" />
+                <span className="font-display font-semibold text-text">Select to delete</span>
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem onClick={() => setShowDrafts(true)}>
+              <FileClock size={14} className="shrink-0 text-text-muted" />
+              <span className="font-display font-semibold text-text">Drafts{checklistDrafts?.length ? ` (${checklistDrafts.length})` : ''}</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <CreateButton label="New checklist" onClick={() => navigate(BUILDER_PATH)} />
       </div>
     )
   );
 
   return (
-    <div className={cn('flex flex-col gap-6 w-full', className)}>
+    <div className={cn('flex flex-col gap-4 w-full', className)}>
       <PageHeader
         icon={Repeat}
         title="Recurring Checklists"
-        subtitle="Build checklists your stores run on a schedule, with the questions and proof each one needs."
+        subtitle="Scheduled checklists for your stores."
         actions={actions}
       />
 
-      <QuickFilterStats
-        tiles={STATUS_TILES}
-        counts={{ active: statusSummary?.active ?? 0, draft: statusSummary?.draft ?? 0, paused: statusSummary?.paused ?? 0 }}
-        active={status === 'all' ? null : status}
-        onToggle={(key) => setFilter('status', status === key ? 'all' : key)}
-        onClearFilter={() => setFilter('status', 'all')}
-        total={statusSummary?.total}
-        totalLabel="All"
-        itemLabel="checklists"
-        variant="navy"
-        isLoading={isSummaryPending && !statusSummary}
-      />
-
-      {/* Unified Executive Command & Filter Toolbar */}
+      {/* One compact toolbar: search and filters, period and view on top; status and frequency below. */}
       <div className="flex flex-col gap-3 rounded-2xl bg-white dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 shadow-xs p-3.5 sm:p-4">
         {/* Tier 1: Search, Store/People Filters, Period Sliding Tabs, Grouping & View Toggle */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -434,7 +418,8 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
         </div>
 
         {/* Tier 2: Frequency (Recurrence) Segmented Strip with Clear Action */}
-        <div className="border-t border-slate-200/70 dark:border-slate-800 pt-2.5 flex items-center justify-between gap-3">
+        <div className="border-t border-slate-200/70 dark:border-slate-800 pt-2.5 flex flex-wrap items-center gap-2">
+          <SlidingTabs label="Status" value={status} options={statusOptions} onChange={(next) => setFilter('status', next)} size="sm" fill="phone" className="min-w-0" />
           <Tabs value={recurrence} onValueChange={(v) => setFilter('recurrence', v === 'all' ? 'all' : v.toLowerCase())} className="min-w-0 flex-1">
             <div className="overflow-x-auto no-scrollbar -mx-1 px-1 sm:mx-0 sm:px-0">
               <TabsList className="w-fit bg-slate-100/80 dark:bg-slate-800/60 p-0.5 rounded-xl border border-slate-200/50 dark:border-slate-700/40">
