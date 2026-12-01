@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { AlarmClock, Building2, CalendarClock, CalendarPlus, Clock, ShieldAlert, ShieldCheck, Store, Search, User, X, ArrowUpDown } from 'lucide-react';
-import { Combobox, Segmented } from '../../components';
+import { Combobox } from '../../components';
 import { OptionsSheet, OptionSection, OptionSelect, OptionSegmented, ChoiceChip, ChoiceIcon, ChoiceWrap, ChoiceClear } from '../../components/optionsSheet';
 import { cn } from '@/lib/utils';
 import type { QueueLookups } from './useChecklistQueue';
-import { LAYOUT_OPTIONS, type ChecklistQueueLayout } from './checklistQueueLayout';
 import type { QueueParams, QueueParamsPatch } from './useQueueParams';
 import { AGE_OPTIONS, SORT_OPTIONS, UNASSIGNED, type AgeFilter, type SortKey } from './verificationModel';
 
@@ -16,8 +15,6 @@ interface QueueToolbarProps {
   filtersActive: boolean;
   onClear: () => void;
   shownCount?: number | null;
-  layout: ChecklistQueueLayout;
-  onLayoutChange: (layout: ChecklistQueueLayout) => void;
 }
 
 const SORT_LABEL = Object.fromEntries(SORT_OPTIONS.map((o) => [o.value, o.label])) as Record<SortKey, string>;
@@ -43,7 +40,7 @@ const AppliedChip = ({ label, onRemove }: { label: string; onRemove: () => void 
   </span>
 );
 
-export const QueueToolbar = ({ params, patch, lookups, attentionAvailable, filtersActive, onClear, shownCount, layout, onLayoutChange }: QueueToolbarProps) => {
+export const QueueToolbar = ({ params, patch, lookups, attentionAvailable, filtersActive, onClear, shownCount }: QueueToolbarProps) => {
   const [open, setOpen] = useState(false);
 
   const attention = params.attention && attentionAvailable;
@@ -169,14 +166,6 @@ export const QueueToolbar = ({ params, patch, lookups, attentionAvailable, filte
           </OptionSection>
         </OptionsSheet>
 
-        <Segmented
-          label="View"
-          iconOnlyOnMobile
-          className="sm:ml-auto"
-          options={LAYOUT_OPTIONS.filter((o) => o.value !== 'table' || attentionAvailable).map((o) => ({ value: o.value, label: o.label, icon: <o.icon size={13} aria-hidden /> }))}
-          value={layout === 'table' && !attentionAvailable ? 'list' : layout}
-          onChange={onLayoutChange}
-        />
       </div>
 
       {filtersActive && (
