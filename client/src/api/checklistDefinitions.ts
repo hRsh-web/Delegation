@@ -160,6 +160,8 @@ export type CreateChecklistDefinitionPayload = {
 
 export type UpdateChecklistDefinitionPayload = CreateChecklistDefinitionPayload & { version: number };
 
+export type DefinitionSort = 'name' | 'name-desc' | 'newest' | 'oldest';
+
 export type ListChecklistDefinitionsParams = {
   storeId?: string;
   departmentId?: string;
@@ -170,6 +172,7 @@ export type ListChecklistDefinitionsParams = {
   draft?: boolean;
   createdFrom?: string;
   createdTo?: string;
+  sort?: DefinitionSort;
   page?: number;
   limit?: number;
 };
@@ -256,6 +259,7 @@ export const checklistDefinitionApi = {
       draft: params.draft === undefined ? undefined : String(params.draft),
       createdFrom: params.createdFrom,
       createdTo: params.createdTo,
+      sort: params.sort,
       page: params.page === undefined ? undefined : String(params.page),
       limit: params.limit === undefined ? undefined : String(params.limit),
     })}`).then((r) => ({ ...r, data: normalizeDefinitions(r.data) })),

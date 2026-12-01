@@ -1,7 +1,4 @@
-import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
-
-const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
+import { cn } from '@/lib/utils';
 
 interface SwitchProps {
   checked: boolean;
@@ -11,6 +8,7 @@ interface SwitchProps {
   className?: string;
 }
 
+// A pill track with a shadowed thumb. The thumb travels 20px: track 44px, 2px padding each side, 20px thumb.
 export const Switch = ({ checked, onChange, id, disabled, className }: SwitchProps) => (
   <button
     type="button"
@@ -20,15 +18,16 @@ export const Switch = ({ checked, onChange, id, disabled, className }: SwitchPro
     disabled={disabled}
     onClick={() => onChange(!checked)}
     className={cn(
-      'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-200 ease-in-out outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer',
-      checked ? 'bg-primary-600 border-primary-600' : 'bg-surface-hover border-border',
-      className
+      'relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors duration-200 ease-out outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none',
+      checked ? 'bg-primary-600' : 'bg-border-hover',
+      className,
     )}
   >
     <span
+      aria-hidden
       className={cn(
-        'inline-block size-4.5 rounded-full bg-white transition-transform duration-200 ease-in-out',
-        checked ? 'translate-x-[22px]' : 'translate-x-[3px]'
+        'inline-block size-5 rounded-full bg-white shadow-md transition-transform duration-200 ease-out motion-reduce:transition-none',
+        checked ? 'translate-x-5' : 'translate-x-0',
       )}
     />
   </button>

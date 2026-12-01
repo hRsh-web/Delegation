@@ -28,7 +28,7 @@ export const AnswerModeSwitch = ({ value, onChange, label, disabled = false }: A
           title={`${label}: ${opt.full}`}
           onClick={() => onChange(opt.value)}
           className={cn(
-            'inline-flex min-h-9 cursor-pointer items-center rounded-md px-2.5 t-meta font-display font-semibold whitespace-nowrap outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-8',
+            'inline-flex h-8 cursor-pointer items-center justify-center rounded-md px-3 t-meta font-display font-semibold whitespace-nowrap outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:h-11',
             active ? 'bg-primary-600 text-white' : 'text-text-secondary hover:bg-surface-hover hover:text-text',
           )}
         >

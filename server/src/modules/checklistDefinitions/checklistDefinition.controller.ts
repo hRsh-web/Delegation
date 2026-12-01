@@ -16,7 +16,7 @@ export const checklistDefinitionController = {
 
     list: asyncHandler(async (req: Request, res: Response) => {
         const { storeId, departmentId, assigneeId, search, recurrence, isActive, draft, createdFrom, createdTo } = req.query
-        const { page, limit } = listChecklistDefinitionsQuerySchema.parse(req.query)
+        const { page, limit, sort } = listChecklistDefinitionsQuerySchema.parse(req.query)
         const result = await checklistDefinitionService.list({
             storeId: storeId as string | undefined,
             departmentId: departmentId as string | undefined,
@@ -27,6 +27,7 @@ export const checklistDefinitionController = {
             draft: draft === undefined ? undefined : draft === "true",
             createdFrom: createdFrom as string | undefined,
             createdTo: createdTo as string | undefined,
+            sort,
             page,
             limit,
         })
