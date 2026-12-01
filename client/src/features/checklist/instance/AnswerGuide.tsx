@@ -21,7 +21,7 @@ export const AnswerGuide = ({ label, lines }: AnswerGuideProps) => (
         type="button"
         aria-label={`How to answer: ${label}`}
         title="How to answer"
-        className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-text-muted outline-none transition-colors duration-150 hover:bg-surface-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:size-8 pointer-coarse:size-11 [-webkit-tap-highlight-color:transparent]"
+        className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-transparent text-text-muted outline-none transition-colors duration-150 hover:bg-surface-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:size-8 sm:border-0 pointer-coarse:size-11 max-sm:absolute max-sm:top-3.5 max-sm:right-3.5 max-sm:z-[1] max-sm:border-border/60 max-sm:bg-surface [-webkit-tap-highlight-color:transparent]"
       >
         <Info size={16} aria-hidden />
       </button>
