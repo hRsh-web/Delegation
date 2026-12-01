@@ -6,9 +6,19 @@ import { useStatCountFormat } from '../../lib/statCount';
 
 export type StatusKind = 'pending' | 'completed' | 'due' | 'late' | 'total';
 
+/** Icon and colours for one card. Pass it to give a card its own look outside the five status kinds. */
+export interface StatTone {
+  icon: LucideIcon;
+  /** The solid square the icon sits on. */
+  tile: string;
+  /** Border and wash once this card is the active filter. */
+  selected: string;
+}
+
 export interface StatusFigureItem<K extends string> {
   key: K;
   kind: StatusKind;
+  tone?: StatTone;
   label: string;
   short?: string;
   help: string;
@@ -21,6 +31,8 @@ interface StatusFigureStatsProps<K extends string> {
   items: readonly StatusFigureItem<K>[];
   counts: Record<K, number>;
   display?: Partial<Record<K, string>>;
+  /** Turns a figure red. Without an entry, only a late card with a count is red. */
+  alerts?: Partial<Record<K, boolean>>;
   /** Accepted so callers can pass a denominator; the cards show counts on their own. */
   total?: number;
   active?: K | null;
@@ -31,23 +43,15 @@ interface StatusFigureStatsProps<K extends string> {
   label: string;
 }
 
-interface KindLook {
-  icon: LucideIcon;
-  /** The solid square the icon sits on, the one piece of colour in the card. */
-  tile: string;
-  /** Border and wash once this one is the active filter. */
-  selected: string;
-  /** The bar under a selected card. Written out in full, so Tailwind can see it. */
-  bar: string;
-}
+type KindLook = StatTone;
 
 /** One row per status, read once per card, so nothing here needs a branch. */
 const LOOK: Readonly<Record<StatusKind, KindLook>> = {
-  pending: { icon: Clock3, tile: 'bg-primary-600', selected: 'border-primary-500/45 bg-primary-500/[0.06]', bar: 'after:bg-primary-600' },
-  due: { icon: Hourglass, tile: 'bg-warning', selected: 'border-warning/50 bg-warning/[0.07]', bar: 'after:bg-warning' },
-  late: { icon: AlertTriangle, tile: 'bg-danger', selected: 'border-danger/50 bg-danger/[0.06]', bar: 'after:bg-danger' },
-  completed: { icon: CheckCheck, tile: 'bg-success', selected: 'border-success/50 bg-success/[0.07]', bar: 'after:bg-success' },
-  total: { icon: ListChecks, tile: 'bg-text-muted', selected: 'border-primary-500/45 bg-primary-500/[0.06]', bar: 'after:bg-primary-600' },
+  pending: { icon: Clock3, tile: 'bg-primary-600', selected: 'border-primary-500/45 bg-primary-500/[0.06]' },
+  due: { icon: Hourglass, tile: 'bg-warning', selected: 'border-warning/50 bg-warning/[0.07]' },
+  late: { icon: AlertTriangle, tile: 'bg-danger', selected: 'border-danger/50 bg-danger/[0.06]' },
+  completed: { icon: CheckCheck, tile: 'bg-success', selected: 'border-success/50 bg-success/[0.07]' },
+  total: { icon: ListChecks, tile: 'bg-text-muted', selected: 'border-primary-500/45 bg-primary-500/[0.06]' },
 };
 
 const CARD = cn(
@@ -70,7 +74,7 @@ const GRID: Readonly<Record<number, string>> = {
 const gridClass = (count: number): string => GRID[count] ?? 'grid-cols-2 sm:grid-cols-4';
 
 export const StatusFigureStats = <K extends string>({
-  items, counts, display, active, onToggle, isLoading = false, error = false, onRetry, label,
+  items, counts, display, alerts, active, onToggle, isLoading = false, error = false, onRetry, label,
 }: StatusFigureStatsProps<K>) => {
   const failed = error && !isLoading;
   const formatCount = useStatCountFormat();
@@ -78,12 +82,12 @@ export const StatusFigureStats = <K extends string>({
   return (
     <div className={cn('grid w-full gap-2', gridClass(items.length))} role="group" aria-label={label}>
       {items.map((item) => {
-        const look = LOOK[item.kind];
+        const look = item.tone ?? LOOK[item.kind];
         const Icon = look.icon;
         const count = counts[item.key] ?? 0;
         const shown = display?.[item.key] ?? formatCount(count);
         const selected = active === item.key && !failed;
-        const alert = item.kind === 'late' && count > 0 && !failed && !isLoading;
+        const alert = (alerts?.[item.key] ?? (item.kind === 'late' && count > 0)) && !failed && !isLoading;
         const retry = failed && !!onRetry;
 
         const body = (
