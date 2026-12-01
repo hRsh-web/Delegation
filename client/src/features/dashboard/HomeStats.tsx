@@ -135,7 +135,6 @@ export const HomeStats = memo(({ kpi, scope, teamLabel, view = 'work', approval 
           href: buildModuleRoute('approvals', 'pending', undefined, approvalCtx),
           loading: approval.loading,
           failed: approval.failed,
-          parts: APPROVAL_PARAMS.map((p) => ({ key: p.key, label: p.label, value: approval.kinds?.[p.key].pending ?? 0, href: buildModuleRoute('approvals', 'pending', p.key, approvalCtx) })),
         }
       : undefined;
     const status = viewSchema.summaryStatus;

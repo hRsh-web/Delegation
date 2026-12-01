@@ -23,7 +23,6 @@ export interface BoardApprovalPart {
 export interface BoardApprovals {
   label: string;
   value: number;
-  parts: readonly BoardApprovalPart[];
   href?: string;
   loading?: boolean;
   failed?: boolean;
