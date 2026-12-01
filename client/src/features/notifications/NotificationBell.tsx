@@ -135,7 +135,7 @@ export const NotificationBell = ({ tone = 'light', badgeRing = true, accent = fa
       type="button"
       onClick={onClick}
       className={cn(
-        "relative flex items-center justify-center size-10 pointer-coarse:size-11 rounded-xl border transition-colors duration-200 cursor-pointer touch-manipulation active:scale-95",
+        "relative flex items-center justify-center size-10 pointer-coarse:size-11 rounded-full border transition-colors duration-200 cursor-pointer touch-manipulation active:scale-95",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
         tone === 'dark'
           ? cn("border-transparent text-white/70 hover:text-white hover:bg-white/10", open && "bg-white/10 text-white")
@@ -145,7 +145,7 @@ export const NotificationBell = ({ tone = 'light', badgeRing = true, accent = fa
                 "border-border/60 bg-surface-hover/50 text-text-secondary hover:bg-surface-hover hover:text-text",
                 open && "bg-surface-hover text-text"
               ),
-        justArrived && !open && (tone === 'dark' ? 'text-white bg-white/10' : 'text-danger bg-danger/10')
+        justArrived && !open && (tone === 'dark' ? 'text-white bg-white/10' : 'text-text bg-surface-hover')
       )}
       aria-label={`Notifications ${unreadCount > 0 ? `(${unreadCount} unread)` : ''}`}
       title={unreadCount > 0 ? `${unreadCount} unread notification${unreadCount === 1 ? '' : 's'}` : 'Notifications'}
@@ -157,7 +157,6 @@ export const NotificationBell = ({ tone = 'light', badgeRing = true, accent = fa
       ) : (
         <Bell className={cn("size-5 transition-transform duration-300", open && "scale-90")} strokeWidth={2} />
       )}
-      {justArrived && !open && <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-xl ring-2 ring-danger/50 animate-ping motion-reduce:hidden" />}
 
       {unreadCount > 0 && (
         <span className={cn(

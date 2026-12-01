@@ -60,9 +60,9 @@ export const QueueToolbar = ({ params, patch, lookups, attentionAvailable, filte
       <div className="flex flex-wrap items-center gap-2">
         <label
           className={cn(
-            'relative flex h-11 sm:h-9 items-center rounded-lg border bg-surface-hover transition-[width,border-color,background-color] duration-150 ease-out cursor-text',
+            'relative flex sm:h-9 items-center rounded-lg border bg-surface-hover transition-[width,border-color,background-color] duration-150 ease-out cursor-text',
             'sm:w-full sm:min-w-40 sm:max-w-sm sm:flex-1',
-            searchOpen ? 'flex-1 min-w-0 border-border' : 'w-11 shrink-0 border-border hover:border-border-hover',
+            searchOpen ? 'h-11 flex-1 min-w-0 border-border' : 'h-10 w-10 pointer-coarse:h-11 pointer-coarse:w-11 shrink-0 rounded-full border-border/60 hover:border-border-hover',
             'focus-within:bg-surface focus-within:border-primary-400 focus-within:ring-2 focus-within:ring-primary-500/30',
           )}
         >

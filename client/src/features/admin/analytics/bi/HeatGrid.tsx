@@ -234,7 +234,7 @@ export const HeatGrid = ({ matrix, module, measure, lowestFirst, totalLabel, max
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="overflow-x-auto overscroll-x-contain rounded-2xl ring-1 ring-inset ring-border/50">
+      <div className="no-scrollbar overflow-x-auto overscroll-x-contain rounded-2xl ring-1 ring-inset ring-border/50">
         <table
           onClick={onClick}
           onPointerOver={onPointerOver}
