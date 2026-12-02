@@ -98,7 +98,7 @@ const ComplianceRow = memo(({ instance, storeName, nameById, namesLoading }: Com
       className={cn(ENTITY_CARD_CLASS, 'justify-start gap-2 p-3 sm:p-3.5 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40')}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-        <p className="min-w-0 flex-1 truncate t-card font-display font-bold leading-snug text-text">{instance.title}</p>
+        <p className="min-w-0 flex-1 line-clamp-2 break-words t-card font-display font-bold leading-snug text-text">{instance.title}</p>
         <div className="flex shrink-0 flex-wrap items-center gap-1.5">
           <ApprovalStatusChip status={instance.verificationStatus} />
           {overdue && <StatusChip status="overdue" iconOnlyOnMobile />}
@@ -320,7 +320,7 @@ export const ChecklistComplianceBoard = () => {
       />
 
       <section aria-label="Filters" className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
             className={cn(CONTROL_H, 'gap-2 px-4')}
@@ -351,7 +351,7 @@ export const ChecklistComplianceBoard = () => {
             <button
               type="button"
               onClick={clearFilters}
-              className="relative h-8 cursor-pointer rounded-lg px-3 t-meta font-display font-medium text-text-muted outline-none transition-colors duration-150 hover:bg-danger/10 hover:text-danger focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1.5"
+              className="relative min-h-11 cursor-pointer rounded-lg px-3 sm:h-8 sm:min-h-0 t-meta font-display font-medium text-text-muted outline-none transition-colors duration-150 hover:bg-danger/10 hover:text-danger focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1.5"
             >
               Clear all
             </button>
