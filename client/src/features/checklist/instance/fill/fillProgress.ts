@@ -29,8 +29,9 @@ const conditionalPhotoOwed = (item: ChecklistInstanceItem): boolean => {
   if (item.itemType !== 'YES_NO' && item.itemType !== 'PASS_FAIL') return false;
   const answer = item.booleanAnswer;
   if (answer !== 'YES' && answer !== 'NO') return false;
-  const actions = answer === 'YES' ? item.yesActions : item.noActions;
-  const photoRequiredAnyway = answer === 'YES' && item.noActions.includes('REQUIRE_PHOTO');
+  // Action lists can arrive missing on older or partial items, so treat them as empty.
+  const actions = (answer === 'YES' ? item.yesActions : item.noActions) ?? [];
+  const photoRequiredAnyway = answer === 'YES' && (item.noActions ?? []).includes('REQUIRE_PHOTO');
   if (!actions.includes('REQUIRE_PHOTO') && !photoRequiredAnyway) return false;
   const images = (item.images ?? []).filter((img) => img.purpose === `CONDITIONAL_${answer}`);
   const clear = passingPhotos(images);

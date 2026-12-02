@@ -429,7 +429,7 @@ const SidebarImpl = ({ isOpen, user, onNavigate, onToggleCollapse }: SidebarProp
                 <span
                   className={[
                     'relative z-10 min-w-0 transition-all duration-300 ease-in-out',
-                    showLabel ? 'line-clamp-2 leading-tight break-words' : 'truncate leading-none',
+                    showLabel ? `line-clamp-2 leading-tight ${isDrawer ? 'break-normal' : 'break-words'}` : 'truncate leading-none',
                     showLabel ? `${isDrawer ? 'max-w-none' : 'max-w-[11rem]'} opacity-100 ml-3` : 'max-w-0 opacity-0 ml-0',
                   ].join(' ')}
                 >
@@ -472,7 +472,7 @@ const SidebarImpl = ({ isOpen, user, onNavigate, onToggleCollapse }: SidebarProp
             </button>
           )}
 
-          {quickCreateTo && showLabel && (
+          {quickCreateTo && showLabel && !(isDrawer && hasChildren) && (
             <NavLink
               viewTransition
               to={quickCreateTo}
@@ -496,6 +496,17 @@ const SidebarImpl = ({ isOpen, user, onNavigate, onToggleCollapse }: SidebarProp
           >
             <div className="min-h-0">
               <div className="flex flex-col gap-1 pt-1 pb-2 pl-8">
+                {isDrawer && quickCreateTo && (
+                  <NavLink
+                    viewTransition
+                    to={quickCreateTo}
+                    onClick={handleNavClick}
+                    className="flex min-h-11 items-center gap-2 rounded-lg px-3 t-meta font-semibold text-primary-700 dark:text-primary-300 outline-none transition-colors duration-150 hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500/40"
+                  >
+                    <Plus size={14} strokeWidth={2.5} aria-hidden />
+                    New {label}
+                  </NavLink>
+                )}
                 {children!.map((child) => {
                   if (child.onSelect) {
                     return (
