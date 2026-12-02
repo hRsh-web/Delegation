@@ -234,21 +234,19 @@ export const PhoneOverview = ({ scoreWindow: win, range, onRangeChange, updatedA
           {matrix.isError && !matrix.data ? (
             <InlineError message="We couldn't load the trend." onRetry={() => void matrix.refetch()} />
           ) : matrix.isPending && !matrix.data ? (
-            <Skeleton className="h-56 w-full rounded-xl" />
+            <Skeleton className="h-72 w-full rounded-xl" />
           ) : !trendHasScores ? (
             <EmptyState size="compact" icon={ShieldQuestion} title="No scores in this period" />
           ) : (
-            <div className="h-56 w-full">
-              <Suspense fallback={<Skeleton className="h-full w-full rounded-xl" />}>
-                <ReportTrendChart
-                  data={trend}
-                  series={SERIES}
-                  groupBy={period === 'day' ? 'day' : 'year'}
-                  valueSuffix="%"
-                  yDomain={[0, 100]}
-                />
-              </Suspense>
-            </div>
+            <Suspense fallback={<Skeleton className="h-72 w-full rounded-xl" />}>
+              <ReportTrendChart
+                data={trend}
+                series={SERIES}
+                groupBy={period === 'day' ? 'day' : 'year'}
+                valueSuffix="%"
+                yDomain={[0, 100]}
+              />
+            </Suspense>
           )}
         </div>
         <p className="t-meta text-text-muted">Tap or drag across the chart to read a score.</p>
