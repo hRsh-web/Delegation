@@ -213,7 +213,15 @@ export const TicketTaskQueue = ({
   ) : null;
   const caughtUpLabel = tab === 'tickets' ? 'tickets' : tab === 'delegations' ? 'delegations' : 'tickets or delegations';
 
-  const emptyState = loadError || hideEmpty ? null : filtersActive ? (
+  // On the All tab the checklists are usually still showing, so the ticket side is a small inline note, not a big card.
+  const emptyState = loadError || hideEmpty ? null : tab === 'all' ? (
+    <EmptyState
+      size="compact"
+      icon={filtersActive ? SearchX : CheckCircle2}
+      tone={filtersActive ? undefined : 'success'}
+      title={filtersActive ? 'No tickets or delegations match these filters' : 'No tickets or delegations waiting'}
+    />
+  ) : filtersActive ? (
     <EmptyState
       icon={SearchX}
       title="Nothing matches these filters"
