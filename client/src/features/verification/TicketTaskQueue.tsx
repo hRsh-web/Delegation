@@ -234,7 +234,7 @@ export const TicketTaskQueue = ({
       tone="success"
       title="All caught up"
       description={`No ${caughtUpLabel} waiting for verification. New hand-ins show up here on their own.`}
-      action={tab === 'all' ? undefined : { label: 'Show everything waiting', onClick: onShowAll, icon: Inbox }}
+      action={{ label: 'Show everything waiting', onClick: onShowAll, icon: Inbox }}
     />
   );
 
