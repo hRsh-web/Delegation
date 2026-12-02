@@ -85,6 +85,7 @@ const ChartTooltip = ({ active, payload, label, valueSuffix = '', formatLabel, p
 };
 
 const CHART_HEIGHT = 260;
+const COMPACT_CHART_HEIGHT = 220;
 const GOOD_LINE = 80;
 
 export interface ReportTrendChartProps {
@@ -93,6 +94,8 @@ export interface ReportTrendChartProps {
   groupBy: TrendGroupBy;
   valueSuffix?: string;
   yDomain?: [number | 'auto' | ((value: number) => number), number | 'auto' | ((value: number) => number)];
+  /** Phone: a plain line with no figures header or footnote, so only the chart shows. */
+  compact?: boolean;
 }
 
 const makeEndpointDot = (color: string, lastIndex: number, isolated: ReadonlySet<number>) => (dotProps: DotItemDotProps) => {
@@ -136,7 +139,7 @@ const figureFor = (points: Row[], s: TrendSeries): SeriesFigure => {
   };
 };
 
-export const ReportTrendChart = ({ data, series, groupBy, valueSuffix = '', yDomain }: ReportTrendChartProps) => {
+export const ReportTrendChart = ({ data, series, groupBy, valueSuffix = '', yDomain, compact = false }: ReportTrendChartProps) => {
   const isMobile = useIsMobile();
   const points = useMemo(() => visibleTrendPoints(data, series.map((s) => s.key), groupBy), [data, groupBy, series]);
   const trimNote = trendTrimNote(data.length, points.length, groupBy);
@@ -201,6 +204,7 @@ export const ReportTrendChart = ({ data, series, groupBy, valueSuffix = '', yDom
 
   return (
     <div className="flex flex-col gap-4">
+      {!compact && (
       <div className="flex flex-wrap gap-x-8 gap-y-3" aria-label="Latest figures">
         {figures.map(({ series: s, latest, delta, average }, i) => {
           const good = isPercent ? (delta ?? 0) > 0 : null;
@@ -232,9 +236,9 @@ export const ReportTrendChart = ({ data, series, groupBy, valueSuffix = '', yDom
           );
         })}
       </div>
-
+      )}
       <div role="img" aria-label={summary}>
-        <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
+        <ResponsiveContainer width="100%" height={compact ? COMPACT_CHART_HEIGHT : CHART_HEIGHT}>
           <AreaChart data={points} margin={{ top: 10, right: isMobile ? 6 : 14, left: isMobile ? 0 : 4, bottom: 0 }}>
             <defs>
               {series.map((s) => (
@@ -287,7 +291,7 @@ export const ReportTrendChart = ({ data, series, groupBy, valueSuffix = '', yDom
                 strokeWidth={2.25}
                 strokeLinecap="round"
                 strokeDasharray={dashFor(series.length, i)}
-                fill={single ? `url(#trend-fill-${s.key})` : 'none'}
+                fill={single && !compact ? `url(#trend-fill-${s.key})` : 'none'}
                 dot={makeEndpointDot(s.color, points.length - 1, isolatedBySeries.get(s.key) ?? new Set())}
                 activeDot={{ r: 5.5, fill: s.color, stroke: 'var(--color-surface)', strokeWidth: 2 }}
                 animationDuration={600}
@@ -297,7 +301,7 @@ export const ReportTrendChart = ({ data, series, groupBy, valueSuffix = '', yDom
         </ResponsiveContainer>
       </div>
 
-      {(trimNote || showGoodLine) && (
+      {!compact && (trimNote || showGoodLine) && (
         <p className="px-1 t-meta text-text-muted">
           {showGoodLine ? 'The dashed green line marks 80%, a good score.' : ''}
           {showGoodLine && trimNote ? ' ' : ''}

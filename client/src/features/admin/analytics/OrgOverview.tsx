@@ -283,7 +283,6 @@ export const OrgOverview = () => {
           scoreWindow={scoreWindow}
           range={range}
           onRangeChange={handleRange}
-          updatedAt={updatedAt}
           isRefreshing={isRefreshing}
           onRefresh={() => void refresh()}
           actions={<OverviewExportMenu />}
@@ -296,7 +295,7 @@ export const OrgOverview = () => {
                 onClick={() => patch({ classic: '1' })}
                 className="inline-flex min-h-11 items-center rounded-md px-2 t-meta font-display font-medium text-text-muted underline-offset-4 outline-none transition-colors duration-150 ease-out cursor-pointer hover:text-text hover:underline focus-visible:ring-2 focus-visible:ring-primary-500/40"
               >
-                Switch to classic view
+                Classic
               </button>
             </div>
           )}
