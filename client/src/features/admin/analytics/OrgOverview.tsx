@@ -20,6 +20,7 @@ import { OverviewRanking } from './OverviewRanking';
 import { ApprovalWaitingStrip } from './ApprovalWaitingStrip';
 import { ExportRegistryProvider, OverviewExportMenu } from './ExportRegistry';
 import { PerformanceLeadersCard } from './PerformanceLeadersCard';
+import { PhoneOverview, type BreakdownView } from './PhoneOverview';
 import { TeamLeaderboardRail } from './TeamLeaderboardRail';
 import { useAnalyticsRefresh } from './useAnalyticsQueries';
 import { useOverviewScoreWindow } from './useOverviewScores';
@@ -143,6 +144,8 @@ export const OrgOverview = () => {
   const { params, patch, groupBy, range, from, to, windowFrom, windowTo, handleGroupBy, handleRange } = useAnalyticsWindow();
   const classic = params.get('classic') === '1';
   const isPhone = useMediaQuery('(max-width: 639px)');
+  // Phones with org-wide numbers get one focused layout; desktop and the classic view are unchanged.
+  const phoneOverview = isPhone && !classic && orgWide;
 
   const jumpToSection = useCallback(
     (target: SectionValue) => {
@@ -158,7 +161,7 @@ export const OrgOverview = () => {
   );
   const scoreWindow = useOverviewScoreWindow(windowFrom, windowTo);
   const scoresHref = useCallback(
-    (view: 'department' | 'person') => `/admin/scores?${new URLSearchParams({ view, ...(scoreWindow ? { from: scoreWindow.from, to: scoreWindow.to } : {}) }).toString()}`,
+    (view: BreakdownView | 'person') => `/admin/scores?${new URLSearchParams({ view, ...(scoreWindow ? { from: scoreWindow.from, to: scoreWindow.to } : {}) }).toString()}`,
     [scoreWindow],
   );
   const openRankings = useCallback(() => navigate(scoresHref('department')), [navigate, scoresHref]);
@@ -212,6 +215,7 @@ export const OrgOverview = () => {
         isUnavailable={departmentsQuery.isPending || storesQuery.isPending || departmentsQuery.isError || storesQuery.isError}
       />
 
+      {!phoneOverview && (
       <AnalyticsControlBar
         groupBy={groupBy}
         onGroupByChange={handleGroupBy}
@@ -225,7 +229,9 @@ export const OrgOverview = () => {
         actions={<OverviewExportMenu />}
         onRefresh={() => void refresh()}
       />
+      )}
 
+      {!phoneOverview && (
       <div className={cn('flex flex-wrap items-center justify-end gap-2', !classic && 'max-sm:order-6')}>
         {!classic && reportsButton}
         <button
@@ -236,14 +242,15 @@ export const OrgOverview = () => {
           {classic ? 'Switch to charts view' : 'Switch to classic view'}
         </button>
       </div>
+      )}
 
-      {orgWide && !isOwner && !classic && (
+      {orgWide && !isOwner && !classic && !phoneOverview && (
         <div className="max-sm:order-1">
           <OverviewHeadline />
         </div>
       )}
 
-      {orgWide && !isOwner && !classic && scoreWindow && (
+      {orgWide && !isOwner && !classic && !phoneOverview && scoreWindow && (
         <div className="max-sm:order-1">
           <section aria-label="Where to look first" className="flex flex-col gap-3">
             <div className="flex flex-col gap-0.5">
@@ -258,18 +265,41 @@ export const OrgOverview = () => {
         </div>
       )}
 
-      {orgWide && (
+      {orgWide && !phoneOverview && (
         <div className={classic ? undefined : 'max-sm:order-2'}>
           <ApprovalWaitingStrip from={windowFrom} to={windowTo} />
         </div>
       )}
 
-      {!classic && orgWide && <div className="max-sm:order-3">{orgStrip}</div>}
+      {!classic && orgWide && !phoneOverview && <div className="max-sm:order-3">{orgStrip}</div>}
 
       {classic ? (
         <AnalyticsSummaryStrip groupBy={groupBy} from={from} to={to} windowFrom={windowFrom} windowTo={windowTo} onViewSection={jumpToSection}
           isOrgWideRole={orgWide}
           links={orgWide ? linkButtons : undefined}
+        />
+      ) : phoneOverview ? (
+        <PhoneOverview
+          scoreWindow={scoreWindow}
+          range={range}
+          onRangeChange={handleRange}
+          updatedAt={updatedAt}
+          isRefreshing={isRefreshing}
+          onRefresh={() => void refresh()}
+          actions={<OverviewExportMenu />}
+          onOpenScores={(view) => navigate(scoresHref(view))}
+          footer={(
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {!isOwner && reportsButton}
+              <button
+                type="button"
+                onClick={() => patch({ classic: '1' })}
+                className="inline-flex min-h-11 items-center rounded-md px-2 t-meta font-display font-medium text-text-muted underline-offset-4 outline-none transition-colors duration-150 ease-out cursor-pointer hover:text-text hover:underline focus-visible:ring-2 focus-visible:ring-primary-500/40"
+              >
+                Switch to classic view
+              </button>
+            </div>
+          )}
         />
       ) : (
         <BiOverview windowFrom={windowFrom} windowTo={windowTo} orgWide={orgWide} highlights={orgWide ? leadersBlock : undefined} />

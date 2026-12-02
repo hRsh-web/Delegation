@@ -7,7 +7,8 @@ import { SelectDropdown } from '../../../components/dropdown';
 import { CARD_PAD, FIELD_LABEL_CLASS } from '../../scores/controlStyles';
 import { PeriodTabControl } from '../../dashboard/PeriodTabControl';
 import { useOrgToday } from '../../checklist/useOrgToday';
-import { ANALYTICS_LOCALE, defaultWindow, defaultWindowLabel, parseDateParam, toDateParam } from './analyticsDisplay';
+import { ANALYTICS_LOCALE, defaultWindow, defaultWindowLabel, parseDateParam } from './analyticsDisplay';
+import { PERIOD_TABS, PERIOD_TAB_LABEL, activePreset, presetRange, type PeriodTab } from './presetRanges';
 
 export type GroupBy = 'day' | 'week' | 'month' | 'year';
 
@@ -69,38 +70,6 @@ export const GroupByControl = ({ groupBy, onGroupByChange, range, onRangeChange,
   );
 };
 
-type PresetKey = 'week' | 'month' | 'lastMonth' | 'last30' | 'quarter' | 'year';
-
-type PeriodTab = PresetKey | 'all' | 'custom';
-const PERIOD_TABS: readonly PeriodTab[] = ['week', 'month', 'lastMonth', 'last30', 'quarter', 'year', 'all'];
-const PERIOD_TAB_LABEL: Record<PeriodTab, string> = {
-  week: 'This week', month: 'This month', lastMonth: 'Last month', last30: 'Last 30 days', quarter: 'This quarter', year: 'This year', all: 'Longer view', custom: 'Custom dates',
-};
-
-const PRESETS: PresetKey[] = ['week', 'month', 'lastMonth', 'last30', 'quarter', 'year'];
-
-const presetRange = (key: PresetKey, now: Date): { from: Date; to: Date } => {
-  const y = now.getFullYear();
-  const m = now.getMonth();
-  const d = now.getDate();
-  const to = new Date(y, m, d);
-  if (key === 'week') return { from: new Date(y, m, d - ((now.getDay() + 6) % 7)), to };
-  if (key === 'month') return { from: new Date(y, m, 1), to };
-  if (key === 'lastMonth') return { from: new Date(y, m - 1, 1), to: new Date(y, m, 0) };
-  if (key === 'quarter') return { from: new Date(y, Math.floor(m / 3) * 3, 1), to };
-  if (key === 'year') return { from: new Date(y, 0, 1), to };
-  return { from: new Date(y, m, d - 29), to };
-};
-
-const activePreset = (range: DateRangeValue, now: Date): PresetKey | null => {
-  if (!range.from || !range.to) return null;
-  const from = toDateParam(range.from);
-  const to = toDateParam(range.to);
-  return PRESETS.find((key) => {
-    const p = presetRange(key, now);
-    return toDateParam(p.from) === from && toDateParam(p.to) === to;
-  }) ?? null;
-};
 
 interface AnalyticsControlBarProps extends Omit<GroupByControlProps, 'hideRange'> {
   updatedAt: number | null;
