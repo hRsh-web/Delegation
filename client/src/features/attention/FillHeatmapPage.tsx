@@ -248,6 +248,8 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
       {statsNode}
 
       <section aria-label="Filters" className="flex flex-wrap items-center gap-2">
+        {/* The period is the main choice on this page, so it stays visible instead of hiding inside Filters. */}
+        <PeriodTabControl value={scope} options={FILL_SCOPES} labels={FILL_SCOPE_LABEL} onChange={setScope} className="min-w-0 flex-1 sm:flex-none" fill />
         <FilterPanel
           label={win.label}
           count={activeFilterCount}
@@ -261,10 +263,8 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
           }}
         >
           {leading && <FilterSection title="View">{leading}</FilterSection>}
+          {scope !== 'all' && (
           <FilterSection title="Period">
-            {/* Week and Month show the day grid. Year and All show one total per person. */}
-            <PeriodTabControl value={scope} options={FILL_SCOPES} labels={FILL_SCOPE_LABEL} onChange={setScope} className="w-full" fill />
-            {scope !== 'all' && (
               <div className="flex flex-col gap-2 sm:hidden">
                 <PeriodStepper
                   label={win.label}
@@ -277,13 +277,13 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
                   onToday={offset !== 0 ? () => setOffset(0) : undefined}
                 />
               </div>
-            )}
-            {scope !== 'all' && offset !== 0 && (
+            {offset !== 0 && (
               <button type="button" onClick={() => setOffset(0)} className="hidden min-h-8 w-fit cursor-pointer items-center rounded-lg t-meta font-display font-semibold text-primary-700 outline-none hover:text-primary-900 focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:inline-flex dark:text-primary-300">
                 Back to this {FILL_SCOPE_LABEL[scope].toLowerCase()}
               </button>
             )}
           </FilterSection>
+          )}
           {orgWide && (
             <FilterSection title="Where">
               <Combobox
