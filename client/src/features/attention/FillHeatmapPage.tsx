@@ -33,11 +33,12 @@ const parseBack = (v: string): number => {
 };
 import { useCanOversee, useFillHeatmap } from './useAttention';
 import { FillPeriodTable } from './FillPeriodTable';
+import { FillDayCell } from './FillDayCell';
 import { useScoreExplorer } from '../scores/useScoreExplorer';
 import { sortRows } from '../scores/scoresDisplay';
 import { PersonAttentionSheet } from './PersonAttentionSheet';
 import { LevelAvatar } from './AttentionParts';
-import { DAY_LOOK, dayMonthOf, pctText, weekdayOf } from './attentionDisplay';
+import { DAY_LOOK, pctText, weekdayOf } from './attentionDisplay';
 import type { DayState } from '../../api/exceptions';
 
 const LEGEND: DayState[] = ['done', 'partial', 'missed', 'open', 'none'];
@@ -403,13 +404,7 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
                         </th>
                         {p.cells.map((c) => (
                           <td key={c.date} className={cn('px-0 py-1.5 text-center', c.date === data!.today && 'bg-primary-500/10')}>
-                            <span
-                              title={`${dayMonthOf(c.date)}: ${DAY_LOOK[c.state].label}${c.total ? ` (${c.done} of ${c.total})` : ''}`}
-                              className={cn('mx-auto flex size-5 sm:size-6 items-center justify-center rounded-md', DAY_LOOK[c.state].cell)}
-                            >
-                              {DAY_LOOK[c.state].glyph && (() => { const G = DAY_LOOK[c.state].glyph!; return <G className="size-3" strokeWidth={3} aria-hidden />; })()}
-                            </span>
-                            <span className="sr-only">{`${dayMonthOf(c.date)} ${DAY_LOOK[c.state].label}`}</span>
+                            <FillDayCell userId={p.userId} personName={p.name} cell={c} />
                           </td>
                         ))}
                         <td className={cn(COUNT_CELL_CLASS, 'w-28 min-w-28')}>
