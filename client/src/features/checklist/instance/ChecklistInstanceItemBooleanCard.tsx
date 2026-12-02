@@ -292,10 +292,10 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
             className="min-h-0 px-3 py-2 rounded-lg resize-none"
           />
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
             <p className="min-w-0 flex-1 t-meta font-display italic text-text"><span className="not-italic font-semibold text-text-muted">Reason: </span>"{item.conditionalReasonValue}"</p>
             {interactive && needsReason && !!savedReason && (
-              <Button variant="ghost" size="sm" onClick={startEditReason} aria-label={`Edit reason: ${item.label}`}>
+              <Button variant="ghost" size="sm" onClick={startEditReason} className="h-9 shrink-0 px-2.5" aria-label={`Edit reason: ${item.label}`}>
                 <Pencil size={13} aria-hidden />
                 Edit
               </Button>
@@ -327,8 +327,8 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
           <FailedPhotoNote count={images.length - passingPhotos(images).length} needsMore={passingPhotos(images).length === 0} />
           {interactive && (
             <div className="flex flex-col gap-2">
-              <div className="grid grid-cols-2 gap-2">
-                <CaptureButton icon={Camera} label={hasPhotoInRound ? 'Add another photo' : 'Take photo'} ariaLabel={`${hasPhotoInRound ? 'Add another photo' : 'Take photo'}: ${item.label}`} live surface block burst limit={photoRoom} accept="image/*" disabled={uploading || photoRoom <= 0} onFiles={handleFiles} />
+              <div className={cn('grid gap-2', item.requiresLivePhoto ? 'grid-cols-1' : 'grid-cols-2')}>
+                <CaptureButton icon={Camera} label={hasPhotoInRound ? 'Add photo' : 'Take photo'} ariaLabel={`${hasPhotoInRound ? 'Add another photo' : 'Take photo'}: ${item.label}`} live surface block burst limit={photoRoom} accept="image/*" disabled={uploading || photoRoom <= 0} onFiles={handleFiles} />
                 {!item.requiresLivePhoto && (
                   <CaptureButton icon={ImageUp} label="Gallery" ariaLabel={`Gallery photo: ${item.label}`} live={false} surface block accept="image/*" disabled={uploading || photoRoom <= 0} onFiles={handleFiles} />
                 )}
