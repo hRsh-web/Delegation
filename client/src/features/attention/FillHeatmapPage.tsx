@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AlertTriangle, Grid3x3, Search, Trophy } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Combobox, EmptyState, ExportMenu, InlineError, Input, NoticeBanner, PeriodStepper, SelectDropdown, Skeleton, SlidingTabs } from '../../components';
+import { Combobox, EmptyState, ExportMenu, InlineError, Input, NoticeBanner, PeriodStepper, SelectDropdown, Skeleton } from '../../components';
 import { FILL_SORTS, FILL_SORT_OPTIONS, sortByScore, type FillSort } from '../checklist/instance/fillView';
 import { fillFilterCounts, fillFilterOptions, matchesFillFilter, type FillFilter } from './fillFilter';
 import { exportPct, exportTitle, type TableRows } from '../../lib/exportTable';
@@ -16,6 +16,7 @@ import { windowFor } from '../dashboard/scorePeriods';
 import { PeriodTabControl } from '../dashboard/PeriodTabControl';
 import { useUrlFilters } from '../../lib/useUrlFilters';
 import { FilterChips, FilterPanel, FilterSection, type FilterChipItem } from './FilterPanel';
+import { ChoiceChip, ChoiceWrap } from '../../components/optionsSheet';
 
 type FillScope = 'week' | 'month' | 'year' | 'all';
 const FILL_SCOPES: readonly FillScope[] = ['week', 'month', 'year', 'all'];
@@ -250,6 +251,20 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
       <section aria-label="Filters" className="flex flex-wrap items-center gap-2">
         {/* The period is the main choice on this page, so it stays visible instead of hiding inside Filters. */}
         <PeriodTabControl value={scope} options={FILL_SCOPES} labels={FILL_SCOPE_LABEL} onChange={setScope} className="min-w-0 flex-1 sm:flex-none" fill />
+        {scope !== 'all' && (
+          <div className="w-full sm:hidden">
+            <PeriodStepper
+              label={win.label}
+              onPrev={() => setOffset((o) => o - 1)}
+              onNext={() => setOffset((o) => Math.min(0, o + 1))}
+              nextDisabled={offset >= 0}
+              prevLabel={`Previous ${FILL_SCOPE_LABEL[scope].toLowerCase()}`}
+              nextLabel={`Next ${FILL_SCOPE_LABEL[scope].toLowerCase()}`}
+              todayLabel={offset !== 0 ? `This ${FILL_SCOPE_LABEL[scope].toLowerCase()}` : undefined}
+              onToday={offset !== 0 ? () => setOffset(0) : undefined}
+            />
+          </div>
+        )}
         <FilterPanel
           label={win.label}
           count={activeFilterCount}
@@ -263,27 +278,6 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
           }}
         >
           {leading && <FilterSection title="View">{leading}</FilterSection>}
-          {scope !== 'all' && (
-          <FilterSection title="Period">
-              <div className="flex flex-col gap-2 sm:hidden">
-                <PeriodStepper
-                  label={win.label}
-                  onPrev={() => setOffset((o) => o - 1)}
-                  onNext={() => setOffset((o) => Math.min(0, o + 1))}
-                  nextDisabled={offset >= 0}
-                  prevLabel={`Previous ${FILL_SCOPE_LABEL[scope].toLowerCase()}`}
-                  nextLabel={`Next ${FILL_SCOPE_LABEL[scope].toLowerCase()}`}
-                  todayLabel={offset !== 0 ? `This ${FILL_SCOPE_LABEL[scope].toLowerCase()}` : undefined}
-                  onToday={offset !== 0 ? () => setOffset(0) : undefined}
-                />
-              </div>
-            {offset !== 0 && (
-              <button type="button" onClick={() => setOffset(0)} className="hidden min-h-8 w-fit cursor-pointer items-center rounded-lg t-meta font-display font-semibold text-primary-700 outline-none hover:text-primary-900 focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:inline-flex dark:text-primary-300">
-                Back to this {FILL_SCOPE_LABEL[scope].toLowerCase()}
-              </button>
-            )}
-          </FilterSection>
-          )}
           {orgWide && (
             <FilterSection title="Where">
               <Combobox
@@ -310,12 +304,24 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
           )}
           {isDayScope && (
             <FilterSection title="Show">
-              <SlidingTabs label="Show" value={filter} options={fillFilterOptions(filterCounts)} onChange={setFilter} size="sm" fill="phone" />
+              <ChoiceWrap>
+                {fillFilterOptions(filterCounts).map((o) => (
+                  <ChoiceChip key={o.value} active={filter === o.value} onClick={() => setFilter(o.value)}>
+                    {o.label}
+                    <span className={cn('tabular-nums', o.badgeTone === 'danger' && filter !== o.value && 'text-danger')}>{o.badge}</span>
+                  </ChoiceChip>
+                ))}
+              </ChoiceWrap>
               <SelectDropdown aria-label="Sort" label="Sort" value={sort} options={FILL_SORT_OPTIONS} onChange={setSort} />
             </FilterSection>
           )}
         </FilterPanel>
         <FilterChips chips={chips} />
+        {scope !== 'all' && offset !== 0 && (
+          <button type="button" onClick={() => setOffset(0)} className="hidden h-11 cursor-pointer items-center rounded-lg px-2 t-meta font-display font-semibold text-primary-700 outline-none hover:text-primary-900 focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:inline-flex dark:text-primary-300">
+            This {FILL_SCOPE_LABEL[scope].toLowerCase()}
+          </button>
+        )}
         <span className="hidden sm:block sm:flex-1" aria-hidden />
         <div className="flex w-full items-center gap-2 sm:w-auto">
           <div className="flex-1 sm:w-64 sm:flex-none">
