@@ -7,8 +7,11 @@ import { PeriodTabControl } from '../dashboard/PeriodTabControl';
 import { useCloseFilterPanel } from './filterPanelContext';
 import { FillHeatmapPage } from './FillHeatmapPage';
 
-const ChecklistWeeklyReport = lazy(() => import('../checklist').then((m) => ({ default: m.ChecklistWeeklyReport })));
-const ChecklistComplianceBoard = lazy(() => import('../checklist').then((m) => ({ default: m.ChecklistComplianceBoard })));
+// Import the modules directly, not the checklist barrel: the barrel drags in the builder and the run detail (~400 KB) that this page never shows.
+const loadWeeklyReport = () => import('../checklist/instance/ChecklistWeeklyReport');
+const loadComplianceBoard = () => import('../checklist/instance/ChecklistComplianceBoard');
+const ChecklistWeeklyReport = lazy(() => loadWeeklyReport().then((m) => ({ default: m.ChecklistWeeklyReport })));
+const ChecklistComplianceBoard = lazy(() => loadComplianceBoard().then((m) => ({ default: m.ChecklistComplianceBoard })));
 
 type FillTab = 'person' | 'checklist' | 'compliance';
 
@@ -27,7 +30,7 @@ export const FillHub = ({ tab }: { tab?: 'compliance' }) => {
   const [params, setParams] = useSearchParams();
   const { user } = useAuth();
   // Load the other view's code now, so switching never waits on it.
-  useEffect(() => { void import('../checklist'); }, []);
+  useEffect(() => { void loadWeeklyReport(); void loadComplianceBoard(); }, []);
   const canSeeCompliance = !!user && ADMIN_AREA_ROLES.includes(user.role);
   if (tab === 'compliance' && user && !canSeeCompliance) return <Navigate to="/team/fill" replace />;
 
