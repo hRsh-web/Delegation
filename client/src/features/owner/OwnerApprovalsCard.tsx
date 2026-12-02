@@ -25,10 +25,9 @@ const breakdown = (data: ApprovalTat, pick: (w: ApprovalTat['waiting'][ApprovalK
 interface OwnerApprovalsCardProps {
   from: string;
   to: string;
-  periodLabel: string;
 }
 
-export const OwnerApprovalsCard = ({ from: dayFrom, to: dayTo, periodLabel }: OwnerApprovalsCardProps) => {
+export const OwnerApprovalsCard = ({ from: dayFrom, to: dayTo }: OwnerApprovalsCardProps) => {
   const { token } = useAuth();
   const canOpen = useCanOpen();
   const { start: from, end: to } = orgDayWindow(dayFrom, dayTo);
@@ -53,7 +52,6 @@ export const OwnerApprovalsCard = ({ from: dayFrom, to: dayTo, periodLabel }: Ow
       <DashCardHeader
         id="owner-approvals-heading"
         title="Waiting for approval"
-        subtitle="Live now. Approvals are promised within 24 hours"
         action={canOpen('/verify') ? <DashCardLink to="/verify">Open queue</DashCardLink> : undefined}
       />
       <div className="p-4 sm:p-5">
@@ -62,28 +60,26 @@ export const OwnerApprovalsCard = ({ from: dayFrom, to: dayTo, periodLabel }: Ow
         ) : (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
             <FigureCard
-              label="Waiting now"
+              label="Waiting"
               value={data?.waiting.total.now ?? null}
               tone="plain"
               loading={loading}
               help={data ? breakdown(data, (w) => w.now, 'Nothing is waiting') : undefined}
             />
             <FigureCard
-              label="Over 24 hours"
+              label="Over 24h"
               value={over}
               tone={over === null ? 'plain' : over > 0 ? 'bad' : 'good'}
               loading={loading}
               help={data ? breakdown(data, (w) => w.over24h, 'None past the 24 hour promise') : undefined}
             />
             <FigureCard
-              label="Average decision time"
-              short="Avg decision time"
+              label="Avg decision"
               value={data?.avgDecisionHours ?? null}
               text={data?.avgDecisionHours != null ? formatDuration(data.avgDecisionHours) : undefined}
               tone="plain"
               loading={loading}
               help={data ? (data.decided > 0 ? `${data.decided} decided in this period` : 'Nothing was decided in this period') : undefined}
-              caption={periodLabel}
             />
           </div>
         )}

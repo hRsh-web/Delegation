@@ -74,7 +74,6 @@ export const DepartmentHeadsCard = ({ departments, loading, failed, onRetry, fro
       <DashCardHeader
         id="owner-heads-heading"
         title="Department heads"
-        subtitle="Each head with their department's score"
       />
       {failed || peopleFailed ? (
         <div className="p-4 sm:p-5">
@@ -119,12 +118,7 @@ export const DepartmentHeadsCard = ({ departments, loading, failed, onRetry, fro
         </div>
       )}
       {!loading && !failed && !peopleFailed && !people.isPending && (unscored > 0 || rows.length > 0) && (
-        <div className="mt-auto flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border/60 px-4 py-2 sm:px-5">
-          <p className="t-meta font-medium text-text-secondary">
-            {rows.length > 0 ? `${rows.length} ${rows.length === 1 ? 'department' : 'departments'} ranked` : ''}
-            {rows.length > 0 && unscored > 0 ? ', ' : ''}
-            {unscored > 0 ? `${unscored} with nothing due` : ''}
-          </p>
+        <div className="mt-auto flex min-h-11 flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-border/60 px-4 py-2 sm:px-5">
           <DashCardLink to={allHref} label="Open every department score">All departments</DashCardLink>
         </div>
       )}
