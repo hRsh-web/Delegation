@@ -20,6 +20,8 @@ interface PerformanceLeadersCardProps {
   from?: string;
   to?: string;
   onViewFull: () => void;
+  /** Short title, no method hint, for the owner view. */
+  compact?: boolean;
 }
 
 type LeaderTone = 'success' | 'danger';
@@ -160,7 +162,7 @@ const DimensionColumn = ({ icon: Icon, title, rows, untagged, noun, isPending, i
   );
 };
 
-export const PerformanceLeadersCard = ({ from, to, onViewFull }: PerformanceLeadersCardProps) => {
+export const PerformanceLeadersCard = ({ from, to, onViewFull, compact = false }: PerformanceLeadersCardProps) => {
   const headingId = useId();
   const scoreWindow = useOverviewScoreWindow(from, to);
   const dayFrom = scoreWindow?.from;
@@ -189,14 +191,14 @@ export const PerformanceLeadersCard = ({ from, to, onViewFull }: PerformanceLead
       <SectionHeader
         id={headingId}
         level="card"
-        title="How stores and departments are doing"
-        hint={<HowCalculated figure="overall" />}
-        description={`Tickets, delegations and checklists. Needs at least ${MIN_RANK_VOLUME} items to be ranked.`}
+        title={compact ? 'Stores and departments' : 'How stores and departments are doing'}
+        hint={compact ? undefined : <HowCalculated figure="overall" />}
+        description={compact ? undefined : `Tickets, delegations and checklists. Needs at least ${MIN_RANK_VOLUME} items to be ranked.`}
         actions={
           <>
             <UpdatingNote show={updating} />
             <Button type="button" variant="ghost" size="sm" onClick={onViewFull}>
-              See full ranking
+              {compact ? 'Full ranking' : 'See full ranking'}
               <ArrowRight size={14} aria-hidden="true" />
             </Button>
             <SectionExport

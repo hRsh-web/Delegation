@@ -77,9 +77,11 @@ ExceptionRow.displayName = 'ExceptionRow';
 interface ExceptionsCardProps {
   limit?: number;
   aside?: ReactNode;
+  /** Drops the "Updated" line and the header summary; the counts already show in the chips. */
+  compact?: boolean;
 }
 
-export const ExceptionsCard = ({ limit = PREVIEW_LIMIT, aside }: ExceptionsCardProps = {}) => {
+export const ExceptionsCard = ({ limit = PREVIEW_LIMIT, aside, compact = false }: ExceptionsCardProps = {}) => {
   const allowed = useCanSeeExceptions();
   const query = useExceptionsQuery();
   const totals = useExceptionTotalsQuery();
@@ -131,7 +133,7 @@ export const ExceptionsCard = ({ limit = PREVIEW_LIMIT, aside }: ExceptionsCardP
         count={countFailed ? null : alertTotal}
         countLabel={summaryParts.join(', ')}
         alert
-        subtitle={summaryParts.length > 0 ? summaryParts.join(', ') : undefined}
+        subtitle={!compact && summaryParts.length > 0 ? summaryParts.join(', ') : undefined}
         action={headerAside}
       />
 
@@ -190,7 +192,7 @@ export const ExceptionsCard = ({ limit = PREVIEW_LIMIT, aside }: ExceptionsCardP
                 People to chase
                 <span className="t-meta font-semibold tabular-nums text-text-muted">{peopleRows.length}</span>
               </h3>
-              <p className="t-meta font-medium text-text-muted">Updated {agoLabel(new Date(people.dataUpdatedAt || now).toISOString(), now)}</p>
+              {!compact && <p className="t-meta font-medium text-text-muted">Updated {agoLabel(new Date(people.dataUpdatedAt || now).toISOString(), now)}</p>}
             </div>
             {redToRemind.length > 0 && (
               <Button
