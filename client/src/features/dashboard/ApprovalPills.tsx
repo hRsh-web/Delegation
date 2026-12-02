@@ -7,6 +7,8 @@ interface ApprovalPillsProps {
   parts: readonly BoardApprovalPart[];
   missing?: boolean;
   tone?: 'light' | 'dark';
+  /** One chip per row, label left and count right, so the numbers line up in a column. */
+  stacked?: boolean;
 }
 
 const PILL = {
@@ -19,17 +21,21 @@ const LINK = {
   dark: 'hover:bg-white/20 focus-visible:ring-white/60',
 } as const;
 
-const ApprovalPillsComponent = ({ parts, missing = false, tone = 'light' }: ApprovalPillsProps) => (
-  <span className="flex flex-wrap items-center gap-1">
+const ApprovalPillsComponent = ({ parts, missing = false, tone = 'light', stacked = false }: ApprovalPillsProps) => (
+  <span className={stacked ? 'flex flex-col gap-0.5' : 'flex flex-wrap items-center gap-1'}>
     {parts.map((p) => {
       const shownValue = missing ? '-' : p.value;
       const content = (
         <>
           {p.label}
-          <span className={cn('font-bold tabular-nums', tone === 'light' && !missing && p.value > 0 && 'text-text')}>{shownValue}</span>
+          <span className={cn('font-bold tabular-nums', tone === 'light' && !missing && p.value > 0 && 'text-text', stacked && 'ml-auto')}>{shownValue}</span>
         </>
       );
-      const base = cn('inline-flex min-h-6 items-center gap-1 rounded-md px-1.5 py-0.5 t-meta font-medium leading-none', PILL[tone]);
+      const base = cn(
+        'min-h-6 items-center gap-1 rounded-md px-1.5 py-0.5 t-meta font-medium leading-none',
+        stacked ? 'flex w-full' : 'inline-flex',
+        PILL[tone],
+      );
       return p.href ? (
         <StatLink
           key={p.key}

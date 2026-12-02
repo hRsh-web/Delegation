@@ -27,8 +27,8 @@ export const StatBoard = memo(({ summary, columns, label, note }: StatBoardProps
   const odd = columns.length % 2 === 1;
 
   return (
-    <div role="group" aria-label={label} className="flex flex-col overflow-hidden rounded-2xl bg-surface ring-1 ring-inset ring-border/60 lg:grid lg:grid-cols-[minmax(15rem,1fr)_minmax(0,2fr)]">
-      <section aria-label={`${summary.label} by area`} className="flex min-w-0 flex-col gap-3 bg-primary-800 p-4 text-white sm:p-5 dark:bg-primary-700">
+    <div role="group" aria-label={label} className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(15rem,1fr)_minmax(0,2fr)]">
+      <section aria-label={`${summary.label} by area`} className="flex min-w-0 flex-col gap-3 rounded-2xl bg-primary-800 p-4 text-white sm:p-5 dark:bg-primary-700">
         <StatLink
           to={summary.href}
           aria-label={`${summary.label}: ${summary.failed ? 'could not load' : summary.loading ? 'loading' : summary.total}. ${summary.caption}. Open the full list`}
@@ -89,7 +89,7 @@ export const StatBoard = memo(({ summary, columns, label, note }: StatBoardProps
         {note && <p className="t-meta text-white/60">{note}</p>}
       </section>
 
-      <div className={cn('grid grid-cols-2 gap-px bg-border/50', COLS[columns.length] ?? COLS[4])}>
+      <div className={cn('grid grid-cols-2 gap-3', COLS[columns.length] ?? COLS[4])}>
         {columns.map((column, index) => (
           <ModuleStatCard
             key={column.key}
