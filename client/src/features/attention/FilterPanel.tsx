@@ -49,9 +49,9 @@ export const FilterPanel = ({ label, count, onReset, step, children }: FilterPan
           <CountBadge count={count} label={`${count} filters applied`} />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-[min(24rem,calc(100vw-2rem))] p-0">
+      <PopoverContent align="start" className="w-[min(20rem,calc(100vw-2rem))] p-0 data-[state=open]:slide-in-from-top-2 duration-200 ease-out motion-reduce:animate-none">
         <div className="flex max-h-[min(80svh,40rem)] flex-col">
-          <div className="flex items-center justify-between gap-2 border-b border-border/60 px-4 py-3">
+          <div className="flex items-center justify-between gap-2 border-b border-border/60 px-3 py-2.5">
             <h2 className="t-card font-display font-bold text-text">Filters</h2>
             {onReset && count > 0 && (
               <button
@@ -63,8 +63,8 @@ export const FilterPanel = ({ label, count, onReset, step, children }: FilterPan
               </button>
             )}
           </div>
-          <div className="flex flex-col gap-5 overflow-y-auto p-4">{children}</div>
-          <div className="border-t border-border/60 p-3">
+          <div className="flex flex-col gap-4 overflow-y-auto p-3">{children}</div>
+          <div className="border-t border-border/60 p-2.5">
             <Button type="button" className="h-11 w-full" onClick={() => setOpen(false)}>Done</Button>
           </div>
         </div>
