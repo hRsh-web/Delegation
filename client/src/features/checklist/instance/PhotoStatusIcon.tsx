@@ -16,11 +16,11 @@ export const PhotoStatusIcon = ({ count }: PhotoStatusIconProps) => {
       aria-label={label}
       title={label}
       className={cn(
-        'relative flex size-11 shrink-0 items-center justify-center rounded-lg border sm:size-8',
-        done ? 'border-success/40 bg-success/10 text-success' : 'border-warning/40 bg-warning/10 text-warning',
+        'relative flex size-6 shrink-0 items-center justify-center rounded-md text-white',
+        done ? 'bg-success' : 'bg-danger',
       )}
     >
-      <Camera size={16} aria-hidden />
+      <Camera size={13} strokeWidth={2.5} aria-hidden />
       {count > 1 && (
         <span aria-hidden className="absolute -right-1 -top-1 min-w-4 rounded-full bg-success px-1 text-center t-meta font-display font-semibold leading-4 text-white tabular-nums">
           {count}
