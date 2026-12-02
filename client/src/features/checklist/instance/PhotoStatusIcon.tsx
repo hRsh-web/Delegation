@@ -16,7 +16,7 @@ export const PhotoStatusIcon = ({ count }: PhotoStatusIconProps) => {
       aria-label={label}
       title={label}
       className={cn(
-        'relative flex size-11 shrink-0 items-center justify-center rounded-full border sm:size-8',
+        'relative flex size-11 shrink-0 items-center justify-center rounded-lg border sm:size-8',
         done ? 'border-success/40 bg-success/10 text-success' : 'border-warning/40 bg-warning/10 text-warning',
       )}
     >
