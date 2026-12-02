@@ -42,9 +42,6 @@ const AppliedChip = ({ label, onRemove }: { label: string; onRemove: () => void 
 
 export const QueueToolbar = ({ params, patch, lookups, attentionAvailable, filtersActive, onClear, shownCount }: QueueToolbarProps) => {
   const [open, setOpen] = useState(false);
-  const [searchFocused, setSearchFocused] = useState(false);
-  // On a phone the search is a small icon until it is focused or has text; from sm up it is always open.
-  const searchOpen = searchFocused || params.q !== '';
 
   const attention = params.attention && attentionAvailable;
   const storeName = params.store ? lookups.stores.find((s) => s.id === params.store)?.name ?? 'Store' : null;
@@ -58,35 +55,22 @@ export const QueueToolbar = ({ params, patch, lookups, attentionAvailable, filte
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
+        {/* Same height and radius as the filter button beside it, so the row reads as one bar. */}
         <label
           className={cn(
-            'relative flex sm:h-9 items-center rounded-lg border bg-surface-hover transition-[width,border-color,background-color] duration-150 ease-out cursor-text',
-            'sm:w-full sm:min-w-40 sm:max-w-sm sm:flex-1',
-            searchOpen ? 'h-11 flex-1 min-w-0 border-border' : 'h-10 w-10 pointer-coarse:h-11 pointer-coarse:w-11 shrink-0 rounded-full border-border/60 hover:border-border-hover',
+            'relative flex h-10 pointer-coarse:h-12 min-w-0 flex-1 items-center rounded-xl border border-border/60 bg-surface-hover cursor-text transition-colors duration-150 ease-out',
+            'hover:border-border-hover sm:max-w-sm',
             'focus-within:bg-surface focus-within:border-primary-400 focus-within:ring-2 focus-within:ring-primary-500/30',
           )}
         >
           <span className="sr-only">Search by title, person or store</span>
-          <Search
-            size={15}
-            aria-hidden
-            className={cn(
-              'absolute top-1/2 -translate-y-1/2 text-text-light pointer-events-none transition-[left] duration-150 ease-out',
-              searchOpen ? 'left-3' : 'left-1/2 -translate-x-1/2 sm:left-3 sm:translate-x-0',
-            )}
-          />
+          <Search size={15} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-text-light pointer-events-none" />
           <input
             type="search"
             value={params.q}
             onChange={(e) => patch({ q: e.target.value })}
-            onFocus={() => setSearchFocused(true)}
-            onBlur={() => setSearchFocused(false)}
             placeholder="Search name or store"
-            className={cn(
-              'h-full w-full min-w-0 bg-transparent pl-9 pr-9 text-sm font-display text-text placeholder:text-text-light outline-none',
-              'transition-opacity duration-150 ease-out [&::-webkit-search-cancel-button]:appearance-none',
-              searchOpen ? 'opacity-100' : 'opacity-0 sm:opacity-100',
-            )}
+            className="h-full w-full min-w-0 bg-transparent pl-9 pr-9 text-sm font-display text-text placeholder:text-text-light outline-none [&::-webkit-search-cancel-button]:appearance-none"
           />
           {params.q && (
             <button

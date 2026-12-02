@@ -33,6 +33,8 @@ interface ChecklistListProps {
   filtersActive: boolean;
   onClearFilters: () => void;
   onShowDecided?: () => void;
+  /** The page shows one empty state for every list, so this list stays quiet when empty. */
+  hideEmpty?: boolean;
   cleanCount?: number;
   bulk?: { done: number; total: number } | null;
   onApproveAllClean?: () => void;
@@ -63,7 +65,7 @@ const GROUP_META: Record<QueueGroup, { label: string; icon: LucideIcon; tone: st
 };
 
 export const ChecklistList = ({
-  rows, activeId, isPending, loadFailed, onRetry, filtersActive, onClearFilters, onShowDecided,
+  rows, activeId, isPending, loadFailed, onRetry, filtersActive, onClearFilters, onShowDecided, hideEmpty = false,
   cleanCount = 0, bulk = null, onApproveAllClean, onApproveAll, hasMore, remaining, isFetchingMore, onLoadMore, onShowShortcuts,
   showDepartment = true, inlineActions = 'below-lg', heading = 'Checklists', titleSlot, layoutControl, grouped = false, layout = 'cards', onOpen, onApprove, onSendBack, onSendBackItem,
 }: ChecklistListProps) => {
@@ -185,7 +187,7 @@ export const ChecklistList = ({
 
     {isPending && <ul className={ROW_GRID[rowLayoutOf(layout)]}><SkeletonRow /><SkeletonRow /><SkeletonRow /></ul>}
 
-    {!isPending && !loadFailed && rows.length === 0 && (
+    {!isPending && !loadFailed && rows.length === 0 && !hideEmpty && (
       filtersActive ? (
         <EmptyState
           icon={SearchX}

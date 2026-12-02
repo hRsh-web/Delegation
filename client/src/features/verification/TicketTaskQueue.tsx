@@ -92,6 +92,8 @@ interface TicketTaskQueueProps {
   departmentId: string | null;
   departmentNameOf: (id: string | null) => string;
   filtersActive: boolean;
+  /** The page shows one empty state for every list, so this list stays quiet when empty. */
+  hideEmpty?: boolean;
   failed: { tickets: boolean; tasks: boolean };
   onRetry: () => void;
   onShowAll: () => void;
@@ -111,7 +113,7 @@ interface TicketTaskQueueProps {
 }
 
 export const TicketTaskQueue = ({
-  tab, tickets: allTickets, tasks: allTasks, isPending, departmentId, departmentNameOf, filtersActive, failed, onRetry, onShowAll, onOpenDepartment, onClearDepartment, onClearFilters,
+  tab, tickets: allTickets, tasks: allTasks, isPending, departmentId, departmentNameOf, filtersActive, hideEmpty = false, failed, onRetry, onShowAll, onOpenDepartment, onClearDepartment, onClearFilters,
   now, personNameById, decisions, refresh, layout,
 }: TicketTaskQueueProps) => {
   const rowLayout = rowLayoutOf(layout);
@@ -211,7 +213,7 @@ export const TicketTaskQueue = ({
   ) : null;
   const caughtUpLabel = tab === 'tickets' ? 'tickets' : tab === 'delegations' ? 'delegations' : 'tickets or delegations';
 
-  const emptyState = loadError ? null : filtersActive ? (
+  const emptyState = loadError || hideEmpty ? null : filtersActive ? (
     <EmptyState
       icon={SearchX}
       title="Nothing matches these filters"
