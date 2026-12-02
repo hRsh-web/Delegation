@@ -49,12 +49,11 @@ const DeltaBadge = ({ delta, lowerIsBetter = false }: { delta: Delta | null; low
   const Icon = delta.value > 0 ? ArrowUp : delta.value < 0 ? ArrowDown : Minus;
   const good = delta.value === 0 ? null : (delta.value > 0) !== lowerIsBetter;
   const tone = good === null ? 'text-text-muted' : good ? 'text-success' : 'text-danger';
-  const text = delta.value === 0 ? 'No change' : `${delta.value > 0 ? '+' : ''}${delta.value}${delta.unit}`;
+  const text = `${delta.value > 0 ? '+' : ''}${delta.value}${delta.unit}`;
   return (
     <span className={cn('inline-flex items-center gap-1 t-meta font-display font-semibold tabular-nums', tone)}>
       <Icon size={12} strokeWidth={2.5} aria-hidden="true" />
       {text}
-      <span className="sr-only"> compared with the period before</span>
     </span>
   );
 };
@@ -63,23 +62,19 @@ interface KpiTileProps {
   label: string;
   value: string;
   valueClass?: string;
-  caption: string;
   delta?: Delta | null;
   lowerIsBetter?: boolean;
   icon?: ReactNode;
 }
 
-const KpiTile = ({ label, value, valueClass, caption, delta = null, lowerIsBetter, icon }: KpiTileProps) => (
+const KpiTile = ({ label, value, valueClass, delta = null, lowerIsBetter, icon }: KpiTileProps) => (
   <div className={cn(PANEL_CLASS, 'flex min-w-0 flex-col gap-2 p-3.5')}>
     <div className="flex items-center gap-1.5">
       {icon}
       <p className="t-meta font-display font-semibold text-text-muted leading-snug">{label}</p>
     </div>
     <p className={cn('t-stat font-display font-bold tabular-nums leading-none text-text', valueClass)}>{value}</p>
-    <div className="flex flex-col gap-1">
-      <DeltaBadge delta={delta} lowerIsBetter={lowerIsBetter} />
-      <p className="t-meta text-text-muted leading-snug">{caption}</p>
-    </div>
+    <DeltaBadge delta={delta} lowerIsBetter={lowerIsBetter} />
   </div>
 );
 
@@ -87,7 +82,6 @@ interface PhoneOverviewProps {
   scoreWindow: OverviewScoreWindow | null;
   range: DateRangeValue;
   onRangeChange: (range: DateRangeValue) => void;
-  updatedAt: number | null;
   isRefreshing: boolean;
   onRefresh: () => void;
   actions: ReactNode;
@@ -95,7 +89,7 @@ interface PhoneOverviewProps {
   footer: ReactNode;
 }
 
-export const PhoneOverview = ({ scoreWindow: win, range, onRangeChange, updatedAt, isRefreshing, onRefresh, actions, onOpenScores, footer }: PhoneOverviewProps) => {
+export const PhoneOverview = ({ scoreWindow: win, range, onRangeChange, isRefreshing, onRefresh, actions, onOpenScores, footer }: PhoneOverviewProps) => {
   const [breakdownView, setBreakdownView] = useState<BreakdownView>('department');
   const [lowestFirst, setLowestFirst] = useState(true);
   const [showAll, setShowAll] = useState(false);
@@ -144,16 +138,12 @@ export const PhoneOverview = ({ scoreWindow: win, range, onRangeChange, updatedA
   const BreakdownIcon = breakdownView === 'store' ? Store : Building2;
 
   const active = useMemo(() => activePreset(range, new Date()), [range]);
-  const updatedText = updatedAt
-    ? `Updated ${new Date(updatedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`
-    : win?.label ?? '';
 
   return (
     <div className="flex w-full flex-col gap-6">
       <section aria-label="Period" className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-          <p className="min-w-0 t-meta text-text-muted">{updatedText}</p>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             {actions}
             <Button variant="ghost" size="sm" onClick={onRefresh} disabled={isRefreshing} aria-label="Refresh numbers" className="pointer-coarse:min-h-11">
               <RefreshCw size={14} aria-hidden="true" className={cn(isRefreshing && 'animate-spin')} />
@@ -193,33 +183,29 @@ export const PhoneOverview = ({ scoreWindow: win, range, onRangeChange, updatedA
         ) : (
           <div className="grid grid-cols-2 gap-3">
             <KpiTile
-              label="Overall score"
+              label="Score"
               value={overall === null ? '–' : `${round1(overall)}%`}
               valueClass={TONE_TEXT[toneOf(overall)]}
-              caption={cur ? `${cur.totalDue} items due` : 'Nothing due'}
-              delta={overall !== null && overallPrev !== null && overallPrev !== undefined ? { value: deltaOf(overall, overallPrev) ?? 0, unit: ' pts' } : null}
+              delta={overall !== null && overallPrev !== null && overallPrev !== undefined ? { value: deltaOf(overall, overallPrev) ?? 0, unit: '%' } : null}
             />
             <KpiTile
-              label="Checklists done"
+              label="Checklists"
               value={completion === null ? '–' : `${Math.round(completion)}%`}
               valueClass={TONE_TEXT[toneOf(completion)]}
-              caption={cur ? `${cur.checklist.done} of ${cur.checklist.due} done` : 'No checklists due'}
-              delta={completion !== null && completionPrev !== null && completionPrev !== undefined ? { value: deltaOf(completion, completionPrev) ?? 0, unit: ' pts' } : null}
+              delta={completion !== null && completionPrev !== null && completionPrev !== undefined ? { value: deltaOf(completion, completionPrev) ?? 0, unit: '%' } : null}
             />
             <KpiTile
-              label="Late work"
+              label="Late"
               value={late === null ? '–' : String(late)}
               valueClass={late ? 'text-danger' : 'text-text'}
-              caption="Checklists, tickets and delegations"
               delta={pctChange(late, latePrev) === null ? null : { value: pctChange(late, latePrev) ?? 0, unit: '%' }}
               lowerIsBetter
             />
             <KpiTile
-              label="Waiting for approval"
+              label="Approvals"
               icon={<ShieldQuestion size={13} aria-hidden="true" className="text-text-muted" />}
               value={String(approvals.total.pending)}
               valueClass={approvals.total.old > 0 ? 'text-danger' : 'text-text'}
-              caption={approvals.total.old > 0 ? `${approvals.total.old} over 24 hours · live` : 'None over 24 hours · live'}
             />
           </div>
         )}
@@ -227,8 +213,7 @@ export const PhoneOverview = ({ scoreWindow: win, range, onRangeChange, updatedA
 
       <section aria-label="Score trend" className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="t-section font-display font-bold text-text">Score over time</h2>
-          <span className="t-meta text-text-muted">Dashed line: 80%</span>
+          <h2 className="t-section font-display font-bold text-text">Trend</h2>
         </div>
         <div className={cn(PANEL_CLASS, 'p-3')}>
           {matrix.isError && !matrix.data ? (
@@ -245,11 +230,11 @@ export const PhoneOverview = ({ scoreWindow: win, range, onRangeChange, updatedA
                 groupBy={period === 'day' ? 'day' : 'year'}
                 valueSuffix="%"
                 yDomain={[0, 100]}
+                compact
               />
             </Suspense>
           )}
         </div>
-        <p className="t-meta text-text-muted">Tap or drag across the chart to read a score.</p>
       </section>
 
       <section aria-label="Breakdown" className="flex flex-col gap-3">
@@ -257,7 +242,7 @@ export const PhoneOverview = ({ scoreWindow: win, range, onRangeChange, updatedA
           <h2 className="t-section font-display font-bold text-text">Breakdown</h2>
           <Button variant="ghost" size="sm" onClick={() => setLowestFirst((v) => !v)} aria-pressed={lowestFirst} className="pointer-coarse:min-h-11">
             <ArrowDownUp size={14} aria-hidden="true" />
-            {lowestFirst ? 'Lowest first' : 'Highest first'}
+            {lowestFirst ? 'Low first' : 'High first'}
           </Button>
         </div>
 
@@ -285,7 +270,7 @@ export const PhoneOverview = ({ scoreWindow: win, range, onRangeChange, updatedA
             {[0, 1, 2].map((i) => <Skeleton key={i} className="h-20 w-full rounded-xl" />)}
           </div>
         ) : rows.length === 0 ? (
-          <EmptyState size="compact" icon={BreakdownIcon} title="Nothing to show" description="No items are due in this period." />
+          <EmptyState size="compact" icon={BreakdownIcon} title="No data" />
         ) : (
           <>
             <ul className="flex flex-col gap-2" aria-label={breakdownView === 'store' ? 'Stores' : 'Departments'}>
@@ -303,18 +288,17 @@ export const PhoneOverview = ({ scoreWindow: win, range, onRangeChange, updatedA
                     <div className="h-2 w-full overflow-hidden rounded-full bg-surface-hover" aria-hidden="true">
                       <div className={cn('h-full rounded-full transition-[width] duration-300 ease-out', TONE_BAR[tone])} style={{ width: `${Math.min(100, Math.max(0, value ?? 0))}%` }} />
                     </div>
-                    <p className="t-meta text-text-muted">{row.totalDue === 0 ? 'Nothing due' : `${row.totalDue} items due`}</p>
                   </li>
                 );
               })}
             </ul>
             {rows.length > BREAKDOWN_PREVIEW && (
               <Button variant="ghost" size="sm" onClick={() => setShowAll((v) => !v)} className="self-center pointer-coarse:min-h-11">
-                {showAll ? 'Show fewer' : `Show all ${rows.length}`}
+                {showAll ? 'Less' : `All ${rows.length}`}
               </Button>
             )}
             <Button variant="ghost" size="sm" onClick={() => onOpenScores(breakdownView)} className="self-center pointer-coarse:min-h-11">
-              Open full ranking
+              Ranking
               <ArrowRight size={14} aria-hidden="true" />
             </Button>
           </>
