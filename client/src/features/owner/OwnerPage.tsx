@@ -21,13 +21,13 @@ import { useCanOpen } from './useReadOnlyViewer';
 
 type OwnerPeriod = 'day' | 'week' | 'month';
 
+const PERIOD_TEXT: Record<OwnerPeriod, string> = { day: 'Today', week: 'This week', month: 'This month' };
+
 const PERIODS: readonly SlidingTabOption<OwnerPeriod>[] = [
   { value: 'day', label: 'Today' },
   { value: 'week', label: 'This week', shortLabel: 'Week' },
   { value: 'month', label: 'This month', shortLabel: 'Month' },
 ];
-
-const PERIOD_TEXT: Record<OwnerPeriod, string> = { day: 'Today', week: 'This week', month: 'This month' };
 
 export const OwnerPage = () => {
   const navigate = useNavigate();
@@ -95,7 +95,6 @@ export const OwnerPage = () => {
       </div>
 
       <OwnerScoreCard
-        periodLabel={periodLabel}
         total={nowFresh?.total}
         loading={!nowFresh && !now.isError}
         failed={now.isError && !nowFresh}
@@ -121,7 +120,7 @@ export const OwnerPage = () => {
           to={current.to}
         />
         <div className="flex min-w-0 flex-col gap-4 lg:[&>*:last-child]:flex-1">
-          <OwnerApprovalsCard from={current.from} to={current.to} periodLabel={periodLabel} />
+          <OwnerApprovalsCard from={current.from} to={current.to} />
           <PerformanceLeadersCard from={current.from} to={current.to} onViewFull={() => void navigate(scoresHref('department'), { viewTransition: true })} />
         </div>
       </div>
