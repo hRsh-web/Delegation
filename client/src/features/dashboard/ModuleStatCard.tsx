@@ -17,6 +17,7 @@ const COUNT_BY_TONE: Record<RowTone, string> = {
   success: 'text-success',
 };
 
+// Zero counts are dimmed so the active numbers stand out.
 const countClass = (row: BoardRow) => (row.missing || row.value === 0 ? 'text-text-light' : COUNT_BY_TONE[row.tone]);
 
 const RowCount = ({ row }: { row: BoardRow }) =>
@@ -35,9 +36,10 @@ const ModuleStatCardComponent = ({ column, className }: ModuleStatCardProps) => 
   const tone = TONE[column.tone];
 
   return (
+    // Each module is its own rounded card, so the grid needs no hairline dividers.
     <div
       className={cn(
-        'relative flex min-h-40 min-w-0 flex-col justify-between gap-2.5 bg-surface p-3 text-left transition-colors duration-150 ease-out hover:bg-surface-hover/60 sm:min-h-44 sm:p-4 2xl:p-5',
+        'relative flex min-h-40 min-w-0 flex-col justify-between gap-2.5 overflow-hidden rounded-2xl bg-surface p-3 text-left ring-1 ring-inset ring-border/60 transition-[box-shadow,ring-color] duration-150 ease-out hover:ring-primary-500/40 active:scale-[0.985] sm:min-h-44 sm:p-4 2xl:p-5',
         className,
       )}
     >
@@ -52,6 +54,14 @@ const ModuleStatCardComponent = ({ column, className }: ModuleStatCardProps) => 
           <Icon size={12} strokeWidth={2.75} />
         </span>
         <span className="min-w-0 truncate t-meta font-display font-semibold text-text-secondary">{column.label}</span>
+      </span>
+
+      {/* The headline number sits right under the title so it is read first. */}
+      <span className="pointer-events-none flex min-w-0 max-w-full flex-col gap-0.5">
+        {column.loading
+          ? <Skeleton className="h-7 w-10" />
+          : <span className={cn('t-stat', STAT_FIGURE, column.total > 0 ? tone.value : 'text-text-light')}>{column.failed ? '-' : formatCount(column.total)}</span>}
+        <span className="t-meta text-text-muted line-clamp-2">{column.totalLabel}</span>
       </span>
 
       <span className="flex min-w-0 flex-col gap-0.5">
@@ -70,16 +80,9 @@ const ModuleStatCardComponent = ({ column, className }: ModuleStatCardProps) => 
 
       {column.pills && column.pills.length > 0 && (
         <span className="border-t border-border/60 pt-2">
-          <ApprovalPills parts={column.pills} missing={column.failed} />
+          <ApprovalPills parts={column.pills} missing={column.failed} stacked />
         </span>
       )}
-
-      <span className="pointer-events-none flex min-w-0 max-w-full flex-col gap-0.5">
-        {column.loading
-          ? <Skeleton className="h-7 w-10" />
-          : <span className={cn('t-stat', STAT_FIGURE, column.total > 0 ? tone.value : 'text-text')}>{column.failed ? '-' : formatCount(column.total)}</span>}
-        <span className="t-meta text-text-muted line-clamp-2">{column.totalLabel}</span>
-      </span>
     </div>
   );
 };

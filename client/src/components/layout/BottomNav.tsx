@@ -154,7 +154,7 @@ export const BottomNav = () => {
                   }
                 : {})}
               aria-label={showsQueue ? undefined : summary ? `${label}, ${summary}` : label}
-              className="group relative flex flex-col items-center justify-center gap-1 h-full min-w-0 rounded-2xl cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.94] motion-reduce:active:scale-100 transition-transform duration-150 [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]"
+              className="group relative flex min-h-12 flex-col items-center justify-center gap-1 h-full min-w-0 rounded-2xl cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.94] motion-reduce:active:scale-100 transition-transform duration-150 [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]"
             >
               <span
                 className={`relative flex items-center justify-center h-8 rounded-full transition-[width,background-color] duration-200 ease-out motion-reduce:transition-none ${
