@@ -3,7 +3,6 @@ import { AlertTriangle, BarChart3, Building2, CalendarRange, ChevronRight, Grid3
 import { cn } from '@/lib/utils';
 import { Combobox, Dropdown, EmptyState, ExportMenu, InlineError, Input, PANEL_CLASS, PeriodStepper, SelectDropdown, Skeleton, SlidingTabs, type SlidingTabOption } from '../../../components';
 import { exportWholePct, exportTitle, type TableRows } from '../../../lib/exportTable';
-import { formatWholePct } from '../../../lib/percent';
 import { useStoresQuery, usePeriodReportQuery, useDepartmentScoresQuery } from '../hook';
 import { useDepartmentsQuery } from '../../tickets/hook';
 import { useAuth } from '../../../context/AuthContext';
@@ -17,9 +16,7 @@ import { ChecklistPeriodReport } from './ChecklistPeriodReport';
 import { ReportScoreboard, type ScoreboardItem } from './ReportScoreboard';
 import { rankScoreboard } from './reportScoreboardRank';
 import { useOrgToday } from '../useOrgToday';
-import { StatusFigureStats, type StatusFigureItem } from '../../dashboard/StatusFigureStats';
-import { fillKind } from './fillCount';
-import { SCORE_LABEL, complianceLabel } from '../../../lib/scoreLabels';
+import { ReportSummary } from './ReportSummary';
 import { PERIOD_LABEL, PERIODS, windowFor, type ScorePeriod } from '../../dashboard/scorePeriods';
 
 type ReportView = 'checklists' | 'departments' | 'stores' | 'periods';
@@ -40,18 +37,14 @@ const parseOffset = (v: string): number => {
   return Number.isInteger(n) && n <= 0 && n > -1000 ? n : 0;
 };
 
-const STRIP = cn(PANEL_CLASS, 'grid grid-cols-2 sm:grid-cols-4 gap-px bg-border overflow-hidden');
-
-type SummaryKey = 'completion' | 'metDeadline' | 'onTime' | 'compliance' | 'filledOnTime' | 'filledLate' | 'missed' | 'open';
-
 const StatsSkeleton = () => (
-  <div className={STRIP}>
-      {Array.from({ length: 8 }).map((_, i) => (
-        <div key={i} className="flex flex-col gap-2 bg-surface p-3">
-          <Skeleton className="h-3 w-20" />
-          <Skeleton className="h-6 w-12" />
-        </div>
-      ))}
+  <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
+    {Array.from({ length: 4 }).map((_, i) => (
+      <div key={i} className="flex flex-col gap-2 bg-surface px-3.5 py-3">
+        <Skeleton className="h-3 w-20" />
+        <Skeleton className="h-6 w-12" />
+      </div>
+    ))}
   </div>
 );
 
@@ -154,31 +147,6 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
     { value: 'behind', label: 'Behind', icon: AlertTriangle, badge: showCounts.behind, badgeTone: 'danger' },
     { value: 'missed', label: 'Has misses', shortLabel: 'Misses', icon: XCircle, badge: showCounts.missed },
   ];
-  const summaryCards = useMemo(() => {
-    if (!summary) return null;
-    const items: StatusFigureItem<SummaryKey>[] = [
-      { key: 'completion', kind: fillKind(summary.completion), label: SCORE_LABEL.completion, short: 'Filled', help: 'Due checklists that got filled, on time or late' },
-      { key: 'metDeadline', kind: fillKind(summary.metDeadlinePct), label: SCORE_LABEL.metDeadline, short: 'Deadline', help: 'Days filled before the cutoff out of days due' },
-      { key: 'onTime', kind: fillKind(summary.onTimeOfFinishedPct), label: SCORE_LABEL.onTime, short: 'On time', help: 'Filled checklists that were filled before their cutoff' },
-      { key: 'compliance', kind: fillKind(summary.compliance), label: complianceLabel('checklist'), short: 'Right', help: 'Good answers out of checked answers' },
-      { key: 'filledOnTime', kind: 'completed', label: 'Filled on time', short: 'On time', help: 'Checklists filled before their cutoff' },
-      { key: 'filledLate', kind: 'due', label: 'Filled late', short: 'Late', help: 'Checklists filled after their cutoff' },
-      { key: 'missed', kind: 'late', label: 'Not filled', short: 'Missed', help: 'Checklists that closed without being filled' },
-      ...(summary.open ? [{ key: 'open' as const, kind: 'pending' as const, label: 'Still open', short: 'Open', help: 'Not counted in the percentages until filled or closed' }] : []),
-    ];
-    const pctKeys = { completion: summary.completion, metDeadline: summary.metDeadlinePct, onTime: summary.onTimeOfFinishedPct, compliance: summary.compliance };
-    return {
-      items,
-      counts: {
-        ...Object.fromEntries(Object.entries(pctKeys).map(([k, v]) => [k, Math.round(v ?? 0)])),
-        filledOnTime: summary.onTime,
-        filledLate: summary.late,
-        missed: summary.missed,
-        open: summary.open ?? 0,
-      } as Record<SummaryKey, number>,
-      display: Object.fromEntries(Object.entries(pctKeys).map(([k, v]) => [k, formatWholePct(v)])) as Partial<Record<SummaryKey, string>>,
-    };
-  }, [summary]);
 
   const periodWord = PERIOD_LABEL[period].toLowerCase();
   const emptyAction = storeId || departmentId
@@ -216,9 +184,7 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
       {view === 'checklists' && isPending && <StatsSkeleton />}
       {view === 'checklists' && data && !!rows?.length && summary && (
         <div className="flex flex-col gap-2" aria-busy={isPlaceholderData}>
-          {summaryCards && summary.due + summary.open > 0 && (
-            <StatusFigureStats label="Checklist fill summary" items={summaryCards.items} counts={summaryCards.counts} display={summaryCards.display} />
-          )}
+          {summary.due + summary.open > 0 && <ReportSummary summary={summary} />}
           {summary.due + summary.open === 0 && (
             <p className="t-meta font-display text-text-muted">Nothing was due in this {periodWord} yet.</p>
           )}
@@ -380,7 +346,7 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
               <p className="t-meta font-display font-semibold text-text-secondary">
                 {visibleRows.length === rows.length ? `${rows.length} ${rows.length === 1 ? 'checklist' : 'checklists'}` : `${visibleRows.length} of ${rows.length} checklists`}
               </p>
-              <p className="t-meta font-display text-text-muted">Each row is one checklist with everyone's runs counted together. Tap the arrow to see each person. Completion is checklists filled out of due, and Compliance is answers right. Click Completion to download the full breakdown as CSV.</p>
+              <p className="t-meta font-display text-text-muted">Tap ▸ to see each person. Click Completion to download CSV.</p>
               <FillMatrix data={shownData} today={today} label={range.label} people={people} />
             </>
           )}
