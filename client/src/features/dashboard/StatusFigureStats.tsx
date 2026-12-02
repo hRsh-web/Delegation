@@ -35,6 +35,8 @@ interface StatusFigureStatsProps<K extends string> {
   alerts?: Partial<Record<K, boolean>>;
   /** Accepted so callers can pass a denominator; the cards show counts on their own. */
   total?: number;
+  /** Phones get a tighter card: smaller icon, less padding, and the note only from 640px up. */
+  phoneDense?: boolean;
   active?: K | null;
   onToggle?: (key: K) => void;
   isLoading?: boolean;
@@ -74,7 +76,7 @@ const GRID: Readonly<Record<number, string>> = {
 const gridClass = (count: number): string => GRID[count] ?? 'grid-cols-2 sm:grid-cols-4';
 
 export const StatusFigureStats = <K extends string>({
-  items, counts, display, alerts, active, onToggle, isLoading = false, error = false, onRetry, label,
+  items, counts, display, alerts, active, onToggle, isLoading = false, error = false, onRetry, label, phoneDense = false,
 }: StatusFigureStatsProps<K>) => {
   const failed = error && !isLoading;
   const formatCount = useStatCountFormat();
@@ -92,7 +94,7 @@ export const StatusFigureStats = <K extends string>({
 
         const body = (
           <>
-            <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg text-white sm:size-9', look.tile, alert && 'live-dot')} aria-hidden="true">
+            <span className={cn('flex shrink-0 items-center justify-center rounded-lg text-white', phoneDense ? 'size-7 sm:size-9' : 'size-8 sm:size-9', look.tile, alert && 'live-dot')} aria-hidden="true">
               <Icon size={15} strokeWidth={2.5} />
             </span>
             <span className="flex min-w-0 flex-col gap-0.5">
@@ -107,7 +109,7 @@ export const StatusFigureStats = <K extends string>({
                   {failed ? '-' : shown}
                 </span>
               )}
-              {item.note && <span className={cn('truncate t-meta text-text-light', item.noteOnPhone === false && 'hidden sm:block')}>{item.note}</span>}
+              {item.note && <span className={cn('truncate t-meta text-text-light', (item.noteOnPhone === false || phoneDense) && 'hidden sm:block')}>{item.note}</span>}
             </span>
           </>
         );
@@ -129,7 +131,7 @@ export const StatusFigureStats = <K extends string>({
             aria-pressed={retry ? undefined : selected}
             aria-label={failed ? `${item.label}, couldn't load. Tap to try again` : isLoading ? item.label : `${item.label}, ${shown}`}
             title={failed ? "Couldn't load. Tap to try again." : item.help}
-            className={cn(CARD, CARD_ACTION, selected && look.selected)}
+            className={cn(CARD, phoneDense && 'p-2 sm:p-3.5', CARD_ACTION, selected && look.selected)}
           >
             {body}
           </button>
