@@ -23,6 +23,7 @@ import { useIsMobile } from '../../lib/useMediaQuery';
 import { getPageLabel } from '../../lib/pageLabels';
 import { cn } from '@/lib/utils';
 import { haptic } from '../../lib/haptics';
+import { useHeaderBack } from './headerBack';
 import { hasBackArrow, parentPath } from '../../lib/appNav';
 import { greeting as timeGreeting } from '../../features/dashboard/dashboardDisplay';
 
@@ -64,6 +65,7 @@ const HeaderImpl = ({ onToggleSidebar }: { onToggleSidebar?: () => void }) => {
   const firstName = (user?.name ?? '').split(' ')[0];
   const isHome = location.pathname === '/';
   const showBack = hasBackArrow(location.pathname);
+  const pageBack = useHeaderBack();
   const goBack = useGoBack(parentPath(location.pathname), { replace: true });
   const phoneTitle = isHome ? timeGreeting(now) : pageLabel;
   const phoneDateOnly = now.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
@@ -103,11 +105,21 @@ const HeaderImpl = ({ onToggleSidebar }: { onToggleSidebar?: () => void }) => {
               <ArrowLeft size={18} strokeWidth={2} />
             </button>
           )}
+          {pageBack && (
+            <button
+              type="button"
+              onClick={() => { haptic('tap'); pageBack.onBack(); }}
+              className={cn(ICON_BUTTON_CLASS, 'md:hidden -ml-1 border-border/60 bg-surface-hover/50')}
+              aria-label={pageBack.label}
+            >
+              <ArrowLeft size={18} strokeWidth={2} />
+            </button>
+          )}
           {onToggleSidebar && (
             <button
               type="button"
               onClick={onToggleSidebar}
-              className={cn(ICON_BUTTON_CLASS, 'md:hidden -ml-1 border-border/60 bg-surface-hover/50', showBack && 'max-md:hidden')}
+              className={cn(ICON_BUTTON_CLASS, 'md:hidden -ml-1 border-border/60 bg-surface-hover/50', (showBack || pageBack) && 'max-md:hidden')}
               aria-label="Open menu"
               data-app-menu-button=""
             >

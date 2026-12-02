@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, CheckCheck } from 'lucide-react';
 import { useGoBack } from '../../lib/historyBack';
+import { setHeaderBack } from '../../components/layout/headerBack';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { useConfirm } from '../../components';
@@ -311,7 +312,7 @@ export const VerificationQueue = () => {
   const counter = reviewedCount !== null && dayTotal > 0 ? (
     <span role="status" className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-border/60 bg-surface t-meta font-display font-medium text-text-secondary tabular-nums">
       <CheckCheck size={13} aria-hidden className="text-success" />
-      {reviewedCount} of {dayTotal} checklists reviewed today
+      {reviewedCount} of {dayTotal}<span className="max-sm:hidden">{' '}checklists</span> reviewed today
     </span>
   ) : null;
 
@@ -342,12 +343,18 @@ export const VerificationQueue = () => {
   const goBack = useGoBack('/');
   const closeHelp = useCallback(() => setHelpOpen(false), []);
 
+  const detailOpen = Boolean(openRow && params.view === 'waiting');
+  useEffect(() => {
+    setHeaderBack({ label: detailOpen ? 'Back to list' : 'Back', onBack: detailOpen ? closeRun : goBack });
+    return () => setHeaderBack(null);
+  }, [detailOpen, closeRun, goBack]);
+
   if (openRow && params.view === 'waiting') {
     const position = visibleRows.findIndex((r) => r.id === openRow.id) + 1;
     return (
       <div key={openRow.id} className="view-enter flex flex-col gap-4 pt-2.5 w-full max-w-4xl mx-auto">
         <div className="flex items-center justify-between gap-3">
-          <button type="button" onClick={closeRun} className={BACK_BUTTON}>
+          <button type="button" onClick={closeRun} className={cn(BACK_BUTTON, 'max-md:hidden')}>
             <ArrowLeft size={15} aria-hidden />
             Back to list
           </button>
@@ -365,7 +372,7 @@ export const VerificationQueue = () => {
   return (
     <div className="view-enter flex flex-col gap-3 sm:gap-4 pt-2.5 w-full max-w-(--container-width) mx-auto">
       <div className="flex items-center justify-between gap-3">
-        <button type="button" onClick={goBack} className={BACK_BUTTON}>
+        <button type="button" onClick={goBack} className={cn(BACK_BUTTON, 'max-md:hidden')}>
           <ArrowLeft size={15} aria-hidden />
           Back
         </button>
