@@ -326,11 +326,13 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
           )}
           <FailedPhotoNote count={images.length - passingPhotos(images).length} needsMore={passingPhotos(images).length === 0} />
           {interactive && (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <CaptureButton icon={Camera} label={hasPhotoInRound ? 'Add another photo' : 'Take photo'} ariaLabel={`${hasPhotoInRound ? 'Add another photo' : 'Take photo'}: ${item.label}`} live surface iconOnly burst limit={photoRoom} accept="image/*" disabled={uploading || photoRoom <= 0} onFiles={handleFiles} />
-              {!item.requiresLivePhoto && (
-                <CaptureButton icon={ImageUp} label="Gallery" ariaLabel={`Gallery photo: ${item.label}`} live={false} surface iconOnly accept="image/*" disabled={uploading || photoRoom <= 0} onFiles={handleFiles} />
-              )}
+            <div className="flex flex-col gap-2">
+              <div className="grid grid-cols-2 gap-2">
+                <CaptureButton icon={Camera} label={hasPhotoInRound ? 'Add another photo' : 'Take photo'} ariaLabel={`${hasPhotoInRound ? 'Add another photo' : 'Take photo'}: ${item.label}`} live surface block burst limit={photoRoom} accept="image/*" disabled={uploading || photoRoom <= 0} onFiles={handleFiles} />
+                {!item.requiresLivePhoto && (
+                  <CaptureButton icon={ImageUp} label="Gallery" ariaLabel={`Gallery photo: ${item.label}`} live={false} surface block accept="image/*" disabled={uploading || photoRoom <= 0} onFiles={handleFiles} />
+                )}
+              </div>
               {uploadImages.isPending && <UploadingHint progress={uploadImages.progress} />}
             </div>
           )}

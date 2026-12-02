@@ -16,8 +16,8 @@ interface CaptureButtonProps {
   limit?: number;
   /** Use the neutral surface look (matches the answer buttons) instead of the brand fill. */
   surface?: boolean;
-  /** Round icon-only button; the label stays available to screen readers. */
-  iconOnly?: boolean;
+  /** Fill the grid cell (half of a two-button row). */
+  block?: boolean;
 }
 
 const BUTTON_BASE = cn(
@@ -30,12 +30,12 @@ const BUTTON_BASE = cn(
 const LIVE_LOOK = 'border-transparent bg-primary-700 text-white hover:bg-primary-800 dark:bg-primary-500 dark:hover:bg-primary-400';
 const PLAIN_LOOK = 'border-border bg-surface text-text hover:border-border-hover hover:bg-surface-hover';
 
-export const CaptureButton = ({ icon: Icon, label, live, accept, onFiles, disabled = false, ariaLabel, burst = false, limit, surface = false, iconOnly = false }: CaptureButtonProps) => {
-  const shape = iconOnly ? 'size-12 p-0 rounded-full' : '';
+export const CaptureButton = ({ icon: Icon, label, live, accept, onFiles, disabled = false, ariaLabel, burst = false, limit, surface = false, block = false }: CaptureButtonProps) => {
+  const shape = block ? 'w-full min-w-0' : '';
   const content = (
     <>
-      <Icon size={iconOnly ? 18 : 14} aria-hidden />
-      {iconOnly ? <span className="sr-only">{label}</span> : label}
+      <Icon size={14} aria-hidden />
+      {label}
     </>
   );
 
