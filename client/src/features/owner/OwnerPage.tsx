@@ -121,11 +121,11 @@ export const OwnerPage = () => {
         />
         <div className="flex min-w-0 flex-col gap-4 lg:[&>*:last-child]:flex-1">
           <OwnerApprovalsCard from={current.from} to={current.to} />
-          <PerformanceLeadersCard from={current.from} to={current.to} onViewFull={() => void navigate(scoresHref('department'), { viewTransition: true })} />
+          <PerformanceLeadersCard from={current.from} to={current.to} compact onViewFull={() => void navigate(scoresHref('department'), { viewTransition: true })} />
         </div>
       </div>
 
-      <ExceptionsCard limit={3} />
+      <ExceptionsCard limit={3} compact />
 
       {deeper.length > 0 && (
         <nav aria-label="Go deeper" className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-4 pb-2">
