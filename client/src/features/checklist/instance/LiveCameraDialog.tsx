@@ -134,6 +134,21 @@ export const LiveCameraDialog = ({ open, onClose, onCapture, multi = false, limi
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     canvas.getContext('2d')?.drawImage(video, 0, 0, canvas.width, canvas.height);
+    // Temporary diagnostic, opt-in with ?captureDebug: shows what the browser reports at capture time.
+    if (new URLSearchParams(window.location.search).has('captureDebug')) {
+      const orientation = window.screen.orientation;
+      window.alert(JSON.stringify({
+        videoWidth: video.videoWidth,
+        videoHeight: video.videoHeight,
+        previewWidth: video.clientWidth,
+        previewHeight: video.clientHeight,
+        screenType: orientation?.type ?? 'unknown',
+        screenAngle: orientation?.angle ?? 'unknown',
+        windowWidth: window.innerWidth,
+        windowHeight: window.innerHeight,
+        front,
+      }, null, 2));
+    }
     canvas.toBlob(
       (blob) => {
         setCapturing(false);
