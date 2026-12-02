@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, CheckCheck } from 'lucide-react';
+import { ArrowLeft, CheckCheck, CheckCircle2, Inbox, SearchX } from 'lucide-react';
 import { useGoBack } from '../../lib/historyBack';
 import { setHeaderBack } from '../../components/layout/headerBack';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
-import { useConfirm } from '../../components';
+import { EmptyState, useConfirm } from '../../components';
 import { Breadcrumbs } from '../../components/breadcrumbs';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { useTicketsByStatusQuery } from '../tickets/hook';
@@ -36,7 +36,15 @@ import { useQueueParams, type QueueParamsPatch } from './useQueueParams';
 import { useQueueShortcuts } from './useQueueShortcuts';
 import { useRefreshAfterDecision } from './useRefreshAfterDecision';
 import { useReviewDraft, type ReviewDraft } from './useReviewDraft';
-import { DAY_MS, UNASSIGNED, type ChecklistRow } from './verificationModel';
+import { DAY_MS, UNASSIGNED, type ChecklistRow, type QueueTab } from './verificationModel';
+
+// The empty-state message follows the tile the user tapped.
+const CAUGHT_UP_COPY: Record<QueueTab, string> = {
+  all: 'No checklists, tickets or delegations are waiting for you.',
+  checklists: 'No checklists are waiting for your review.',
+  tickets: 'No tickets are waiting for verification.',
+  delegations: 'No delegations are waiting for verification.',
+};
 
 const NO_TICKETS: Ticket[] = [];
 const NO_TASKS: Task[] = [];
@@ -320,6 +328,10 @@ export const VerificationQueue = () => {
   const showTicketTask = params.tab !== 'checklists';
   const ticketTaskFailed = useMemo(() => ({ tickets: ticketsQuery.isError, tasks: tasksQuery.isError }), [ticketsQuery.isError, tasksQuery.isError]);
 
+  // The count for the tile the user is on. One empty state covers the whole page, so the lists stay quiet.
+  const shownCount = params.tab === 'tickets' ? ticketCount : params.tab === 'delegations' ? taskCount : params.tab === 'checklists' ? checklistCount : (counts?.all ?? null);
+  const nothingHere = !loadingTotals && !checklistsFailed && !ticketsFailed && !tasksFailed && shownCount === 0;
+
   const rootHref = useMemo(() => {
     const next = new URLSearchParams(searchParams);
     next.delete('dept');
@@ -398,8 +410,25 @@ export const VerificationQueue = () => {
         attentionAvailable={showChecklists}
         filtersActive={filtersActive}
         onClear={clearFilters}
-        shownCount={params.tab === 'tickets' ? ticketCount : params.tab === 'delegations' ? taskCount : params.tab === 'checklists' ? checklistCount : (counts?.all ?? null)}
+        shownCount={shownCount}
       />
+
+      {nothingHere && (filtersActive ? (
+        <EmptyState
+          icon={SearchX}
+          title="Nothing matches these filters"
+          description="Try another store, person or age, or clear the search."
+          action={{ label: 'Clear filters', onClick: clearFilters }}
+        />
+      ) : (
+        <EmptyState
+          icon={CheckCircle2}
+          tone="success"
+          title="All caught up"
+          description={CAUGHT_UP_COPY[params.tab]}
+          action={params.tab === 'all' ? undefined : { label: 'Show everything waiting', onClick: showAllSections, icon: Inbox }}
+        />
+      ))}
 
       {params.dept && showTicketTask && (
         <Breadcrumbs items={[{ label: 'Verification', to: rootHref }, { label: departmentNameOf(params.dept) }]} />
@@ -424,6 +453,7 @@ export const VerificationQueue = () => {
             isFetchingMore={checklistQuery.isFetchingNextPage}
             onLoadMore={() => { void checklistQuery.fetchNextPage(); }}
             onShowShortcuts={() => setHelpOpen(true)}
+            hideEmpty={nothingHere}
             grouped
             heading="Pending approval"
             titleSlot={<h2 className="sr-only">Pending approval</h2>}
@@ -447,6 +477,7 @@ export const VerificationQueue = () => {
           departmentId={params.dept}
           departmentNameOf={departmentNameOf}
           filtersActive={filtersActive}
+          hideEmpty={nothingHere}
           failed={ticketTaskFailed}
           onRetry={retryAll}
           onShowAll={showAllSections}
