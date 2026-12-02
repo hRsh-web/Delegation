@@ -3,7 +3,7 @@ import { Outlet, useLocation } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { Construction } from 'lucide-react';
-import { Header, Sidebar, BottomNav } from '../../components/layout';
+import { Header, Sidebar, BottomNav, TodoFab } from '../../components/layout';
 import { ViewAsBanner } from '../viewAs/ViewAsBanner';
 import { RouteFallback } from '../../components/skeleton';
 import { PullToRefresh } from '../../components/pullToRefresh';
@@ -169,6 +169,7 @@ export const Dashboard = () => {
         {page}
       </div>
       <BottomNav />
+      <TodoFab />
     </div>
   );
 };
