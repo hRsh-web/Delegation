@@ -93,7 +93,7 @@ const HeaderImpl = ({ onToggleSidebar }: { onToggleSidebar?: () => void }) => {
         'dark:max-sm:border-primary-400/20 dark:max-sm:from-primary-400/[0.16] dark:max-sm:via-primary-400/[0.05] dark:max-sm:to-gold/[0.07]',
       )}
     >
-      <div className="flex items-center gap-2 sm:gap-4 h-14 sm:h-16 px-3 sm:px-5">
+      <div className="flex items-center gap-2 sm:gap-4 min-h-14 sm:min-h-16 px-3 sm:px-5">
         <div className="flex items-center gap-2 sm:gap-4 min-w-0">
           {showBack && (
             <button
