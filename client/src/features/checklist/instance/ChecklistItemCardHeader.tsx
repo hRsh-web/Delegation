@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useContext } from 'react';
-import { AlertTriangle, Check, CornerUpLeft, Flag, RotateCcw } from 'lucide-react';
+import { AlertTriangle, CornerUpLeft, Flag, RotateCcw } from 'lucide-react';
 import { IconChip } from '../../../components';
 import { ChecklistItemIconTile } from './ChecklistItemIconTile';
 import { ICON_WINDOW_CLASS } from './iconWindow';
@@ -39,7 +39,6 @@ export const ChecklistItemCardHeader = ({ item, interactive, onReopen, reopenPen
           )}
           {!item.isDone && item.sendBackNote && <IconChip icon={CornerUpLeft} tone="bg-danger" label="Sent back" iconOnlyOnMobile className={ICON_WINDOW_CLASS} />}
           {item.isDone && isFlaggedAnswer(item) && !interactive && <IconChip icon={AlertTriangle} tone="bg-warning" label="Flagged" iconOnlyOnMobile className={ICON_WINDOW_CLASS} />}
-          {item.isDone && (interactive || !isFlaggedAnswer(item)) && <IconChip icon={Check} tone="bg-success" label="Done" iconOnlyOnMobile className={ICON_WINDOW_CLASS} />}
           {!item.isDone && requirementBadges.map((badge) => (
             <IconChip key={badge.label} icon={badge.icon} tone={badge.tone} label={badge.label} title={badge.title} iconOnlyOnMobile className={badge.label === 'Can mark N/A' ? `${ICON_WINDOW_CLASS} max-sm:hidden` : ICON_WINDOW_CLASS} />
           ))}

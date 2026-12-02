@@ -16,6 +16,8 @@ interface CaptureButtonProps {
   limit?: number;
   /** Use the neutral surface look (matches the answer buttons) instead of the brand fill. */
   surface?: boolean;
+  /** Round icon-only button; the label stays available to screen readers. */
+  iconOnly?: boolean;
 }
 
 const BUTTON_BASE = cn(
@@ -28,24 +30,25 @@ const BUTTON_BASE = cn(
 const LIVE_LOOK = 'border-transparent bg-primary-700 text-white hover:bg-primary-800 dark:bg-primary-500 dark:hover:bg-primary-400';
 const PLAIN_LOOK = 'border-border bg-surface text-text hover:border-border-hover hover:bg-surface-hover';
 
-export const CaptureButton = ({ icon: Icon, label, live, accept, onFiles, disabled = false, ariaLabel, burst = false, limit, surface = false }: CaptureButtonProps) => {
+export const CaptureButton = ({ icon: Icon, label, live, accept, onFiles, disabled = false, ariaLabel, burst = false, limit, surface = false, iconOnly = false }: CaptureButtonProps) => {
+  const shape = iconOnly ? 'size-12 p-0 rounded-full' : '';
   const content = (
     <>
-      <Icon size={14} aria-hidden />
-      {label}
+      <Icon size={iconOnly ? 18 : 14} aria-hidden />
+      {iconOnly ? <span className="sr-only">{label}</span> : label}
     </>
   );
 
   if (live) {
     return (
-      <LivePhotoTrigger className={cn(BUTTON_BASE, surface ? PLAIN_LOOK : LIVE_LOOK)} accept={accept} onFiles={onFiles} disabled={disabled} ariaLabel={ariaLabel} burst={burst} limit={limit}>
+      <LivePhotoTrigger className={cn(BUTTON_BASE, shape, surface ? PLAIN_LOOK : LIVE_LOOK)} accept={accept} onFiles={onFiles} disabled={disabled} ariaLabel={ariaLabel} burst={burst} limit={limit}>
         {content}
       </LivePhotoTrigger>
     );
   }
 
   return (
-    <label className={cn(BUTTON_BASE, PLAIN_LOOK)} aria-disabled={disabled || undefined}>
+    <label className={cn(BUTTON_BASE, shape, PLAIN_LOOK)} aria-disabled={disabled || undefined}>
       {content}
       <input
         type="file"
