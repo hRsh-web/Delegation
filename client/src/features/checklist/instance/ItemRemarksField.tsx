@@ -166,7 +166,7 @@ export const RemarkAddControl = ({ item, instanceId, required, canEdit }: ItemRe
         onClick={() => setMode('remark')}
         aria-label={missing ? 'Add reason (overdue)' : 'Add remark'}
         title={missing ? 'Add reason (overdue)' : 'Add remark'}
-        className={`inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:size-8 pointer-coarse:size-11 [-webkit-tap-highlight-color:transparent] ${
+        className={`inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:size-8 pointer-coarse:size-11 [-webkit-tap-highlight-color:transparent] ${
           missing
             ? 'border-danger/25 bg-danger/10 text-danger hover:bg-danger/15'
             : 'border-transparent bg-surface-hover/70 text-text-muted hover:bg-surface-hover hover:text-text'

@@ -14,6 +14,8 @@ interface CaptureButtonProps {
   ariaLabel?: string;
   burst?: boolean;
   limit?: number;
+  /** Use the neutral surface look (matches the answer buttons) instead of the brand fill. */
+  surface?: boolean;
 }
 
 const BUTTON_BASE = cn(
@@ -26,7 +28,7 @@ const BUTTON_BASE = cn(
 const LIVE_LOOK = 'border-transparent bg-primary-700 text-white hover:bg-primary-800 dark:bg-primary-500 dark:hover:bg-primary-400';
 const PLAIN_LOOK = 'border-border bg-surface text-text hover:border-border-hover hover:bg-surface-hover';
 
-export const CaptureButton = ({ icon: Icon, label, live, accept, onFiles, disabled = false, ariaLabel, burst = false, limit }: CaptureButtonProps) => {
+export const CaptureButton = ({ icon: Icon, label, live, accept, onFiles, disabled = false, ariaLabel, burst = false, limit, surface = false }: CaptureButtonProps) => {
   const content = (
     <>
       <Icon size={14} aria-hidden />
@@ -36,7 +38,7 @@ export const CaptureButton = ({ icon: Icon, label, live, accept, onFiles, disabl
 
   if (live) {
     return (
-      <LivePhotoTrigger className={cn(BUTTON_BASE, LIVE_LOOK)} accept={accept} onFiles={onFiles} disabled={disabled} ariaLabel={ariaLabel} burst={burst} limit={limit}>
+      <LivePhotoTrigger className={cn(BUTTON_BASE, surface ? PLAIN_LOOK : LIVE_LOOK)} accept={accept} onFiles={onFiles} disabled={disabled} ariaLabel={ariaLabel} burst={burst} limit={limit}>
         {content}
       </LivePhotoTrigger>
     );

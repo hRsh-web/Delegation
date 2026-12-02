@@ -60,14 +60,14 @@ type Tone = 'good' | 'bad' | 'plain' | 'muted';
 
 const TONE_LOOK: Record<Tone, { saved: string; picked: string; idle: string }> = {
   good: {
-    saved: 'border-success/45 bg-success/12 text-success-strong font-bold dark:text-success',
-    picked: 'border-success/60 bg-surface text-success-strong ring-2 ring-success/20 dark:text-success',
-    idle: 'border-border/70 bg-surface text-text hover:border-success/45 hover:bg-success/[0.06]',
+    saved: 'border-success bg-success text-white font-bold',
+    picked: 'border-success bg-success text-white ring-2 ring-success/25',
+    idle: 'border-border/70 bg-surface text-text hover:border-border-hover hover:bg-surface-hover',
   },
   bad: {
-    saved: 'border-danger/45 bg-danger/10 text-danger font-bold',
-    picked: 'border-danger/60 bg-surface text-danger ring-2 ring-danger/20',
-    idle: 'border-border/70 bg-surface text-text hover:border-danger/45 hover:bg-danger/[0.05]',
+    saved: 'border-danger bg-danger text-white font-bold',
+    picked: 'border-danger bg-danger text-white ring-2 ring-danger/25',
+    idle: 'border-border/70 bg-surface text-text hover:border-border-hover hover:bg-surface-hover',
   },
   plain: {
     saved: 'border-primary-500/45 bg-primary-500/10 text-primary-700 font-bold dark:text-primary-300',
@@ -327,7 +327,7 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
           <FailedPhotoNote count={images.length - passingPhotos(images).length} needsMore={passingPhotos(images).length === 0} />
           {interactive && (
             <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
-              <CaptureButton icon={Camera} label={hasPhotoInRound ? 'Add another photo' : 'Take photo'} ariaLabel={`${hasPhotoInRound ? 'Add another photo' : 'Take photo'}: ${item.label}`} live burst limit={photoRoom} accept="image/*" disabled={uploading || photoRoom <= 0} onFiles={handleFiles} />
+              <CaptureButton icon={Camera} label={hasPhotoInRound ? 'Add another photo' : 'Take photo'} ariaLabel={`${hasPhotoInRound ? 'Add another photo' : 'Take photo'}: ${item.label}`} live surface burst limit={photoRoom} accept="image/*" disabled={uploading || photoRoom <= 0} onFiles={handleFiles} />
               {!item.requiresLivePhoto && (
                 <CaptureButton icon={ImageUp} label="Gallery" ariaLabel={`Gallery photo: ${item.label}`} live={false} accept="image/*" disabled={uploading || photoRoom <= 0} onFiles={handleFiles} />
               )}
