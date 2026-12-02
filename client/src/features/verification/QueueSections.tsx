@@ -74,6 +74,7 @@ export const QueueSections = memo(function QueueSections({ tab, loading, stats, 
         error={anyFailed}
         onRetry={anyFailed ? onRetry : undefined}
         label="Review sections"
+        phoneDense
       />
     </nav>
   );
