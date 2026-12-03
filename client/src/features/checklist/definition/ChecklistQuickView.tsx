@@ -25,78 +25,87 @@ interface ChecklistQuickViewProps {
   onClose: () => void;
 }
 
-/** The headline figures the card already carries, laid out for a dialog. */
-const ScoresPanel = ({ definition }: { definition: ChecklistDefinition }) => {
-  const figures: { label: string; tip: string; value: number | null; tone?: string }[] = [
-    { label: 'Today', tip: 'Done on the current run', value: definition.currentRate, tone: definition.currentRate === 100 ? 'text-success' : undefined },
-    { label: 'All time', tip: 'Done across every run so far', value: definition.completionRate, tone: definition.completionRate === null ? undefined : smallRateToneClass(definition.completionRate) },
-    { label: 'Photo proof', tip: 'Photos that passed the check', value: definition.qualityRate },
-    { label: 'Flagged', tip: 'Answers that were flagged', value: definition.issueRate, tone: definition.issueRate ? smallInverseRateToneClass(definition.issueRate) : undefined },
-  ];
-  return (
-    <div className="flex flex-col gap-5">
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {figures.map((f) => (
-          <div key={f.label} title={f.tip} className="flex flex-col gap-1 rounded-xl border border-border bg-surface p-3.5">
-            <dt className="t-meta font-semibold uppercase tracking-wider text-text-light">{f.label}</dt>
-            <dd className={cn('t-stat font-display tabular-nums', f.value === null ? 'text-text-light' : f.tone ?? 'text-text')}>
-              {f.value === null ? '—' : `${f.value}%`}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      {definition.completionRate !== null && (
-        <div className="flex flex-col gap-2 rounded-xl border border-border/60 bg-surface-hover/40 p-3.5">
-          <div className="flex items-center justify-between gap-3">
-            <span className="t-meta font-semibold uppercase tracking-wider text-text-light">All time</span>
-            <span className="t-card font-display font-bold tabular-nums text-text">{definition.completionRate}%</span>
-          </div>
-          <ChecklistProgressBar done={definition.completionRate} total={100} bare thin />
-        </div>
-      )}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-surface-hover/40 p-3.5">
-        <p className="t-meta text-text-muted">
-          {scheduleLabel(definition)} · {plural(definition.storeIds.length, 'store')} · {plural(definition.items.length, 'question')}
-        </p>
-        <ChecklistScoreBreakdown definitionId={definition.id} title={definition.name} />
-      </div>
+const StatTile = ({ label, tip, value, tone, bar }: { label: string; tip: string; value: number | null; tone?: string; bar?: number }) => (
+  <div title={tip} className="flex min-w-0 flex-col justify-between gap-2 rounded-xl border border-border bg-surface p-4">
+    <span className="t-meta font-semibold uppercase tracking-wider text-text-light">{label}</span>
+    <span className={cn('t-stat font-display tabular-nums', value === null ? 'text-text-light' : tone ?? 'text-text')}>
+      {value === null ? '—' : `${value}%`}
+    </span>
+    {bar !== undefined && <ChecklistProgressBar done={bar} total={100} bare thin />}
+  </div>
+);
+
+/** The four headline figures on one grid, then the schedule line and breakdown on one row. */
+const ScoresPanel = ({ definition }: { definition: ChecklistDefinition }) => (
+  <div className="flex min-w-0 flex-col gap-4">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <StatTile
+        label="Today"
+        tip="Done on the current run"
+        value={definition.currentRate}
+        tone={definition.currentRate === 100 ? 'text-success' : undefined}
+      />
+      <StatTile
+        label="All time"
+        tip="Done across every run so far"
+        value={definition.completionRate}
+        tone={definition.completionRate === null ? undefined : smallRateToneClass(definition.completionRate)}
+        bar={definition.completionRate ?? undefined}
+      />
+      <StatTile label="Photo proof" tip="Photos that passed the check" value={definition.qualityRate} />
+      <StatTile
+        label="Flagged"
+        tip="Answers that were flagged"
+        value={definition.issueRate}
+        tone={definition.issueRate ? smallInverseRateToneClass(definition.issueRate) : undefined}
+      />
     </div>
-  );
-};
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-surface-hover/40 px-4 py-3">
+      <p className="min-w-0 t-meta text-text-muted">
+        {scheduleLabel(definition)} · {plural(definition.storeIds.length, 'store')} · {plural(definition.items.length, 'question')}
+      </p>
+      <ChecklistScoreBreakdown definitionId={definition.id} title={definition.name} />
+    </div>
+  </div>
+);
 
 /** Keyed by checklist, so opening another card starts on Scores again. */
 const QuickBody = ({ definition, initialTab, onClose }: { definition: ChecklistDefinition; initialTab: QuickTab; onClose: () => void }) => {
   const [tab, setTab] = useState<QuickTab>(initialTab);
   return (
-    <>
-      <div className="flex flex-wrap items-center gap-3 border-b border-border/60 px-5 py-4 pr-14">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 border-b border-border/60 px-4 py-3.5 pr-14 sm:px-5 sm:py-4 sm:pr-16">
         <ChecklistIconTile icon={CHECKLIST_ICON_MAP[definition.icon]} name={definition.name} size="dot" />
         <div className="min-w-0 flex-1">
-          <DialogTitle className="truncate font-display text-base font-bold text-text" title={definition.name}>{definition.name}</DialogTitle>
+          <DialogTitle className="line-clamp-2 font-display text-base font-bold leading-snug text-text" title={definition.name}>
+            {definition.name}
+          </DialogTitle>
           <DialogDescription className="sr-only">Scores and edit for {definition.name}</DialogDescription>
         </div>
         <SlidingTabs<QuickTab> label="Checklist view" value={tab} options={TABS} onChange={setTab} size="sm" />
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-5">
+      <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-5">
         {tab === 'scores' ? (
           <ScoresPanel definition={definition} />
         ) : (
-          <div className="flex flex-col gap-2">
+          <div className="flex min-w-0 flex-col gap-3">
             <span className="flex items-center gap-1.5 t-meta font-semibold text-text-muted">
-              <Pencil className="size-3.5" aria-hidden /> Editing saves straight to this checklist
+              <Pencil className="size-3.5 shrink-0" aria-hidden /> Editing saves straight to this checklist
             </span>
-            <ChecklistBuilder definitionId={definition.id} onDone={onClose} />
+            <div className="min-w-0">
+              <ChecklistBuilder definitionId={definition.id} onDone={onClose} />
+            </div>
           </div>
         )}
       </div>
-    </>
+    </div>
   );
 };
 
 /** Opens from a card on the list page, so scores and edits happen without leaving it. */
 export const ChecklistQuickView = ({ definition, initialTab = 'scores', onClose }: ChecklistQuickViewProps) => (
   <Dialog open={definition !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
-    <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
+    <DialogContent className="flex max-h-[92dvh] w-[calc(100vw-1.5rem)] min-w-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
       {definition && <QuickBody key={definition.id} definition={definition} initialTab={initialTab} onClose={onClose} />}
     </DialogContent>
   </Dialog>
