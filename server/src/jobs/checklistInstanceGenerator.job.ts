@@ -33,7 +33,7 @@ import { env } from "../config/env.js"
 import { emitChecklistEvent } from "../sockets/checklistEvent.js"
 import { syncVerificationStatus, dropChecklistSummaries, deadlineExpr, localNowExpr } from "../modules/checklistInstances/checklistInstance.service.js"
 import { leaveUserIdsOn } from "../modules/leave/leaveLookup.js"
-import { firstWorkingDate, holidayApplies, isPastEndDate, isScheduledDay, storesWithoutAssigneesOn, workingPeople } from "../modules/scores/workingDayRules.js"
+import { firstWorkingDate, holidayApplies, isInExhibitions, isPastEndDate, isScheduledDay, storesWithoutAssigneesOn, workingPeople, type ExhibitionRange } from "../modules/scores/workingDayRules.js"
 import { isOvernightWindow, windowTimesFor } from "../modules/checklistDefinitions/lateWindow.js"
 import { runDeadlineMs } from "../modules/checklistInstances/checklistRunEnd.js"
 
@@ -94,6 +94,7 @@ export type GenerationDefinition = {
     activeWeekdays: number[] | null
     occurrenceDays: number[] | null
     endDate: Date | null
+    exhibitionRanges: ExhibitionRange[] | null
     includeOnLeave: boolean
     responseMode: ChecklistResponseMode
     storeIds: string[]
@@ -157,12 +158,14 @@ export const loadDefinitionsForGeneration = async (definitionIds: string[]): Pro
             recurrence: row.recurrence,
             scoringMode: row.scoringMode,
             startDate: row.startDate,
-            opensTime: row.opensTime,
-            cutoffTime: row.cutoffTime,
-            lateUntilTime: row.lateUntilTime,
+            // A roster run spans the whole exhibition, so it has no daily open and close times: it stays open to the end of the last day.
+            opensTime: row.exhibitionRanges?.length ? null : row.opensTime,
+            cutoffTime: row.exhibitionRanges?.length ? null : row.cutoffTime,
+            lateUntilTime: row.exhibitionRanges?.length ? null : row.lateUntilTime,
             activeWeekdays: row.activeWeekdays ?? null,
             occurrenceDays: row.occurrenceDays ?? null,
             endDate: row.endDate ?? null,
+            exhibitionRanges: row.exhibitionRanges?.length ? row.exhibitionRanges : null,
             includeOnLeave: row.includeOnLeave,
             responseMode: row.responseMode,
             storeIds: (storesByDef.get(row.id) ?? []).map((l) => l.storeId),
@@ -449,6 +452,9 @@ const firstWorkingDateInPeriod = async (periodStart: Date, periodEnd: Date): Pro
 // day of the period is a holiday it falls back to the old fully-blocked behaviour below.
 const applyWorkingDayRules = async (definition: GenerationDefinition, period: Period): Promise<GenerationDefinition | null> => {
     if (isPastEndDate(period.periodStart, definition.endDate)) return null
+    if (!isInExhibitions(period.periodStart, definition.exhibitionRanges)) return null
+    // An exhibition runs through holidays, weekly offs and each person's own days off: its one run goes to everyone assigned.
+    if (definition.exhibitionRanges?.length) return definition
     if (!holidayApplies(definition.recurrence)) return definition
     const daily = definition.recurrence === "DAILY"
     const periodStartStr = period.periodStart.toISOString().slice(0, 10)
@@ -510,7 +516,7 @@ export const dropRunsNoLongerWorkingOn = async (dateStr: string): Promise<number
         // Use the definition's real period (not just this one day) so a weekly/monthly run isn't
         // dropped just because the holiday landed on its periodStart day — applyWorkingDayRules can
         // still find a later working day inside that same real period.
-        const realPeriod = getCurrentPeriod(def.recurrence, def.startDate, dayStart, offset, def.occurrenceDays) ?? fakePeriod
+        const realPeriod = getCurrentPeriod(def.recurrence, def.startDate, dayStart, offset, def.occurrenceDays, def.exhibitionRanges) ?? fakePeriod
         const working = await applyWorkingDayRules(def, realPeriod)
         if (working) liveByDef.set(id, { storeIds: new Set(working.storeIds), scopesAt: await buildScopeResolver(working) })
     }
@@ -543,12 +549,12 @@ export const dropRunsNoLongerWorkingOn = async (dateStr: string): Promise<number
 }
 
 export const previousOvernightPeriod = (
-    definition: Pick<GenerationDefinition, "recurrence" | "startDate" | "opensTime" | "cutoffTime" | "occurrenceDays">,
+    definition: Pick<GenerationDefinition, "recurrence" | "startDate" | "opensTime" | "cutoffTime" | "occurrenceDays"> & { exhibitionRanges?: ExhibitionRange[] | null },
     now: Date,
     offsetMinutes: number,
 ): Period | null => {
     if (definition.recurrence !== "DAILY" || !isOvernightWindow(definition.opensTime, definition.cutoffTime)) return null
-    const previous = getCurrentPeriod(definition.recurrence, definition.startDate, new Date(now.getTime() - 24 * 60 * 60 * 1000), offsetMinutes, definition.occurrenceDays)
+    const previous = getCurrentPeriod(definition.recurrence, definition.startDate, new Date(now.getTime() - 24 * 60 * 60 * 1000), offsetMinutes, definition.occurrenceDays, definition.exhibitionRanges)
     if (!previous) return null
     const deadline = runDeadlineMs({ periodStart: previous.periodStart, periodEnd: previous.periodEnd, cutoffTime: definition.cutoffTime, opensTime: definition.opensTime }, offsetMinutes)
     return deadline > now.getTime() ? previous : null
@@ -556,7 +562,7 @@ export const previousOvernightPeriod = (
 
 export const generateInstanceForDefinition = async (definition: GenerationDefinition, now: Date): Promise<{ id: string }[]> => {
     const offset = env.CHECKLIST_TIMEZONE_OFFSET_MINUTES
-    const current = getCurrentPeriod(definition.recurrence, definition.startDate, now, offset, definition.occurrenceDays)
+    const current = getCurrentPeriod(definition.recurrence, definition.startDate, now, offset, definition.occurrenceDays, definition.exhibitionRanges)
     const previous = previousOvernightPeriod(definition, now, offset)
     const periods = [
         current,
@@ -841,7 +847,7 @@ const mergeIntoStartedRun = async (tx: Tx, run: RunRow, working: GenerationDefin
 
 export const syncLiveInstances = async (definition: GenerationDefinition, now: Date): Promise<LiveRunsSummary> => {
     const summary: LiveRunsSummary = { refreshed: 0, updated: 0, kept: 0 }
-    const period = getCurrentPeriod(definition.recurrence, definition.startDate, now, env.CHECKLIST_TIMEZONE_OFFSET_MINUTES, definition.occurrenceDays)
+    const period = getCurrentPeriod(definition.recurrence, definition.startDate, now, env.CHECKLIST_TIMEZONE_OFFSET_MINUTES, definition.occurrenceDays, definition.exhibitionRanges)
     const upcoming = getUpcomingPeriod(definition.recurrence, definition.startDate, now, env.CHECKLIST_TIMEZONE_OFFSET_MINUTES, undefined, definition.occurrenceDays)
 
     const periods = [period, upcoming].filter((p): p is Period => p !== null)

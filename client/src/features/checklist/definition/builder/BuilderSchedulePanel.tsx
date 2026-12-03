@@ -2,20 +2,19 @@ import { canOfferLateWindow, hasScheduleTimeMismatch, isOvernightWindow, isTimed
 import { earlySentence, repeatSentence, startDateHint, windowSentence } from './scheduleSummary';
 import { useMemo, useState, type ReactNode } from 'react';
 import {
-  Store, Repeat, CalendarDays, Plane, CalendarRange, CalendarClock, CalendarCheck, Target, Sun, Clock, AlertCircle, Moon, Check, Sunrise, Sunset, Hourglass, Eye, Info, Search, type LucideIcon,
+  Store, Repeat, CalendarDays, Plane, CalendarRange, CalendarClock, CalendarCheck, Target, Sun, Clock, AlertCircle, Moon, Check, Sunrise, Sunset, Hourglass, Eye, Info, Search, ListPlus, X, type LucideIcon,
 } from 'lucide-react';
 import { Button, DatePicker, InlineError, Input, MonthDayPicker, Skeleton, TimePicker, ToggleChip, WeekdayPicker, formatWeekdays, ordinalDay, weekdayShortName } from '../../../../components';
 import { PICKER_SIZE, RECURRENCE_ORDER, RECURRENCE_REGISTRY } from '../../recurrenceRegistry';
 import { cn } from '@/lib/utils';
 import { useStoresQuery } from '../../hook';
 import { WindowTimeline } from './WindowTimeline';
-import { rangeProblem, summariseRange } from './exhibitionRange';
+import { BLANK_EXHIBITION, rangeProblem, rosterSentence, summariseRange, type ExhibitionDraft } from './exhibitionRange';
+import { ExhibitionRoster } from './ExhibitionRoster';
+import { parseDateStr, toDateStr } from './scheduleDates';
 import { BuilderField as Field, BuilderSection as Section } from './BuilderSection';
 import type { ChecklistRecurrence } from '../../../../api/checklistDefinitions';
 
-const pad2 = (n: number) => String(n).padStart(2, '0');
-const toDateStr = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-const parseDateStr = (v: string) => (v ? new Date(`${v}T00:00:00`) : null);
 
 const RECURRENCE_ICON: Record<ChecklistRecurrence, LucideIcon> = {
   DAILY: Sun,
@@ -78,6 +77,8 @@ interface BuilderSchedulePanelProps {
   onOccurrenceDaysChange: (days: number[]) => void;
   endDate: string;
   onEndDateChange: (value: string) => void;
+  exhibitions: ExhibitionDraft[];
+  onExhibitionsChange: (rows: ExhibitionDraft[]) => void;
   includeOnLeave: boolean;
   onIncludeOnLeaveChange: (value: boolean) => void;
   className?: string;
@@ -114,6 +115,8 @@ export const BuilderSchedulePanel = ({
   onOccurrenceDaysChange,
   endDate,
   onEndDateChange,
+  exhibitions,
+  onExhibitionsChange,
   includeOnLeave,
   onIncludeOnLeaveChange,
   className = '',
@@ -135,11 +138,17 @@ export const BuilderSchedulePanel = ({
   const offerLate = canOfferLateWindow(recurrence, opensTime, cutoffTime);
   const lateProblem = lateWindowProblem(recurrence, opensTime, cutoffTime, lateUntilTime);
   const isOneTime = recurrence === 'ONE_TIME';
-  const timed = isTimedRecurrence(recurrence);
+  const hasRoster = exhibitions.length > 0;
+  const timed = isTimedRecurrence(recurrence) && !hasRoster;
   const early = earlySentence(recurrence);
   const picker = RECURRENCE_REGISTRY[recurrence].picker;
   const range = useMemo(() => summariseRange(startDate, endDate, activeWeekdays), [startDate, endDate, activeWeekdays]);
   const rangeError = rangeProblem(range);
+  const startRoster = () => {
+    onActiveWeekdaysChange([0, 1, 2, 3, 4, 5, 6]);
+    onIncludeOnLeaveChange(true);
+    onExhibitionsChange([{ ...BLANK_EXHIBITION, start: endDate ? startDate : '', end: endDate }]);
+  };
 
   const [storeQuery, setStoreQuery] = useState('');
   const showStoreSearch = chipStores.length > 6;
@@ -319,32 +328,55 @@ export const BuilderSchedulePanel = ({
             title="Exhibition or event"
             hint="Optional. Set a last day and it stops by itself. Nothing to switch off afterwards."
           >
-            <div className="grid grid-cols-1 gap-3 sm:max-w-sm">
-              <Field label="Last day">
-                <div>
-                  <DatePicker
-                    value={parseDateStr(endDate)}
-                    onChange={(d) => onEndDateChange(d ? toDateStr(d) : '')}
-                    minDate={parseDateStr(startDate) ?? undefined}
-                    placeholder="No last day, keeps repeating"
-                    className="w-full"
-                    triggerClassName="w-full"
-                  />
+            {hasRoster ? (
+              <>
+                <Note tone="muted" icon={Info}>
+                  Staff get one checklist for each exhibition, open from its first to its last day. Answers stay as they are across the run. The next exhibition starts a fresh one, and earlier ones stay in history.
+                </Note>
+                <ExhibitionRoster rows={exhibitions} onChange={onExhibitionsChange} activeWeekdays={activeWeekdays} />
+                <div className="w-fit">
+                  <Button variant="ghost" size="sm" onClick={() => onExhibitionsChange([])}>
+                    <X size={14} aria-hidden="true" />
+                    Back to one exhibition
+                  </Button>
                 </div>
-              </Field>
-            </div>
-            <div role="group" aria-label="Exhibition quick setup" className="flex flex-wrap gap-1.5">
-              {[3, 4, 5].map((n) => (
-                <ToggleChip
-                  key={n}
-                  on={!!startDate && endDate === addDays(startDate, n - 1)}
-                  disabled={!startDate}
-                  onClick={() => { onEndDateChange(addDays(startDate, n - 1)); onActiveWeekdaysChange([0, 1, 2, 3, 4, 5, 6]); onIncludeOnLeaveChange(true); }}
-                >
-                  {n}-day exhibition
-                </ToggleChip>
-              ))}
-            </div>
+              </>
+            ) : (
+              <>
+              <div className="grid grid-cols-1 gap-3 sm:max-w-sm">
+                <Field label="Last day">
+                  <div>
+                    <DatePicker
+                      value={parseDateStr(endDate)}
+                      onChange={(d) => onEndDateChange(d ? toDateStr(d) : '')}
+                      minDate={parseDateStr(startDate) ?? undefined}
+                      placeholder="No last day, keeps repeating"
+                      className="w-full"
+                      triggerClassName="w-full"
+                    />
+                  </div>
+                </Field>
+              </div>
+              <div role="group" aria-label="Exhibition quick setup" className="flex flex-wrap gap-1.5">
+                {[3, 4, 5].map((n) => (
+                  <ToggleChip
+                    key={n}
+                    on={!!startDate && endDate === addDays(startDate, n - 1)}
+                    disabled={!startDate}
+                    onClick={() => { onEndDateChange(addDays(startDate, n - 1)); onActiveWeekdaysChange([0, 1, 2, 3, 4, 5, 6]); onIncludeOnLeaveChange(true); }}
+                  >
+                    {n}-day exhibition
+                  </ToggleChip>
+                ))}
+              </div>
+                <div className="w-fit">
+                  <Button variant="outline" size="sm" onClick={startRoster}>
+                    <ListPlus size={14} aria-hidden="true" />
+                    Plan several exhibitions
+                  </Button>
+                </div>
+              </>
+            )}
             <div className="flex flex-col gap-1.5">
               <div className="w-fit">
                 <ToggleChip tone="info" on={includeOnLeave} onClick={() => onIncludeOnLeaveChange(!includeOnLeave)}>
@@ -358,8 +390,8 @@ export const BuilderSchedulePanel = ({
                   : 'People on approved leave are skipped on those days.'}
               </Note>
             </div>
-            {rangeError && <Note tone="danger" icon={AlertCircle}>{rangeError}</Note>}
-            {range.status === 'ok' && (
+            {!hasRoster && rangeError && <Note tone="danger" icon={AlertCircle}>{rangeError}</Note>}
+            {!hasRoster && range.status === 'ok' && (
               <div aria-label="Exhibition run days" className="flex flex-col gap-2 rounded-xl border border-border/60 bg-surface-hover/40 p-3">
                 <span className="t-meta font-display font-semibold text-text">
                   {range.runDays} {range.runDays === 1 ? 'run day' : 'run days'}
@@ -423,11 +455,12 @@ export const BuilderSchedulePanel = ({
         )}
 
         <div className={cn('grid grid-cols-1 gap-3', timed ? cn('sm:grid-cols-2', offerLate ? 'lg:grid-cols-4' : 'lg:grid-cols-3') : 'sm:max-w-sm')}>
-          <Field label={isOneTime ? 'Due date' : 'Start date'} hint={startDateHint(recurrence, startDate)}>
+          <Field label={isOneTime ? 'Due date' : 'Start date'} hint={hasRoster ? 'Set by the first exhibition' : startDateHint(recurrence, startDate)}>
             <DatePicker
               value={parseDateStr(startDate)}
               onChange={(d) => onStartDateChange(d ? toDateStr(d) : '')}
               minDate={isOneTime ? startOfToday() : undefined}
+              disabled={hasRoster}
               placeholder={isOneTime ? 'Pick the due date' : 'Pick a start date'}
               className="w-full"
               triggerClassName="w-full"
@@ -450,7 +483,7 @@ export const BuilderSchedulePanel = ({
           )}
         </div>
 
-        {!timed && (
+        {!timed && !hasRoster && (
           <Note tone="muted" icon={Info}>
             A {RECURRENCE_REGISTRY[recurrence].label.toLowerCase()} checklist shows to staff {RECURRENCE_REGISTRY[recurrence].leadDays} days before its date and is due at the end of that day, so it has no opening hours and no late window. Hours are only for daily and one-time checklists.
           </Note>
@@ -487,7 +520,13 @@ export const BuilderSchedulePanel = ({
             <Repeat size={15} className="mt-0.5 shrink-0 text-primary-600 dark:text-primary-300" aria-hidden="true" />
             {repeatSentence(recurrence, startDate, formatWeekdays(activeWeekdays))}
           </li>
-          {recurrence === 'DAILY' && endDate && (
+          {recurrence === 'DAILY' && hasRoster && (
+            <li className="flex items-start gap-2 t-card font-display font-medium text-text-secondary">
+              <CalendarRange size={15} className="mt-0.5 shrink-0 text-primary-600 dark:text-primary-300" aria-hidden="true" />
+              {rosterSentence(exhibitions, activeWeekdays)}
+            </li>
+          )}
+          {recurrence === 'DAILY' && !hasRoster && endDate && (
             <li className="flex items-start gap-2 t-card font-display font-medium text-text-secondary">
               <CalendarRange size={15} className="mt-0.5 shrink-0 text-primary-600 dark:text-primary-300" aria-hidden="true" />
               Stops after {parseDateStr(endDate)?.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
@@ -495,7 +534,7 @@ export const BuilderSchedulePanel = ({
           )}
           <li className="flex items-start gap-2 t-card font-display font-medium text-text-secondary">
             <Clock size={15} className="mt-0.5 shrink-0 text-primary-600 dark:text-primary-300" aria-hidden="true" />
-            {timed ? windowSentence(opensTime, cutoffTime, isOvernight) : 'Due at the end of the day'}
+            {hasRoster ? 'Open from the first to the last day of each exhibition' : timed ? windowSentence(opensTime, cutoffTime, isOvernight) : 'Due at the end of the day'}
           </li>
           <li className="flex items-start gap-2 t-card font-display font-medium text-text-secondary">
             <Store size={15} className="mt-0.5 shrink-0 text-primary-600 dark:text-primary-300" aria-hidden="true" />
