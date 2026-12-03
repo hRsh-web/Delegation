@@ -61,6 +61,7 @@ const ChecklistTemplateList = lazy(() => import('./features/admin/checklistTempl
 const MyChecklists = lazy(() => import('./features/checklist').then(m => ({ default: m.MyChecklists })));
 const ChecklistInstanceDetail = lazy(() => import('./features/checklist').then(m => ({ default: m.ChecklistInstanceDetail })));
 const ChecklistTemplatesGrid = lazy(() => import('./features/checklist').then(m => ({ default: m.ChecklistTemplatesGrid })));
+const PlaceRulesOverview = lazy(() => import('./features/checklist').then(m => ({ default: m.PlaceRulesOverview })));
 const ChecklistDefinitionDetail = lazy(() => import('./features/checklist').then(m => ({ default: m.ChecklistDefinitionDetail })));
 const ChecklistBuilder = lazy(() => import('./features/checklist').then(m => ({ default: m.ChecklistBuilder })));
 const TeamChecklists = lazy(() => import('./features/checklist').then(m => ({ default: m.TeamChecklists })));
@@ -362,6 +363,7 @@ const router = createBrowserRouter([
               { path: '/admin/org-structure', element: <Navigate to="/admin/directory?tab=structure" replace /> },
               { path: '/admin/checklist-templates', element: <ChecklistTemplateList /> },
               { path: '/admin/scheduled-checklists', element: <ChecklistTemplatesGrid /> },
+              { path: '/admin/place-rules', element: <PlaceRulesOverview /> },
               { path: '/admin/checklist-compliance', element: <Navigate to="/team/fill/compliance" replace /> },
               { path: '/admin/scheduled-checklists/builder', element: <ChecklistBuilder /> },
               { path: '/admin/scheduled-checklists/builder/:definitionId', element: <ChecklistBuilder /> },
