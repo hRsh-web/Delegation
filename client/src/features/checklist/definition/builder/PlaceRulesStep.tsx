@@ -1,20 +1,27 @@
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
-import { Ban, Camera, ChevronDown, ChevronUp, Copy, ImageUp, MapPin, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, Ban, Camera, ChevronDown, ChevronUp, Copy, ImageUp, MapPin, Plus, Trash2 } from 'lucide-react';
 import { Button, Segmented, Switch, ToggleChip } from '../../../../components';
 import { cn } from '@/lib/utils';
-import { useDepartmentsQuery, useStoresQuery } from '../../../tickets/hook';
+import { useAssignableUsersQuery, useDepartmentsQuery, useStoresQuery } from '../../../tickets/hook';
 import { useChecklistDefinitionsQuery } from '../../hook';
 import type { PlaceRule, PlaceRuleSource } from '../../../../api/checklistDefinitions';
 import type { ItemDraft } from '../ChecklistDefinitionItemDraftRow';
 import { questionTypeOf } from './questionTypes';
 import { useEmbeddedBuilder } from './embeddedBuilder';
 import {
-  copyRuleToDrafts, countRules, describeRule, moveRule, newRule, nextDepartmentSelection, ownSettingSummary, type NameLookup, type RuleFilter,
+  copyRuleToDrafts, countAssigneesByDepartment, countRules, describeReach, describeRule, moveRule, newRule,
+  nextDepartmentSelection, ownSettingSummary, ruleReach, type DepartmentCounts, type NameLookup, type RuleFilter, type RuleReach,
 } from './placeRuleModel';
 
 interface PlaceRulesStepProps {
   itemDrafts: ItemDraft[];
   setItemDrafts: Dispatch<SetStateAction<ItemDraft[]>>;
+  /** Who is on this checklist today, so each rule can show how many of them it reaches. */
+  assigneeIds: string[];
+  /** This checklist's own stores, so a rule whose stores don't overlap can say so. */
+  checklistStoreIds: string[];
+  /** Set when editing an existing checklist; lets a rule scoped to other checklists say so. */
+  definitionId?: string;
 }
 
 const SOURCE_OPTIONS: { value: PlaceRuleSource; label: string; icon: typeof Camera; help: string }[] = [
@@ -80,10 +87,13 @@ const FilterPicker = ({ label, allLabel, options, selected, onChange, loading }:
  * Every department as an on/off switch. Empty in the data means "all departments", so when every
  * switch is on the rule is stored as empty again. At least one department must stay on.
  */
-const DepartmentSwitches = ({ options, selected, loading, onChange }: {
+const DepartmentSwitches = ({ options, selected, loading, counts, countsLoading, onChange }: {
   options: Option[];
   selected: string[];
   loading: boolean;
+  /** How many of today's assignees are in each department, so a switch's effect is visible before saving. */
+  counts: DepartmentCounts;
+  countsLoading: boolean;
   onChange: (next: string[]) => void;
 }) => {
   const allIds = useMemo(() => options.map((o) => o.id), [options]);
@@ -111,15 +121,23 @@ const DepartmentSwitches = ({ options, selected, loading, onChange }: {
           {options.map((o) => {
             const checked = on.has(o.id);
             const lastOn = checked && on.size === 1;
+            const count = counts.get(o.id) ?? 0;
+            const empty = checked && !countsLoading && count === 0;
             return (
               <li key={o.id} className="min-w-0">
                 <label className={cn(
-                  'flex min-w-0 items-center justify-between gap-3 rounded-lg border border-border/60 bg-surface px-3 py-2 transition-colors duration-150 hover:border-border-hover',
+                  'flex min-w-0 items-center justify-between gap-3 rounded-lg border px-3 py-2 transition-colors duration-150',
+                  empty ? 'border-warning/40 bg-warning/8' : 'border-border/60 bg-surface hover:border-border-hover',
                   lastOn ? 'cursor-not-allowed' : 'cursor-pointer',
                 )}>
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="line-clamp-2 break-words t-meta font-display font-semibold text-text">{o.name}</span>
-                    <span className="t-meta text-text-muted">{checked ? 'Gets this option' : 'Keeps the question’s own setting'}</span>
+                    <span className={cn('flex items-center gap-1 t-meta', empty ? 'text-warning' : 'text-text-muted')}>
+                      {empty && <AlertTriangle size={11} className="shrink-0" aria-hidden />}
+                      {checked ? 'Gets this option' : 'Keeps the question’s own setting'}
+                      {' · '}
+                      {countsLoading ? 'Loading…' : `${count} assigned`}
+                    </span>
                   </span>
                   <Switch
                     checked={checked}
@@ -141,6 +159,7 @@ const DepartmentSwitches = ({ options, selected, loading, onChange }: {
 
 const RuleCard = ({
   rule, index, total, lookup, options, canCopy, copyOpen, onToggleCopy, onChange, onMove, onRemove, onCopy, otherQuestions,
+  reach, reachLoading, departmentCounts,
 }: {
   rule: PlaceRule;
   index: number;
@@ -155,6 +174,10 @@ const RuleCard = ({
   onRemove: () => void;
   onCopy: (targetKeys: Set<string>) => void;
   otherQuestions: { key: string; label: string }[];
+  /** How many of today's assignees this rule would reach, computed once for every rule (see PlaceRulesStep). */
+  reach: RuleReach;
+  reachLoading: boolean;
+  departmentCounts: DepartmentCounts;
 }) => {
   const [targets, setTargets] = useState<string[]>([]);
   const filters: { key: RuleFilter; label: string; allLabel: string }[] = [
@@ -162,6 +185,7 @@ const RuleCard = ({
     { key: 'storeIds', label: 'Stores', allLabel: 'All stores' },
   ];
   const sourceOption = SOURCE_OPTIONS.find((o) => o.value === rule.source) ?? SOURCE_OPTIONS[1];
+  const reachInfo = describeReach(reach, reachLoading);
 
   return (
     <article aria-label={`Rule ${index + 1}`} className="flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-surface p-4">
@@ -221,12 +245,23 @@ const RuleCard = ({
         options={options.departmentIds}
         selected={rule.departmentIds}
         loading={lookup.loading}
+        counts={departmentCounts}
+        countsLoading={reachLoading}
         onChange={(next) => onChange({ departmentIds: next })}
       />
 
-      <p className="rounded-lg bg-surface-hover/60 px-3 py-2 t-meta text-text-secondary">
-        <span className="font-semibold text-text">Applies to:</span> {describeRule(rule, lookup)}
-      </p>
+      <div className={cn(
+        'flex flex-col gap-1.5 rounded-lg px-3 py-2.5',
+        reachInfo.tone === 'warning' ? 'border border-warning/30 bg-warning/8' : 'bg-surface-hover/60',
+      )}>
+        <p className="t-meta text-text-secondary">
+          <span className="font-semibold text-text">Applies to:</span> {describeRule(rule, lookup)}
+        </p>
+        <p className={cn('flex items-center gap-1.5 t-meta font-display font-medium', reachInfo.tone === 'warning' ? 'text-warning' : 'text-text-muted')}>
+          {reachInfo.tone === 'warning' && <AlertTriangle size={13} className="shrink-0" aria-hidden />}
+          {reachInfo.text}
+        </p>
+      </div>
 
       {copyOpen && (
         <div className="flex flex-col gap-3 border-t border-border/60 pt-4">
@@ -261,11 +296,21 @@ const RuleCard = ({
   );
 };
 
-export const PlaceRulesStep = ({ itemDrafts, setItemDrafts }: PlaceRulesStepProps) => {
+export const PlaceRulesStep = ({ itemDrafts, setItemDrafts, assigneeIds, checklistStoreIds, definitionId }: PlaceRulesStepProps) => {
   const embedded = useEmbeddedBuilder();
   const storesQ = useStoresQuery();
   const departmentsQ = useDepartmentsQuery();
   const checklistsQ = useChecklistDefinitionsQuery({ isActive: true });
+  const usersQ = useAssignableUsersQuery();
+
+  // Built once per render and shared by every rule on every question, so showing the reach for
+  // many rules costs O(assignees) total, not O(assignees) per rule (see ruleReach in placeRuleModel).
+  const departmentCounts = useMemo(() => {
+    const assigned = new Set(assigneeIds);
+    return countAssigneesByDepartment((usersQ.data ?? []).filter((u) => assigned.has(u.id)));
+  }, [usersQ.data, assigneeIds]);
+  const checklistStoreIdSet = useMemo(() => new Set(checklistStoreIds), [checklistStoreIds]);
+  const reachLoading = usersQ.isPending;
 
   const { lookup, options } = useMemo(() => {
     const checklistOptions = (checklistsQ.data?.pages.flatMap((p) => p.data) ?? []).map((c) => ({ id: c.id, name: c.name }));
@@ -400,6 +445,9 @@ export const PlaceRulesStep = ({ itemDrafts, setItemDrafts }: PlaceRulesStepProp
                   onRemove={() => { patchRules(selected.key, (r) => r.filter((_, i) => i !== index)); setCopyOpenIndex(null); }}
                   onCopy={(targetKeys) => setItemDrafts((drafts) => copyRuleToDrafts(drafts, rule, targetKeys))}
                   otherQuestions={numbered.filter((q) => q.key !== selected.key).map((q) => ({ key: q.key, label: `${q.number}. ${q.label}` }))}
+                  reach={ruleReach(rule, departmentCounts, assigneeIds.length, { definitionId, checklistStoreIds: checklistStoreIdSet })}
+                  reachLoading={reachLoading}
+                  departmentCounts={departmentCounts}
                 />
               ))}
               <div>

@@ -93,3 +93,59 @@ export const nextDepartmentSelection = (allIds: readonly string[], selected: rea
   if (current.size === 0) return null;
   return current.size === allIds.length ? [] : allIds.filter((x) => current.has(x));
 };
+
+/** Headcount of today's assignees per department. One pass, shared by every rule on the question. */
+export type DepartmentCounts = ReadonlyMap<string, number>;
+
+export const countAssigneesByDepartment = (assignees: readonly { departmentId: string | null }[]): DepartmentCounts => {
+  const counts = new Map<string, number>();
+  for (const a of assignees) {
+    if (!a.departmentId) continue;
+    counts.set(a.departmentId, (counts.get(a.departmentId) ?? 0) + 1);
+  }
+  return counts;
+};
+
+export interface RuleReach {
+  /** People currently assigned to this checklist that this rule would reach, right now. */
+  matches: number;
+  /** Everyone currently assigned to this checklist. */
+  total: number;
+  /** Set when the rule's own checklist or store filter rules out this checklist before departments matter. */
+  skipped: 'checklist' | 'store' | null;
+}
+
+/**
+ * How many of today's assignees a rule would reach, from a department headcount built once for every
+ * rule on the question (`countAssigneesByDepartment`, O(a) for a assignees). Checking one rule is then
+ * O(1) when it covers every department, else O(k) for its k chosen departments: it never re-scans the
+ * assignee list, so pricing stays flat as more rules are added. c and s below are the rule's own
+ * checklist/store filter sizes, independent of assignee count.
+ */
+export const ruleReach = (
+  rule: Pick<PlaceRule, 'checklistIds' | 'storeIds' | 'departmentIds'>,
+  departmentCounts: DepartmentCounts,
+  total: number,
+  ctx: { definitionId?: string; checklistStoreIds: ReadonlySet<string> },
+): RuleReach => {
+  if (ctx.definitionId && rule.checklistIds.length > 0 && !rule.checklistIds.includes(ctx.definitionId)) {
+    return { matches: 0, total, skipped: 'checklist' };
+  }
+  if (rule.storeIds.length > 0 && ctx.checklistStoreIds.size > 0 && !rule.storeIds.some((id) => ctx.checklistStoreIds.has(id))) {
+    return { matches: 0, total, skipped: 'store' };
+  }
+  if (rule.departmentIds.length === 0) return { matches: total, total, skipped: null };
+  let matches = 0;
+  for (const id of rule.departmentIds) matches += departmentCounts.get(id) ?? 0;
+  return { matches, total, skipped: null };
+};
+
+/** One line for the rule card: how many of today's assignees it reaches, or why it structurally can't. */
+export const describeReach = (reach: RuleReach, loading: boolean): { text: string; tone: 'muted' | 'warning' } => {
+  if (loading) return { text: 'Checking who this reaches…', tone: 'muted' };
+  if (reach.skipped === 'checklist') return { text: 'Its checklists don’t include this one, so it never applies here.', tone: 'warning' };
+  if (reach.skipped === 'store') return { text: 'Its stores don’t overlap this checklist’s, so it never applies here.', tone: 'warning' };
+  if (reach.total === 0) return { text: 'Add people in the Assign step to see who this reaches.', tone: 'muted' };
+  const plural = reach.total === 1 ? 'person' : 'people';
+  return { text: `Reaches ${reach.matches} of ${reach.total} ${plural} assigned to this checklist.`, tone: reach.matches === 0 ? 'warning' : 'muted' };
+};

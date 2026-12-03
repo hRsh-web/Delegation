@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { copyRuleToDrafts, countRules, describeFilter, describeRule, moveRule, nextDepartmentSelection, ownSettingSummary, ruleKey } from './placeRuleModel';
+import {
+  copyRuleToDrafts, countAssigneesByDepartment, countRules, describeFilter, describeReach, describeRule, moveRule,
+  nextDepartmentSelection, ownSettingSummary, ruleKey, ruleReach,
+} from './placeRuleModel';
 import type { PlaceRule } from '../../../../api/checklistDefinitions';
 import type { ItemDraft } from '../ChecklistDefinitionItemDraftRow';
 
@@ -101,5 +104,73 @@ describe('nextDepartmentSelection', () => {
   });
   it('drops ids of departments that no longer exist', () => {
     expect(nextDepartmentSelection(all, ['gone', 'd1'], 'd2', true)).toEqual(['d1', 'd2']);
+  });
+});
+
+describe('countAssigneesByDepartment', () => {
+  it('counts each department once per assignee and skips those with none', () => {
+    const counts = countAssigneesByDepartment([
+      { departmentId: 'd1' }, { departmentId: 'd1' }, { departmentId: 'd2' }, { departmentId: null },
+    ]);
+    expect(counts.get('d1')).toBe(2);
+    expect(counts.get('d2')).toBe(1);
+    expect(counts.get('d3')).toBeUndefined();
+  });
+});
+
+describe('ruleReach', () => {
+  const counts = countAssigneesByDepartment([{ departmentId: 'd1' }, { departmentId: 'd1' }, { departmentId: 'd2' }, { departmentId: null }]);
+  const noStoreFilter = { definitionId: 'this-def', checklistStoreIds: new Set(['s1', 's2']) };
+
+  it('reaches everyone when every filter is empty', () => {
+    expect(ruleReach(rule(), counts, 4, noStoreFilter)).toEqual({ matches: 4, total: 4, skipped: null });
+  });
+
+  it('sums only the chosen departments, without rescanning assignees', () => {
+    expect(ruleReach(rule({ departmentIds: ['d1'] }), counts, 4, noStoreFilter)).toEqual({ matches: 2, total: 4, skipped: null });
+    expect(ruleReach(rule({ departmentIds: ['d1', 'd2'] }), counts, 4, noStoreFilter)).toEqual({ matches: 3, total: 4, skipped: null });
+  });
+
+  it('counts zero for a department nobody assigned is in', () => {
+    expect(ruleReach(rule({ departmentIds: ['d3'] }), counts, 4, noStoreFilter)).toEqual({ matches: 0, total: 4, skipped: null });
+  });
+
+  it('is skipped when the rule only covers other checklists', () => {
+    expect(ruleReach(rule({ checklistIds: ['other-def'] }), counts, 4, noStoreFilter)).toEqual({ matches: 0, total: 4, skipped: 'checklist' });
+  });
+
+  it('is not skipped by checklist when there is no definitionId yet (a new checklist)', () => {
+    expect(ruleReach(rule({ checklistIds: ['other-def'] }), counts, 4, { checklistStoreIds: new Set(['s1']) }).skipped).toBeNull();
+  });
+
+  it('is skipped when the rule only covers stores this checklist is not in', () => {
+    expect(ruleReach(rule({ storeIds: ['s9'] }), counts, 4, noStoreFilter)).toEqual({ matches: 0, total: 4, skipped: 'store' });
+  });
+
+  it('is not skipped by store when the checklist has no stores picked yet', () => {
+    expect(ruleReach(rule({ storeIds: ['s9'] }), counts, 4, { definitionId: 'this-def', checklistStoreIds: new Set() }).skipped).toBeNull();
+  });
+});
+
+describe('describeReach', () => {
+  it('reports progress while loading', () => {
+    expect(describeReach({ matches: 0, total: 0, skipped: null }, true).tone).toBe('muted');
+  });
+  it('explains a structural skip as a warning', () => {
+    expect(describeReach({ matches: 0, total: 5, skipped: 'checklist' }, false).tone).toBe('warning');
+    expect(describeReach({ matches: 0, total: 5, skipped: 'store' }, false).tone).toBe('warning');
+  });
+  it('is muted, not a warning, when nobody is assigned yet', () => {
+    expect(describeReach({ matches: 0, total: 0, skipped: null }, false)).toEqual({
+      text: 'Add people in the Assign step to see who this reaches.', tone: 'muted',
+    });
+  });
+  it('warns when people are assigned but none are reached', () => {
+    expect(describeReach({ matches: 0, total: 3, skipped: null }, false).tone).toBe('warning');
+  });
+  it('is muted and names the count when some are reached', () => {
+    expect(describeReach({ matches: 2, total: 3, skipped: null }, false)).toEqual({
+      text: 'Reaches 2 of 3 people assigned to this checklist.', tone: 'muted',
+    });
   });
 });
