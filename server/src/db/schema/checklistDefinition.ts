@@ -91,9 +91,14 @@ export const YES_NO_VALUES = ['YES', 'NO'] as const;
 /** GALLERY allows picking from the gallery, LIVE requires a camera photo, NA allows not applicable. */
 export const PLACE_RULE_SOURCES = ['GALLERY', 'LIVE', 'NA'] as const;
 export type PlaceRuleSource = (typeof PLACE_RULE_SOURCES)[number];
-/** An empty list in any filter means "all" for that filter. */
+/**
+ * An empty list in any filter means "all" for that filter. `sources` holds at most one of
+ * GALLERY/LIVE (mutually exclusive) plus, independently, NA — e.g. ['GALLERY', 'NA'] allows either
+ * an uploaded photo or marking not applicable. Older rows stored a single `source` string instead;
+ * callers read it through `ruleSources` (placeRules.ts) rather than this field directly.
+ */
 export type PlaceRule = {
-  source: PlaceRuleSource;
+  sources: PlaceRuleSource[];
   checklistIds: string[];
   storeIds: string[];
   departmentIds: string[];

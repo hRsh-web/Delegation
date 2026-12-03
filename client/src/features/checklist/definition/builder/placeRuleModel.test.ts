@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   copyRuleToDrafts, countAssigneesByDepartment, countRules, describeFilter, describeReach, describeRule, moveRule,
-  nextDepartmentSelection, ownSettingSummary, ruleKey, ruleReach,
+  naAllowedOf, nextDepartmentSelection, ownSettingSummary, photoSourceOf, ruleKey, ruleReach, sourcesLabel,
+  withNaAllowed, withPhotoSource,
 } from './placeRuleModel';
 import type { PlaceRule } from '../../../../api/checklistDefinitions';
 import type { ItemDraft } from '../ChecklistDefinitionItemDraftRow';
@@ -10,7 +11,7 @@ import type { ItemDraft } from '../ChecklistDefinitionItemDraftRow';
 const emptyItemDraft = (patch: Partial<ItemDraft> = {}): ItemDraft =>
   ({ key: 'k', requiresLivePhoto: false, allowNotApplicable: false, placeRules: [], ...patch }) as ItemDraft;
 
-const rule = (patch: Partial<PlaceRule> = {}): PlaceRule => ({ source: 'NA', checklistIds: [], storeIds: [], departmentIds: [], ...patch });
+const rule = (patch: Partial<PlaceRule> = {}): PlaceRule => ({ sources: ['NA'], checklistIds: [], storeIds: [], departmentIds: [], ...patch });
 const names = (entries: [string, string][]) => new Map(entries);
 const lookup = { checklists: names([['c1', 'Daily Checklist']]), stores: names([['s1', 'Jatin'], ['s2', 'Ludhiana'], ['s3', 'Patiala']]), departments: new Map<string, string>(), loading: false };
 
@@ -18,8 +19,11 @@ describe('ruleKey', () => {
   it('ignores the order of filter ids', () => {
     expect(ruleKey(rule({ storeIds: ['s1', 's2'] }))).toBe(ruleKey(rule({ storeIds: ['s2', 's1'] })));
   });
-  it('differs when the source differs', () => {
-    expect(ruleKey(rule({ source: 'LIVE' }))).not.toBe(ruleKey(rule({ source: 'NA' })));
+  it('differs when the sources differ', () => {
+    expect(ruleKey(rule({ sources: ['LIVE'] }))).not.toBe(ruleKey(rule({ sources: ['NA'] })));
+  });
+  it('ignores the order of sources', () => {
+    expect(ruleKey(rule({ sources: ['GALLERY', 'NA'] }))).toBe(ruleKey(rule({ sources: ['NA', 'GALLERY'] })));
   });
 });
 
@@ -85,6 +89,29 @@ describe('summaries', () => {
       emptyItemDraft({ placeRules: [rule()] }),
     ];
     expect(countRules(drafts)).toEqual({ questions: 2, rules: 3 });
+  });
+});
+
+describe('source helpers', () => {
+  it('names every allowed option', () => {
+    expect(sourcesLabel(['GALLERY', 'NA'])).toBe('Gallery upload + Not applicable');
+  });
+  it('reads the photo method, defaulting to Gallery', () => {
+    expect(photoSourceOf(['LIVE', 'NA'])).toBe('LIVE');
+    expect(photoSourceOf(['GALLERY'])).toBe('GALLERY');
+    expect(photoSourceOf(['NA'])).toBe('GALLERY');
+  });
+  it('reads whether N/A is allowed', () => {
+    expect(naAllowedOf(['GALLERY', 'NA'])).toBe(true);
+    expect(naAllowedOf(['GALLERY'])).toBe(false);
+  });
+  it('swaps the photo method and keeps N/A', () => {
+    expect(withPhotoSource(['GALLERY', 'NA'], 'LIVE')).toEqual(['LIVE', 'NA']);
+    expect(withPhotoSource(['GALLERY'], 'LIVE')).toEqual(['LIVE']);
+  });
+  it('toggles N/A and keeps the photo method', () => {
+    expect(withNaAllowed(['LIVE'], true)).toEqual(['LIVE', 'NA']);
+    expect(withNaAllowed(['LIVE', 'NA'], false)).toEqual(['LIVE']);
   });
 });
 

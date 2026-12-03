@@ -17,7 +17,9 @@ const timeOfDay = z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Expected HH:m
 const dedupedIdArray = z.array(z.string().min(1)).max(500, "Too many ids").transform((ids) => [...new Set(ids)])
 
 const placeRuleShape = z.object({
-    source: z.enum(PLACE_RULE_SOURCES),
+    sources: z.array(z.enum(PLACE_RULE_SOURCES)).min(1, "Pick at least one answer option").max(2)
+        .transform((v) => [...new Set(v)])
+        .refine((v) => !(v.includes("GALLERY") && v.includes("LIVE")), "Gallery and Live photo can't both be set on the same rule"),
     checklistIds: dedupedIdArray.optional().transform((v) => v ?? []),
     storeIds: dedupedIdArray.optional().transform((v) => v ?? []),
     departmentIds: dedupedIdArray.optional().transform((v) => v ?? []),

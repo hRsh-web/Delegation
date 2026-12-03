@@ -1,4 +1,4 @@
-import type { PlaceRule } from "../../db/schema/checklistDefinition.js";
+import type { PlaceRule, PlaceRuleSource } from "../../db/schema/checklistDefinition.js";
 
 export type PlaceContext = {
     definitionId: string;
@@ -12,6 +12,13 @@ export type PlaceContext = {
 export type DepartmentPolicy = { naAllowed: boolean; galleryAllowed: boolean };
 
 const hasAll = (filter: readonly string[]) => filter.length === 0;
+
+/**
+ * `sources` for a rule, tolerating rows written before multi-select shipped: those stored a single
+ * `source` string instead of a `sources` array. Keeps every other call site free of that distinction.
+ */
+export const ruleSources = (rule: PlaceRule & { source?: PlaceRuleSource }): PlaceRuleSource[] =>
+    rule.sources ?? (rule.source ? [rule.source] : []);
 
 export const placeRuleMatches = (rule: PlaceRule, ctx: PlaceContext): boolean =>
     (hasAll(rule.checklistIds) || rule.checklistIds.includes(ctx.definitionId))
@@ -28,9 +35,12 @@ export const applyPlaceRules = <T extends { requiresLivePhoto: boolean; allowNot
 ): T => {
     const rule = item.placeRules?.find((r) => placeRuleMatches(r, ctx));
     if (rule) {
-        if (rule.source === "GALLERY") return { ...item, requiresLivePhoto: false };
-        if (rule.source === "LIVE") return { ...item, requiresLivePhoto: true };
-        return { ...item, allowNotApplicable: true };
+        const sources = ruleSources(rule);
+        const next = { ...item };
+        if (sources.includes("GALLERY")) next.requiresLivePhoto = false;
+        else if (sources.includes("LIVE")) next.requiresLivePhoto = true;
+        if (sources.includes("NA")) next.allowNotApplicable = true;
+        return next;
     }
     const policy = ctx.policy;
     if (!policy?.naAllowed && !policy?.galleryAllowed) return item;

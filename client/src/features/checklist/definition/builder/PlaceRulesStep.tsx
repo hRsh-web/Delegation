@@ -1,16 +1,17 @@
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
-import { AlertTriangle, Ban, Camera, ChevronDown, ChevronUp, Copy, ImageUp, MapPin, Plus, Trash2 } from 'lucide-react';
-import { Button, Segmented, Switch, ToggleChip } from '../../../../components';
+import { AlertTriangle, Ban, Camera, ChevronDown, ChevronUp, ClipboardList, Copy, ImageUp, MapPin, Plus, Store, Trash2 } from 'lucide-react';
+import { Button, Switch, ToggleChip } from '../../../../components';
 import { cn } from '@/lib/utils';
 import { useAssignableUsersQuery, useDepartmentsQuery, useStoresQuery } from '../../../tickets/hook';
 import { useChecklistDefinitionsQuery } from '../../hook';
-import type { PlaceRule, PlaceRuleSource } from '../../../../api/checklistDefinitions';
+import type { PlaceRule } from '../../../../api/checklistDefinitions';
 import type { ItemDraft } from '../ChecklistDefinitionItemDraftRow';
 import { questionTypeOf } from './questionTypes';
 import { useEmbeddedBuilder } from './embeddedBuilder';
 import {
-  copyRuleToDrafts, countAssigneesByDepartment, countRules, describeReach, describeRule, moveRule, newRule,
-  nextDepartmentSelection, ownSettingSummary, ruleReach, type DepartmentCounts, type NameLookup, type RuleFilter, type RuleReach,
+  copyRuleToDrafts, countAssigneesByDepartment, countRules, describeReach, describeRule, moveRule, naAllowedOf, newRule,
+  nextDepartmentSelection, ownSettingSummary, photoSourceOf, ruleReach, withNaAllowed, withPhotoSource,
+  type DepartmentCounts, type NameLookup, type RuleFilter, type RuleReach,
 } from './placeRuleModel';
 
 interface PlaceRulesStepProps {
@@ -24,10 +25,9 @@ interface PlaceRulesStepProps {
   definitionId?: string;
 }
 
-const SOURCE_OPTIONS: { value: PlaceRuleSource; label: string; icon: typeof Camera; help: string }[] = [
-  { value: 'GALLERY', label: 'Gallery', icon: ImageUp, help: 'Staff can upload a photo from their gallery.' },
-  { value: 'LIVE', label: 'Live photo', icon: Camera, help: 'Staff must take the photo now, with the camera.' },
-  { value: 'NA', label: 'N/A', icon: Ban, help: 'Staff can mark this question not applicable, with a reason.' },
+const PHOTO_OPTIONS: { value: 'GALLERY' | 'LIVE'; label: string; icon: typeof Camera; help: string }[] = [
+  { value: 'GALLERY', label: 'Gallery', icon: ImageUp, help: 'Upload a photo from the gallery.' },
+  { value: 'LIVE', label: 'Live photo', icon: Camera, help: 'Take the photo now, with the camera.' },
 ];
 
 /** Above this many options a filter gets a search box, so 20 checklists stay easy to scan. */
@@ -35,8 +35,9 @@ const SEARCH_AFTER = 8;
 
 interface Option { id: string; name: string }
 
-const FilterPicker = ({ label, allLabel, options, selected, onChange, loading }: {
+const FilterPicker = ({ label, icon: Icon, allLabel, options, selected, onChange, loading }: {
   label: string;
+  icon: typeof ClipboardList;
   allLabel: string;
   options: Option[];
   selected: string[];
@@ -52,9 +53,11 @@ const FilterPicker = ({ label, allLabel, options, selected, onChange, loading }:
   const toggle = (id: string) => onChange(selectedSet.has(id) ? selected.filter((x) => x !== id) : [...selected, id]);
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-border/60 bg-surface-hover/20 p-3.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="t-meta font-display font-semibold text-text-secondary">{label}</span>
+        <span className="flex items-center gap-1.5 t-meta font-display font-semibold text-text-secondary">
+          <Icon size={13} className="shrink-0 text-text-muted" aria-hidden /> {label}
+        </span>
         <span className="t-meta font-display text-text-muted tabular-nums">
           {selected.length === 0 ? allLabel : `${selected.length} chosen`}
         </span>
@@ -180,17 +183,18 @@ const RuleCard = ({
   departmentCounts: DepartmentCounts;
 }) => {
   const [targets, setTargets] = useState<string[]>([]);
-  const filters: { key: RuleFilter; label: string; allLabel: string }[] = [
-    { key: 'checklistIds', label: 'Checklists', allLabel: 'All checklists' },
-    { key: 'storeIds', label: 'Stores', allLabel: 'All stores' },
+  const filters: { key: RuleFilter; label: string; icon: typeof ClipboardList; allLabel: string }[] = [
+    { key: 'checklistIds', label: 'Checklists', icon: ClipboardList, allLabel: 'All checklists' },
+    { key: 'storeIds', label: 'Stores', icon: Store, allLabel: 'All stores' },
   ];
-  const sourceOption = SOURCE_OPTIONS.find((o) => o.value === rule.source) ?? SOURCE_OPTIONS[1];
+  const photoSource = photoSourceOf(rule.sources);
+  const naAllowed = naAllowedOf(rule.sources);
   const reachInfo = describeReach(reach, reachLoading);
 
   return (
-    <article aria-label={`Rule ${index + 1}`} className="flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-surface p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
+    <article aria-label={`Rule ${index + 1}`} className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
+        <div className="flex min-w-0 items-center gap-2.5">
           <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-800 t-meta font-display font-bold text-white tabular-nums">
             {index + 1}
           </span>
@@ -214,17 +218,44 @@ const RuleCard = ({
         </div>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <Segmented
-          label={`Rule ${index + 1}: what staff must do`}
-          value={rule.source}
-          onChange={(source) => onChange({ source })}
-          options={SOURCE_OPTIONS.map((o) => ({ value: o.value, label: o.label, icon: <o.icon size={13} aria-hidden /> }))}
-        />
-        <span className="flex items-center gap-1.5 t-meta text-text-muted">
-          <sourceOption.icon size={13} className="shrink-0" aria-hidden />
-          {sourceOption.help}
-        </span>
+      <div className="flex flex-col gap-2.5 rounded-xl border border-border/60 bg-surface-hover/20 p-3.5">
+        <span className="t-meta font-display font-semibold text-text-secondary">What staff must do</span>
+        <div className="flex flex-wrap gap-2">
+          {PHOTO_OPTIONS.map((o) => {
+            const active = photoSource === o.value;
+            return (
+              <button
+                key={o.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onChange({ sources: withPhotoSource(rule.sources, o.value) })}
+                className={cn(
+                  'flex min-w-[9rem] flex-1 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-primary-500/40',
+                  active ? 'border-primary-500 bg-primary-500/10' : 'border-border/70 bg-surface hover:border-border-hover hover:bg-surface-hover/60',
+                )}
+              >
+                <o.icon size={16} className={cn('shrink-0', active ? 'text-primary-600 dark:text-primary-300' : 'text-text-muted')} aria-hidden />
+                <span className="flex min-w-0 flex-col">
+                  <span className={cn('t-meta font-display font-semibold', active ? 'text-text' : 'text-text-secondary')}>{o.label}</span>
+                  <span className="line-clamp-1 t-meta text-text-muted">{o.help}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <label className={cn(
+          'flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2.5 transition-colors duration-150',
+          naAllowed ? 'border-primary-500/40 bg-primary-500/5' : 'border-border/70 bg-surface hover:border-border-hover',
+        )}>
+          <span className="flex min-w-0 items-center gap-2.5">
+            <Ban size={16} className={cn('shrink-0', naAllowed ? 'text-primary-600 dark:text-primary-300' : 'text-text-muted')} aria-hidden />
+            <span className="flex min-w-0 flex-col">
+              <span className="t-meta font-display font-semibold text-text">Also allow Not applicable</span>
+              <span className="t-meta text-text-muted">Staff can mark it N/A instead, with a reason.</span>
+            </span>
+          </span>
+          <Switch checked={naAllowed} onChange={(next) => onChange({ sources: withNaAllowed(rule.sources, next) })} />
+        </label>
       </div>
 
       <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
@@ -232,6 +263,7 @@ const RuleCard = ({
           <FilterPicker
             key={f.key}
             label={f.label}
+            icon={f.icon}
             allLabel={f.allLabel}
             options={options[f.key]}
             selected={rule[f.key]}
