@@ -83,7 +83,7 @@ export { PageBackButton } from './pageBackButton';
 export { SearchField } from './searchField';
 export { AppliedFilters, AppliedFilterChip } from './appliedFilters';
 export type { AppliedFilter } from './appliedFilters';
-export { StateChip } from './stateChip';
+export { StateChip, StatePill, type StatePillTone } from './stateChip';
 export { CountBadge } from './countBadge';
 export { DueChip, WaitChip } from './dueChip';
 export { StatusBadge } from './statusBadge';

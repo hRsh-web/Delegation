@@ -29,8 +29,8 @@ interface UserCardProps extends UserActionHandlers {
 }
 
 const REACH_STRIP = {
-  all: 'bg-gradient-to-r from-primary-500 to-primary-700 dark:from-primary-400 dark:to-primary-600',
-  department: 'bg-gradient-to-r from-coral-400 to-coral-600 dark:from-coral-400 dark:to-coral-500',
+  all: 'bg-primary-600 dark:bg-primary-400',
+  department: 'bg-coral-500',
   own: '',
 } as const;
 

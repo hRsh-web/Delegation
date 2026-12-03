@@ -1,11 +1,11 @@
 import { memo } from 'react';
 import { Link } from 'react-router';
-import { Building2, CalendarOff, CircleOff, CirclePower, Hash, MapPin, Store as StoreIcon, Users } from 'lucide-react';
+import { CalendarOff, CircleOff, CirclePower, Hash, MapPin } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { CountUp, ENTITY_CARD_CLASS, EntityIconTile, EntityCardActions, Skeleton, formatWeekdays } from '../../../components';
+import { CountUp, ENTITY_CARD_CLASS, EntityCardActions, Skeleton, StatePill, formatWeekdays } from '../../../components';
 import type { Store } from '../../../api/stores';
 import type { ExplorerRow } from '../../../api/scores';
-import { CardChip, ScoreStrip, StatBlock } from '../directory/orgScores';
+import { CardChip, ScoreStrip, STAT_STRIP, StatBlock } from '../directory/orgScores';
 import { scoresHref } from '../directory/orgScoreData';
 
 interface StoreCardProps {
@@ -30,7 +30,6 @@ export const StoreCard = memo(({
   return (
     <article className={cn(ENTITY_CARD_CLASS, 'justify-start gap-3 hover:border-coral-300', !store.isActive && 'bg-surface-hover/30', (isDeleting || isUpdating) && 'opacity-60 pointer-events-none')}>
       <header className="flex items-start gap-3">
-        <EntityIconTile icon={StoreIcon} tone="coral" />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h3 className="min-w-0">
             <Link
@@ -63,9 +62,8 @@ export const StoreCard = memo(({
         </div>
       </header>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className={STAT_STRIP}>
         <StatBlock
-          icon={Users}
           tone="coral"
           label="Staff"
           value={typeof activeCount === 'number' ? <CountUp value={activeCount} fromZero /> : '-'}
@@ -73,7 +71,6 @@ export const StoreCard = memo(({
           loading={activeCount === undefined}
         />
         <StatBlock
-          icon={Building2}
           tone="primary"
           label={departmentCount === 1 ? 'Department' : 'Departments'}
           value={typeof departmentCount === 'number' ? <CountUp value={departmentCount} fromZero /> : '-'}
@@ -81,13 +78,11 @@ export const StoreCard = memo(({
         />
       </div>
 
-      {(!!store.code || !!store.weekOffDays?.length || !store.isActive) && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {store.code && <CardChip icon={Hash} label={store.code} title={`Store code ${store.code}`} />}
-          {!!store.weekOffDays?.length && <CardChip icon={CalendarOff} label={`Off ${formatWeekdays(store.weekOffDays)}`} title="Weekly day off for this store" />}
-          {!store.isActive && <CardChip icon={CircleOff} label="Inactive" />}
-        </div>
-      )}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <StatePill tone={store.isActive ? 'live' : 'off'} label={store.isActive ? 'Active' : 'Inactive'} />
+        {store.code && <CardChip icon={Hash} label={store.code} title={`Store code ${store.code}`} />}
+        {!!store.weekOffDays?.length && <CardChip icon={CalendarOff} label={`Off ${formatWeekdays(store.weekOffDays)}`} title="Weekly day off for this store" />}
+      </div>
 
       <div className="mt-auto">
         <ScoreStrip kind="store" id={store.id} name={store.name} row={score} from={scoreWindow.from} to={scoreWindow.to} failed={scoreWindow.failed} />
@@ -100,16 +95,12 @@ StoreCard.displayName = 'StoreCard';
 export const StoreCardSkeleton = () => (
   <div className={cn(ENTITY_CARD_CLASS, 'justify-start gap-3')} aria-hidden>
     <div className="flex items-start gap-3">
-      <Skeleton className="size-10 rounded-xl shrink-0" />
       <div className="flex flex-col gap-1.5 min-w-0 flex-1 max-w-[70%]">
         <Skeleton className="h-3.5 w-3/4" />
         <Skeleton className="h-3 w-1/2" />
       </div>
     </div>
-    <div className="grid grid-cols-2 gap-2">
-      <Skeleton className="h-14 rounded-xl" />
-      <Skeleton className="h-14 rounded-xl" />
-    </div>
+    <Skeleton className="h-14 rounded-xl" />
     <Skeleton className="h-28 w-full rounded-xl" />
   </div>
 );

@@ -1,7 +1,6 @@
 import { memo } from 'react';
-import { Store as StoreIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ColorIconTile, EntityCardActions, Skeleton, StatusPill, StateChip } from '../../../components';
+import { EntityCardActions, Skeleton, StatusPill } from '../../../components';
 import { TABLE_FRAME_CLASS, TH_CLASS, TH_CORNER_CLASS, TD_CLASS, TR_CLASS, TD_STICKY_CLASS, NUM_CLASS, FIRST_COL_WIDTH_CLASS, activateOnKey } from '../../../components/dataTable';
 import type { Store } from '../../../api/stores';
 import type { PeopleCount } from '../orgCounts';
@@ -59,16 +58,12 @@ const StoreTableComponent = ({
               >
                 <td className={cn(TD_CLASS, TD_STICKY_CLASS, FIRST_COL_WIDTH_CLASS)}>
                   <div className="flex items-center gap-2 min-w-0">
-                    <ColorIconTile icon={StoreIcon} name={s.name} size="sm" />
                     <span
                       className={cn('text-sm font-display font-bold line-clamp-2 leading-snug break-words min-w-0', s.isActive ? 'text-text' : 'text-text-secondary')}
                       title={s.name}
                     >
                       {s.name}
                     </span>
-                    {!s.isActive && (
-                      <StateChip active={false} label="Inactive" size="sm" />
-                    )}
                   </div>
                 </td>
 

@@ -1,11 +1,11 @@
 import { memo } from 'react';
 import { Link } from 'react-router';
-import { Building2, CalendarOff, CircleOff, CirclePower, Crown, ShieldCheck, Store, TriangleAlert, Users } from 'lucide-react';
+import { CalendarOff, CircleOff, CirclePower, Store } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { CountUp, ENTITY_CARD_CLASS, EntityIconTile, EntityCardActions, Skeleton, formatWeekdays } from '../../../components';
+import { CountUp, ENTITY_CARD_CLASS, EntityCardActions, Skeleton, StatePill, formatWeekdays } from '../../../components';
 import type { Department } from '../../../api/departments';
 import type { ExplorerRow } from '../../../api/scores';
-import { CardChip, ScoreStrip, StatBlock } from '../directory/orgScores';
+import { CardChip, ScoreStrip, STAT_STRIP, StatBlock } from '../directory/orgScores';
 import { scoresHref } from '../directory/orgScoreData';
 
 interface DepartmentCardProps {
@@ -31,7 +31,6 @@ export const DepartmentCard = memo(({
   return (
     <article className={cn(ENTITY_CARD_CLASS, 'justify-start gap-3', !department.isActive && 'bg-surface-hover/30', (isDeleting || isUpdating) && 'opacity-60 pointer-events-none')}>
       <header className="flex items-start gap-3">
-        <EntityIconTile icon={Building2} tone="primary" />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h3 className="min-w-0">
             <Link
@@ -68,9 +67,8 @@ export const DepartmentCard = memo(({
         </div>
       </header>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className={STAT_STRIP}>
         <StatBlock
-          icon={Users}
           tone="primary"
           label={activeCount === 1 ? 'Member' : 'Members'}
           value={typeof activeCount === 'number' ? <CountUp value={activeCount} fromZero /> : '-'}
@@ -78,7 +76,6 @@ export const DepartmentCard = memo(({
           loading={activeCount === undefined}
         />
         <StatBlock
-          icon={headName ? Crown : department.headOptional ? ShieldCheck : TriangleAlert}
           tone={headName ? 'success' : department.headOptional ? 'neutral' : 'warning'}
           label="Head"
           value={headName ?? (department.headOptional ? 'Not needed' : 'No head')}
@@ -86,12 +83,10 @@ export const DepartmentCard = memo(({
         />
       </div>
 
-      {(!!department.weekOffDays?.length || !department.isActive) && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {!!department.weekOffDays?.length && <CardChip icon={CalendarOff} label={`Off ${formatWeekdays(department.weekOffDays)}`} title="Weekly day off for this department" />}
-          {!department.isActive && <CardChip icon={CircleOff} label="Inactive" />}
-        </div>
-      )}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <StatePill tone={department.isActive ? 'live' : 'off'} label={department.isActive ? 'Active' : 'Inactive'} />
+        {!!department.weekOffDays?.length && <CardChip icon={CalendarOff} label={`Off ${formatWeekdays(department.weekOffDays)}`} title="Weekly day off for this department" />}
+      </div>
 
       <div className="mt-auto">
         <ScoreStrip kind="department" id={department.id} name={department.name} row={score} from={scoreWindow.from} to={scoreWindow.to} failed={scoreWindow.failed} />
@@ -104,16 +99,12 @@ DepartmentCard.displayName = 'DepartmentCard';
 export const DepartmentCardSkeleton = () => (
   <div className={cn(ENTITY_CARD_CLASS, 'justify-start gap-3')} aria-hidden>
     <div className="flex items-start gap-3">
-      <Skeleton className="size-10 rounded-xl shrink-0" />
       <div className="flex flex-col gap-1.5 min-w-0 flex-1 max-w-[70%]">
         <Skeleton className="h-3.5 w-3/4" />
         <Skeleton className="h-3 w-1/2" />
       </div>
     </div>
-    <div className="grid grid-cols-2 gap-2">
-      <Skeleton className="h-14 rounded-xl" />
-      <Skeleton className="h-14 rounded-xl" />
-    </div>
+    <Skeleton className="h-14 rounded-xl" />
     <Skeleton className="h-28 w-full rounded-xl" />
   </div>
 );
