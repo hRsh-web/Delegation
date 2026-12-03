@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Pencil } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../../components/ui/dialog';
 import { ChecklistProgressBar, SlidingTabs, type SlidingTabOption } from '../../../components';
 import { cn } from '@/lib/utils';
@@ -74,7 +73,7 @@ const QuickBody = ({ definition, initialTab, onClose }: { definition: ChecklistD
   const [tab, setTab] = useState<QuickTab>(initialTab);
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 border-b border-border/60 px-4 py-3.5 pr-14 sm:px-5 sm:py-4 sm:pr-16">
+      <div className="flex flex-none flex-wrap items-center gap-x-3 gap-y-2.5 border-b border-border/60 px-4 py-3.5 pr-14 sm:px-5 sm:py-4 sm:pr-16">
         <ChecklistIconTile icon={CHECKLIST_ICON_MAP[definition.icon]} name={definition.name} size="dot" />
         <div className="min-w-0 flex-1">
           <DialogTitle className="line-clamp-2 font-display text-base font-bold leading-snug text-text" title={definition.name}>
@@ -84,18 +83,14 @@ const QuickBody = ({ definition, initialTab, onClose }: { definition: ChecklistD
         </div>
         <SlidingTabs<QuickTab> label="Checklist view" value={tab} options={TABS} onChange={setTab} size="sm" />
       </div>
-      <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-5">
+      {/* The only scroll area. The header above stays put, and the editor's own header and save bar stick inside it. */}
+      <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">
         {tab === 'scores' ? (
-          <ScoresPanel definition={definition} />
-        ) : (
-          <div className="flex min-w-0 flex-col gap-3">
-            <span className="flex items-center gap-1.5 t-meta font-semibold text-text-muted">
-              <Pencil className="size-3.5 shrink-0" aria-hidden /> Editing saves straight to this checklist
-            </span>
-            <div className="min-w-0">
-              <ChecklistBuilder definitionId={definition.id} onDone={onClose} />
-            </div>
+          <div className="p-4 sm:p-5">
+            <ScoresPanel definition={definition} />
           </div>
+        ) : (
+          <ChecklistBuilder definitionId={definition.id} onDone={onClose} embedded />
         )}
       </div>
     </div>
@@ -105,7 +100,8 @@ const QuickBody = ({ definition, initialTab, onClose }: { definition: ChecklistD
 /** Opens from a card on the list page, so scores and edits happen without leaving it. */
 export const ChecklistQuickView = ({ definition, initialTab = 'scores', onClose }: ChecklistQuickViewProps) => (
   <Dialog open={definition !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
-    <DialogContent className="flex max-h-[92dvh] w-[calc(100vw-1.5rem)] min-w-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
+    {/* One height for both tabs, so switching between Scores and Edit never resizes the dialog. */}
+    <DialogContent className="flex h-[92dvh] w-[calc(100vw-1.5rem)] min-w-0 flex-col gap-0 overflow-hidden p-0 sm:h-[min(86dvh,48rem)] sm:max-w-4xl">
       {definition && <QuickBody key={definition.id} definition={definition} initialTab={initialTab} onClose={onClose} />}
     </DialogContent>
   </Dialog>

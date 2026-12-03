@@ -8,11 +8,10 @@ interface Props {
   isCopying: boolean;
   existing?: ChecklistDefinition;
   copySource?: ChecklistDefinition;
-  stepLabel: string;
   onBack: () => void;
 }
 
-export const BuilderHeader = ({ isEditing, isCopying, existing, copySource, stepLabel, onBack }: Props) => (
+export const BuilderHeader = ({ isEditing, isCopying, existing, copySource, onBack }: Props) => (
   <>
     <div className="hidden sm:block">
       <Breadcrumbs
@@ -21,7 +20,6 @@ export const BuilderHeader = ({ isEditing, isCopying, existing, copySource, step
           { label: 'Admin', to: '/admin' },
           { label: 'Recurring Checklists', to: '/admin/scheduled-checklists' },
           { label: isEditing && existing ? existing.name : isCopying ? 'Duplicate Checklist' : 'New Checklist' },
-          { label: stepLabel },
         ]}
       />
     </div>

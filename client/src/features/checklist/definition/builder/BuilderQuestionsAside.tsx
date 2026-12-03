@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { PANEL_CLASS } from '../../../../components';
 import { QuestionTypePalette } from './QuestionTypePalette';
+import { useEmbeddedBuilder } from './embeddedBuilder';
 import { ChecklistPhonePreview } from './ChecklistPhonePreview';
 import type { ItemDraft } from '../ChecklistDefinitionItemDraftRow';
 
@@ -19,9 +20,11 @@ const TRIGGER = 'flex-1 gap-1.5 rounded-full t-meta font-display font-semibold m
 
 export const BuilderQuestionsAside = ({ onAdd, storeIds, name, itemDrafts, activeKey }: BuilderQuestionsAsideProps) => {
   const [tab, setTab] = useState<'add' | 'preview'>('add');
+  // Inside the dialog the body is the only scroll area, so the aside stays in the flow.
+  const embedded = useEmbeddedBuilder();
 
   return (
-    <div className={cn(PANEL_CLASS, 'order-last xl:order-first p-4 xl:sticky xl:top-4 xl:max-h-[calc(100dvh_-_9rem)] flex flex-col gap-3 min-h-0 shadow-inner bg-gradient-to-b from-surface to-surface-hover/30')}>
+    <div className={cn(PANEL_CLASS, 'order-last xl:order-first p-4 flex flex-col gap-3 min-h-0 shadow-inner bg-gradient-to-b from-surface to-surface-hover/30', !embedded && 'xl:sticky xl:top-4 xl:max-h-[calc(100dvh_-_9rem)]')}>
       <Tabs value={tab} onValueChange={(v) => setTab(v as 'add' | 'preview')} className="flex min-h-0 flex-1 flex-col gap-3">
         <TabsList className="w-full shrink-0 rounded-full p-1 shadow-xs">
           <TabsTrigger value="add" className={TRIGGER}>
@@ -34,7 +37,7 @@ export const BuilderQuestionsAside = ({ onAdd, storeIds, name, itemDrafts, activ
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="add" className="min-h-0 xl:overflow-y-auto">
+        <TabsContent value="add" className={cn('min-h-0', !embedded && 'xl:overflow-y-auto')}>
           <QuestionTypePalette onAdd={onAdd} storeIds={storeIds} compact />
         </TabsContent>
 

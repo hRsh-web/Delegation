@@ -3,6 +3,7 @@ import { useParams, useNavigate, useSearchParams } from 'react-router';
 import { motion, useReducedMotion } from 'framer-motion';
 import { toast } from 'sonner';
 import { ArrowLeft, ClipboardX, Smartphone } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import {
   EmptyState, IconChip, InlineError, PANEL_CLASS,
   Segmented,
@@ -38,6 +39,7 @@ import { BuilderStepper } from './wizard/BuilderStepper';
 import { BuilderStepFrame } from './wizard/BuilderStepFrame';
 import { BuilderReviewStep } from './wizard/BuilderReviewStep';
 import { BuilderFooter } from './wizard/BuilderFooter';
+import { EmbeddedBuilderContext } from './embeddedBuilder';
 import { BuilderHeader } from './BuilderHeader';
 import { BuilderSkeleton } from './BuilderSkeleton';
 import { useUnsavedChangesGuard } from './useUnsavedChangesGuard';
@@ -53,14 +55,19 @@ import { normalizeItemOrder, cloneItemDraft, MAX_CHECKLIST_ITEMS } from '../item
 import { BuilderItemsList } from './BuilderItemsList';
 import type { ChecklistDefinition, ChecklistRecurrence, ChecklistScoringMode, ChecklistIcon, ChecklistResponseMode } from '../../../../api/checklistDefinitions';
 
+/** Quick, decelerating: the shared 150-200ms curve for step changes. */
+const STEP_EASE: [number, number, number, number] = [0.2, 0, 0, 1];
+
 interface ChecklistBuilderProps {
   /** Set when the builder opens inside a dialog on the list page. The route supplies it otherwise. */
   definitionId?: string;
   /** Set when embedded: called instead of navigating away, once the builder saves or leaves. */
   onDone?: () => void;
+  /** Inside a dialog: the dialog body scrolls, so the header and footer stick to it instead of the page. */
+  embedded?: boolean;
 }
 
-export const ChecklistBuilder = ({ definitionId: embeddedId, onDone }: ChecklistBuilderProps = {}) => {
+export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = false }: ChecklistBuilderProps = {}) => {
   const { definitionId: routeId } = useParams();
   const definitionId = embeddedId ?? routeId;
   const isEditing = !!definitionId;
@@ -110,6 +117,15 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone }: Checklist
   });
   const [maxStepReached, setMaxStepReached] = useState(step);
   const [direction, setDirection] = useState<1 | -1>(1);
+  const stepTopRef = useRef<HTMLDivElement>(null);
+  const stepMountedRef = useRef(false);
+  // Inside the dialog the body is the scroll container, so a new step opens at its top.
+  useEffect(() => {
+    if (!stepMountedRef.current) { stepMountedRef.current = true; return; }
+    if (!embedded) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    stepTopRef.current?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+  }, [step, embedded]);
 
   const goToStep = (index: number) => {
     setDirection(index > step ? 1 : -1);
@@ -756,24 +772,32 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone }: Checklist
   };
 
   return (
-    <div className="flex flex-col gap-3 sm:gap-6 w-full py-1 sm:py-4">
-      <BuilderHeader
-        isEditing={isEditing}
-        isCopying={isCopying}
-        existing={existing}
-        copySource={copySource}
-        stepLabel={STEPS[step].label}
-        onBack={() => leave('/admin/scheduled-checklists')}
-      />
+    <EmbeddedBuilderContext.Provider value={embedded}>
+    <div className={embedded ? 'flex min-w-0 flex-col' : 'flex flex-col gap-3 sm:gap-6 w-full py-1 sm:py-4'}>
+      {!embedded && (
+        <BuilderHeader
+          isEditing={isEditing}
+          isCopying={isCopying}
+          existing={existing}
+          copySource={copySource}
+          onBack={() => leave('/admin/scheduled-checklists')}
+        />
+      )}
 
-      <div className={PANEL_CLASS}>
-        <div className="flex flex-col gap-3 px-4 sm:px-6 pt-2 sm:pt-5 pb-2 sm:pb-4 border-b border-border/60 bg-muted/20 rounded-t-2xl">
-          <div className="flex items-center gap-2 sm:hidden min-w-0">
+      <div className={embedded ? 'flex min-w-0 flex-col' : PANEL_CLASS}>
+        <div
+          className={cn(
+            embedded
+              ? 'sticky top-0 z-20 flex flex-col gap-3 border-b border-border/60 bg-surface px-4 py-3 sm:px-5'
+              : 'flex flex-col gap-3 px-4 sm:px-6 pt-2 sm:pt-5 pb-2 sm:pb-4 border-b border-border/60 bg-muted/20 rounded-t-2xl',
+          )}
+        >
+          {!embedded && <div className="flex items-center gap-2 sm:hidden min-w-0">
             <span className="line-clamp-1 t-card font-display font-bold text-text">{name.trim() || (isEditing ? existing?.name : 'New checklist')}</span>
             {isEditing && existing && (
               <IconChip icon={false} label={STATE_LABEL[definitionState(existing)]} labelClassName={existing.isActive ? 'text-success' : 'text-warning'} className="shrink-0" />
             )}
-          </div>
+          </div>}
           <BuilderStepper
             steps={stepItems}
             current={step}
@@ -781,19 +805,20 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone }: Checklist
             allUnlocked={isEditing || isCopying}
             isStepValid={isStepValid}
             onSelect={goToStep}
-            onExit={() => leave('/admin/scheduled-checklists')}
+            onExit={embedded ? undefined : () => leave('/admin/scheduled-checklists')}
           />
         </div>
 
-        <div className="flex flex-col gap-6 sm:gap-8 px-4 pt-4 pb-0 sm:px-8 sm:pt-8">
+        <div className={embedded ? 'flex flex-col gap-6 px-4 pt-4 sm:px-5 sm:pt-5' : 'flex flex-col gap-6 sm:gap-8 px-4 pt-4 pb-0 sm:px-8 sm:pt-8'}>
           <motion.div
             key={step}
+            ref={stepTopRef}
             initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: direction * 24 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: shouldReduceMotion ? 0.05 : 0.2, ease: 'easeOut' }}
+            transition={{ duration: shouldReduceMotion ? 0.05 : 0.2, ease: STEP_EASE }}
             /* The footer below is sticky and floats over whatever precedes it, so the step keeps
                a footer's worth of room underneath and never ends beneath it. */
-            className="pb-28"
+            className={embedded ? 'scroll-mt-36 pb-6' : 'pb-28'}
           >
             {renderStep()}
           </motion.div>
@@ -824,5 +849,6 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone }: Checklist
         </div>
       </div>
     </div>
+    </EmbeddedBuilderContext.Provider>
   );
 };
