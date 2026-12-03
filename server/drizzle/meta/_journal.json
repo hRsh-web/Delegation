@@ -813,6 +813,13 @@
       "when": 1793869200000,
       "tag": "0115_checklist_instance_recycle",
       "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "5",
+      "when": 1793955600000,
+      "tag": "0116_item_place_rules",
+      "breakpoints": true
     }
   ]
 }

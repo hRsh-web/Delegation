@@ -8,7 +8,7 @@ import { ItemTypeConfigFields } from './builder/ItemTypeConfigFields';
 import { draftProblem, patchForTypeSwitch } from '../questionTypes/model';
 import { QuestionTypeMenu } from './builder/QuestionTypeMenu';
 import { GROUP_ACCENT, GROUP_TILE, questionTypeOf, type QuestionTypeEntry } from './builder/questionTypes';
-import type { ChecklistItemType, ChecklistConditionalAction } from '../../../api/checklistDefinitions';
+import type { ChecklistItemType, ChecklistConditionalAction, PlaceRule } from '../../../api/checklistDefinitions';
 
 export type ItemDraft = {
   key: string;
@@ -22,6 +22,7 @@ export type ItemDraft = {
   referenceImageUrl: string;
   isCritical: boolean;
   allowNotApplicable: boolean;
+  placeRules: PlaceRule[];
   itemType: ChecklistItemType;
   auditUserIds: string[];
   accessories: string[];
@@ -61,6 +62,7 @@ export const emptyItemDraft = (): ItemDraft => ({
   referenceImageUrl: '',
   isCritical: false,
   allowNotApplicable: true,
+  placeRules: [],
   itemType: 'STANDARD',
   auditUserIds: [],
   accessories: [],

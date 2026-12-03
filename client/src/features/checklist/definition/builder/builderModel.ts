@@ -19,6 +19,7 @@ export const toItemDraft = (item: ChecklistDefinitionItem): ItemDraft => ({
   referenceImageUrl: item.referenceImageUrl ?? '',
   isCritical: item.isCritical ?? false,
   allowNotApplicable: item.allowNotApplicable ?? true,
+  placeRules: item.placeRules ?? [],
   itemType: item.itemType,
   auditUserIds: item.auditUserIds,
   accessories: item.accessories,
@@ -74,6 +75,7 @@ export const buildItemPayloads = (
       referenceImageUrl: d.referenceImageUrl || null,
       isCritical: d.isCritical,
       allowNotApplicable: d.allowNotApplicable,
+      placeRules: d.placeRules.length ? d.placeRules : null,
       itemType: d.itemType,
       ...draftPayload(d, { storePersonIds }),
     }));

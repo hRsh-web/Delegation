@@ -88,6 +88,17 @@ export const CHECKLIST_CONDITIONAL_ACTIONS = [
 
 export const YES_NO_VALUES = ['YES', 'NO'] as const;
 
+/** GALLERY allows picking from the gallery, LIVE requires a camera photo, NA allows not applicable. */
+export const PLACE_RULE_SOURCES = ['GALLERY', 'LIVE', 'NA'] as const;
+export type PlaceRuleSource = (typeof PLACE_RULE_SOURCES)[number];
+/** An empty list in any filter means "all" for that filter. */
+export type PlaceRule = {
+  source: PlaceRuleSource;
+  checklistIds: string[];
+  storeIds: string[];
+  departmentIds: string[];
+};
+
 export const checklistDefinitions = mysqlTable(
   'ChecklistDefinition',
   {
@@ -181,6 +192,8 @@ export const checklistDefinitionItems = mysqlTable(
     referenceImageUrl: varchar('referenceImageUrl', { length: 2048 }),
     isCritical: boolean('isCritical').notNull().default(false),
     allowNotApplicable: boolean('allowNotApplicable').notNull().default(true),
+    /** Per-place overrides of the photo source and N/A, first match wins. Null means the question's own settings. */
+    placeRules: json('placeRules').$type<PlaceRule[]>(),
     itemType: mysqlEnum('itemType', CHECKLIST_ITEM_TYPES).notNull().default('STANDARD'),
     accessories: json('accessories').$type<string[]>(),
     accessoriesFemale: json('accessoriesFemale').$type<string[]>(),

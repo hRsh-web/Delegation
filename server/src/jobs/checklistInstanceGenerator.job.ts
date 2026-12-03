@@ -25,7 +25,8 @@ import {
     stores,
 } from "../db/schema/index.js"
 import { effectiveWeekOff } from "../modules/users/orgWeekOff.js"
-import type { ChecklistRecurrence, ChecklistResponseMode, ChecklistScoringMode } from "../db/schema/checklistDefinition.js"
+import type { ChecklistRecurrence, ChecklistResponseMode, ChecklistScoringMode, PlaceRule } from "../db/schema/checklistDefinition.js"
+import { applyPlaceRules } from "../modules/checklistDefinitions/placeRules.js"
 import type { Gender } from "../db/schema/core.js"
 import { getCurrentPeriod, getUpcomingPeriod, UPCOMING_LEAD_DAYS, type Period } from "../utils/period.js"
 import { env } from "../config/env.js"
@@ -54,6 +55,7 @@ type GenerationItem = {
     referenceImageUrl: string | null
     isCritical: boolean
     allowNotApplicable: boolean
+    placeRules: PlaceRule[] | null
     itemType: (typeof checklistDefinitionItems.$inferSelect)["itemType"]
     accessories: string[] | null
     accessoriesFemale: string[] | null
@@ -288,6 +290,20 @@ const stampAuditPeople = async (tx: Tx, itemId: string, userIds: string[], item:
     }
 }
 
+/** Applies each question's place rules for one run: the store, and the departments of the people it is for. */
+const withPlaceRules = async (
+    tx: Tx,
+    items: GenerationItem[],
+    ctx: { definitionId: string; storeId: string; assigneeIds: string[] },
+): Promise<GenerationItem[]> => {
+    if (!items.some((item) => item.placeRules?.length)) return items
+    const people = ctx.assigneeIds.length
+        ? await tx.select({ departmentId: users.departmentId }).from(users).where(inArray(users.id, ctx.assigneeIds))
+        : []
+    const departmentIds = people.flatMap((p) => (p.departmentId ? [p.departmentId] : []))
+    return items.map((item) => applyPlaceRules(item, { definitionId: ctx.definitionId, storeId: ctx.storeId, departmentIds }))
+}
+
 const stampItems = async (tx: Tx, instanceId: string, items: GenerationItem[]) => {
     if (!items.length) return
 
@@ -311,9 +327,10 @@ const stampItems = async (tx: Tx, instanceId: string, items: GenerationItem[]) =
     }
 }
 
-const stampInstanceContents = async (tx: Tx, instanceId: string, definition: GenerationDefinition) => {
+const stampInstanceContents = async (tx: Tx, instanceId: string, definition: GenerationDefinition, storeId: string) => {
     await stampPeople(tx, instanceId, definition)
-    await stampItems(tx, instanceId, definition.items)
+    const items = await withPlaceRules(tx, definition.items, { definitionId: definition.id, storeId, assigneeIds: definition.assigneeIds })
+    await stampItems(tx, instanceId, items)
 }
 
 export type RunScope = { key: string; assigneeIds: string[]; title: string }
@@ -389,7 +406,7 @@ const generateInstanceForStore = async (
                 generatedAt: now,
             })
 
-            await stampInstanceContents(tx, instanceId, { ...definition, assigneeIds: scope.assigneeIds })
+            await stampInstanceContents(tx, instanceId, { ...definition, assigneeIds: scope.assigneeIds }, storeId)
         })
     } catch (err) {
         if (isDuplicateEntryError(err)) return null
@@ -768,7 +785,8 @@ const mergeIntoStartedRun = async (tx: Tx, run: RunRow, working: GenerationDefin
     const itemHasWork = (i: InstanceItemRow) =>
         itemHasAnswer(i) || itemsWithImages.has(i.id) || (submissionsByItem.get(i.id) ?? []).some(submissionHasWork)
 
-    const { pairs, unmatchedRun, newDefs } = matchRunItems(runItems, working.items)
+    const ruledItems = await withPlaceRules(tx, working.items, { definitionId: working.id, storeId: run.storeId, assigneeIds: working.assigneeIds })
+    const { pairs, unmatchedRun, newDefs } = matchRunItems(runItems, ruledItems)
 
     for (const { run: item, def } of pairs) {
         let auditAllDone: boolean | null = null
@@ -866,7 +884,7 @@ export const syncLiveInstances = async (definition: GenerationDefinition, now: D
                 await tx.delete(checklistInstanceAssignees).where(eq(checklistInstanceAssignees.instanceId, id))
                 await tx.delete(checklistInstanceReviewers).where(eq(checklistInstanceReviewers.instanceId, id))
                 await tx.delete(checklistInstanceItems).where(eq(checklistInstanceItems.instanceId, id))
-                await stampInstanceContents(tx, id, scoped)
+                await stampInstanceContents(tx, id, scoped, run.storeId)
                 return { kind: "refreshed" as const, storeId: run.storeId }
             })
             if (!outcome) continue

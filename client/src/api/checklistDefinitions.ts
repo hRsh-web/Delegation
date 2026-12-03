@@ -23,6 +23,15 @@ export type ChecklistConditionalAction = 'REQUIRE_PHOTO' | 'ASK_REASON' | 'CREAT
 
 export type ChecklistResponseMode = 'SHARED' | 'PER_DEPARTMENT' | 'PER_USER';
 
+/** GALLERY allows the gallery, LIVE requires a camera photo, NA allows not applicable. An empty filter list means all. */
+export type PlaceRuleSource = 'GALLERY' | 'LIVE' | 'NA';
+export type PlaceRule = {
+  source: PlaceRuleSource;
+  checklistIds: string[];
+  storeIds: string[];
+  departmentIds: string[];
+};
+
 export type ChecklistDefinitionItem = {
   id: string;
   label: string;
@@ -36,6 +45,7 @@ export type ChecklistDefinitionItem = {
   referenceImageUrl?: string | null;
   isCritical: boolean;
   allowNotApplicable?: boolean;
+  placeRules?: PlaceRule[] | null;
   itemType: ChecklistItemType;
   auditUserIds: string[];
   accessories: string[];
@@ -111,6 +121,7 @@ export type CreateChecklistDefinitionItemPayload = {
   referenceImageUrl?: string | null;
   isCritical?: boolean;
   allowNotApplicable?: boolean;
+  placeRules?: PlaceRule[] | null;
   itemType?: ChecklistItemType;
   auditUserIds?: string[];
   accessories?: string[];
