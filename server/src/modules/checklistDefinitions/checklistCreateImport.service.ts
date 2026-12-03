@@ -138,7 +138,7 @@ const HEADER_ALIASES: Record<string, keyof Omit<CreateImportRawRow, "rowIndex">>
 const EMPTY_ITEM_DEFAULTS = {
     floor: undefined, sectionOwnerId: undefined,
     section: undefined, maxImageCount: undefined, requiresLivePhoto: undefined, referenceImageUrl: undefined,
-    isCritical: undefined, allowNotApplicable: undefined, itemType: undefined, auditUserIds: undefined,
+    isCritical: undefined, allowNotApplicable: undefined, placeRules: undefined, itemType: undefined, auditUserIds: undefined,
     accessories: undefined, accessoriesFemale: undefined, accessoriesMale: undefined, accessoriesByType: undefined,
     criticalAccessories: undefined, accessoryPoints: undefined, auditPhotoOnlyOnMiss: undefined,
     numberEntryUnit: undefined, numberEntryMin: undefined, numberEntryMax: undefined, ratingScale: undefined,

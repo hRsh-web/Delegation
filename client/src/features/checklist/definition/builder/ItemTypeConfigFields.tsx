@@ -7,6 +7,7 @@ import { UserBulkPicker } from '../../UserBulkPicker';
 import { ConditionalLogicPanel } from './ConditionalLogicPanel';
 import { GoodAnswerPicker } from './GoodAnswerPicker';
 import { PhotoRulesPanel } from './PhotoRulesPanel';
+import { PlaceRulesPanel } from './PlaceRulesPanel';
 import { HiddenPeopleNotice } from './HiddenPeopleNotice';
 import { peopleCount, splitByVisible } from './useStorePeople';
 import { isScorableType } from '../../questionTypes/model';
@@ -404,5 +405,5 @@ const NotApplicableField = ({ draft, onChange }: ItemTypeFieldsProps) => (
 
 export const ItemTypeConfigFields = (props: ItemTypeFieldsProps) => {
   const Renderer = FIELDS_BY_TYPE[props.draft.itemType];
-  return <>{Renderer(props)}<AcceptableFields {...props} /><CriticalField {...props} /><NotApplicableField {...props} /></>;
+  return <>{Renderer(props)}<AcceptableFields {...props} /><CriticalField {...props} /><NotApplicableField {...props} /><PlaceRulesPanel draft={props.draft} onChange={props.onChange} /></>;
 };
