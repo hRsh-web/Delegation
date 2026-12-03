@@ -9,22 +9,12 @@ import {
     CHECKLIST_ITEM_TYPES,
     CHECKLIST_CONDITIONAL_ACTIONS,
     YES_NO_VALUES,
-    PLACE_RULE_SOURCES,
 } from "../../db/schema/checklistDefinition.js"
 
 const timeOfDay = z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Expected HH:mm")
 
 const dedupedIdArray = z.array(z.string().min(1)).max(500, "Too many ids").transform((ids) => [...new Set(ids)])
 
-const placeRuleShape = z.object({
-    sources: z.array(z.enum(PLACE_RULE_SOURCES)).min(1, "Pick at least one answer option").max(2)
-        .transform((v) => [...new Set(v)])
-        .refine((v) => !(v.includes("GALLERY") && v.includes("LIVE")), "Gallery and Live photo can't both be set on the same rule"),
-    checklistIds: dedupedIdArray.optional().transform((v) => v ?? []),
-    storeIds: dedupedIdArray.optional().transform((v) => v ?? []),
-    departmentIds: dedupedIdArray.optional().transform((v) => v ?? []),
-})
-const placeRulesSchema = z.array(placeRuleShape).max(20, "Keep 20 rules or fewer per question")
 const uniqueIdArray = (message: string) => dedupedIdArray.pipe(z.array(z.string()).min(1, message))
 
 const accessoryName = z.string().max(191, "Keep each item under 192 characters").transform((v) => v.trim())
@@ -95,7 +85,6 @@ const definitionItemShape = z.object({
     referenceImageUrl,
     isCritical: z.boolean().optional(),
     allowNotApplicable: z.boolean().optional(),
-    placeRules: placeRulesSchema.nullable().optional().transform((v) => (v?.length ? v : v === undefined ? undefined : null)),
     itemType: z.enum(CHECKLIST_ITEM_TYPES).optional(),
     auditUserIds: dedupedIdArray.optional(),
     accessories: z.array(z.string().min(1)).nullable().optional().transform((v) => v ?? undefined),

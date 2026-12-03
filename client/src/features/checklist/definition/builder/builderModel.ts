@@ -2,7 +2,6 @@ import { Type, CalendarClock, ListChecks, ShieldCheck, Users, ClipboardCheck } f
 import { draftPayload, draftProblem } from '../../questionTypes/model';
 import type { ItemDraft } from '../ChecklistDefinitionItemDraftRow';
 import { normalizeItemOrder } from '../itemSections';
-import { normalizeRule } from './placeRuleModel';
 import type {
   ChecklistRecurrence, ChecklistScoringMode, ChecklistIcon, ChecklistResponseMode,
   ChecklistDefinitionItem, CreateChecklistDefinitionItemPayload,
@@ -20,7 +19,6 @@ export const toItemDraft = (item: ChecklistDefinitionItem): ItemDraft => ({
   referenceImageUrl: item.referenceImageUrl ?? '',
   isCritical: item.isCritical ?? false,
   allowNotApplicable: item.allowNotApplicable ?? true,
-  placeRules: (item.placeRules ?? []).map(normalizeRule),
   itemType: item.itemType,
   auditUserIds: item.auditUserIds,
   accessories: item.accessories,
@@ -76,7 +74,6 @@ export const buildItemPayloads = (
       referenceImageUrl: d.referenceImageUrl || null,
       isCritical: d.isCritical,
       allowNotApplicable: d.allowNotApplicable,
-      placeRules: d.placeRules.length ? d.placeRules : null,
       itemType: d.itemType,
       ...draftPayload(d, { storePersonIds }),
     }));
