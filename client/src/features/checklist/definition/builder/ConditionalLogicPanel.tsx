@@ -147,7 +147,7 @@ export const ConditionalLogicPanel = ({
   return (
     <section
       aria-label="Rules for this question"
-      className={cn('@container flex flex-col gap-3 rounded-2xl border border-border/60 bg-linear-to-br from-primary-500/[0.05] to-transparent p-3 sm:p-4', className)}
+      className={cn('@container flex flex-col gap-3 rounded-2xl border border-border/60 bg-surface-hover/30 p-3 sm:p-4', className)}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-3">

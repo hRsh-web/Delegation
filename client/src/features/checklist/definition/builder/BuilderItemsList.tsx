@@ -220,7 +220,7 @@ const SectionContainer = ({
         <div
           className={cn(
             'flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b px-3 py-2.5 sm:px-4',
-            isActive ? 'border-primary-500/30 bg-linear-to-r from-primary-500/[0.09] to-transparent' : 'border-border/60 bg-surface-hover/40',
+            isActive ? 'border-primary-500/30 bg-primary-500/[0.07]' : 'border-border/60 bg-surface-hover/40',
           )}
         >
           <div className="flex min-w-0 items-center gap-3">
