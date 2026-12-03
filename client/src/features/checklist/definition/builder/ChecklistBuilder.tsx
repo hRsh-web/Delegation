@@ -286,7 +286,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
   const { storePersonIds, activePersonIds } = people;
   const refetchPeople = people.refetch;
   useEffect(() => {
-    if (step === 4 || step === 5) refetchPeople();
+    if (step === 3 || step === 4) refetchPeople();
   }, [step, refetchPeople]);
   useEffect(() => {
     justSavedRef.current = false;
@@ -411,15 +411,14 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
     summary: {
       basics: name.trim(),
       schedule: [countOf(storeIds.length, 'store', 'stores'), RECURRENCE_LABEL[recurrence] ?? recurrence].filter(Boolean).join(' · '),
-      items: countOf(namedItemCount, 'question', 'questions'),
-      places: countOf(countRules(itemDrafts).rules, 'rule', 'rules'),
+      items: [countOf(namedItemCount, 'question', 'questions'), countOf(countRules(itemDrafts).rules, 'place rule', 'place rules')].filter(Boolean).join(' · '),
       reviewers: countOf(reviewerIds.length, 'reviewer', 'reviewers'),
       assign: countOf(visibleAssigneeCount, 'person', 'people'),
       review: '',
     }[st.key],
   }));
   const sectionValidity = useMemo(
-    () => [basicsValid, scheduleValid, itemsValid, true, true, true] as const,
+    () => [basicsValid, scheduleValid, itemsValid, true, true] as const,
     [basicsValid, scheduleValid, itemsValid],
   );
   const canSubmit = sectionValidity.every(Boolean) && (people.isReady || !isEditing);
@@ -701,16 +700,19 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
               {previewingAll && (
                 <ChecklistPreviewSheet open onClose={() => setPreviewingAll(false)} name={name} itemDrafts={itemDrafts} />
               )}
+              <section aria-labelledby="place-rules-heading" className="flex flex-col gap-4 border-t border-border/60 pt-6">
+                <div className="flex flex-col gap-1">
+                  <h3 id="place-rules-heading" className="t-card font-display font-semibold text-text">Place rules</h3>
+                  <p className="t-meta text-text-muted">
+                    Change how a question is answered at some checklists, stores or departments. Skip this and every place uses each question&rsquo;s own setting.
+                  </p>
+                </div>
+                <PlaceRulesStep itemDrafts={itemDrafts} setItemDrafts={setItemDrafts} />
+              </section>
             </div>
           </BuilderStepFrame>
         );
       case 3:
-        return (
-          <BuilderStepFrame stepIndex={step} stepCount={STEPS.length} icon={STEPS[step].icon} title="Place rules" description="Change how a question is answered at some checklists, stores or departments. Skip this and every place uses each question's own setting.">
-            <PlaceRulesStep itemDrafts={itemDrafts} setItemDrafts={setItemDrafts} />
-          </BuilderStepFrame>
-        );
-      case 4:
         return (
           <BuilderStepFrame stepIndex={step} stepCount={STEPS.length} icon={STEPS[step].icon} title="Reviewers" description="Pick who reviews a filled-in run and approves or sends it back, usually the department head or a PC.">
             <BuilderReviewersPanel
@@ -722,7 +724,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
             />
           </BuilderStepFrame>
         );
-      case 5:
+      case 4:
         return (
           <BuilderStepFrame stepIndex={step} stepCount={STEPS.length} icon={STEPS[step].icon} title="Assign" description="Pick who fills it in. Their account not ready yet? Leave it empty and save as a draft. Add them later and it goes live.">
             <BuilderAssignPanel

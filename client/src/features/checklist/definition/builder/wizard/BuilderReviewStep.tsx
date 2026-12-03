@@ -33,7 +33,7 @@ interface BuilderReviewStepProps {
   itemDrafts: ItemDraft[];
   assigneeIds: string[];
   reviewerIds: string[];
-  sectionValidity: readonly [boolean, boolean, boolean, boolean, boolean, boolean];
+  sectionValidity: readonly [boolean, boolean, boolean, boolean, boolean];
   hasPeople: boolean;
   hideSubmit?: boolean;
   onEditSection: (stepIndex: number) => void;
@@ -305,7 +305,7 @@ export const BuilderReviewStep = ({
 
         {/* Row 2: Reviewers & Assign (Both approval and assignment workflows with matching compact heights) */}
         <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
-          <ReviewCard label="Reviewers" icon={ShieldCheck} valid={sectionValidity[4] ?? true} onEdit={() => onEditSection(4)}>
+          <ReviewCard label="Reviewers" icon={ShieldCheck} valid={sectionValidity[3] ?? true} onEdit={() => onEditSection(3)}>
             {reviewerIds.length === 0 ? (
               <p className="t-meta font-display leading-relaxed text-text-muted">No one extra picked. PC and Admin, and each assignee’s department head, can still review.</p>
             ) : everyone.isPending ? (
@@ -326,8 +326,8 @@ export const BuilderReviewStep = ({
           <ReviewCard
             label="Assign"
             icon={Users}
-            valid={sectionValidity[5] ?? true}
-            onEdit={() => onEditSection(5)}
+            valid={sectionValidity[4] ?? true}
+            onEdit={() => onEditSection(4)}
             aside={<IconChip icon={RESPONSE_MODE_ICON[responseMode]} tone="bg-primary-600" label={RESPONSE_MODE_LABEL[responseMode]} />}
           >
             {storeUsers.isPending && assigneeIds.length > 0 ? (
@@ -352,8 +352,8 @@ export const BuilderReviewStep = ({
         <ReviewCard
           label="Place rules"
           icon={MapPin}
-          valid={sectionValidity[3] ?? true}
-          onEdit={() => onEditSection(3)}
+          valid
+          onEdit={() => onEditSection(2)}
           aside={<IconChip icon={false} label={placeRuleSummary} labelClassName="tabular-nums" />}
         >
           {placeRuleQuestions.length === 0 ? (

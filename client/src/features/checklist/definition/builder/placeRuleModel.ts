@@ -80,3 +80,16 @@ export const countRules = (drafts: readonly ItemDraft[]): { questions: number; r
     (acc, d) => (d.placeRules.length > 0 ? { questions: acc.questions + 1, rules: acc.rules + d.placeRules.length } : acc),
     { questions: 0, rules: 0 },
   );
+
+/**
+ * The stored department list after one department's switch changes. An empty list means every
+ * department, so "all on" is stored as empty. Returns null when the change would leave none on,
+ * because a rule with no department would match nothing. O(D) for D departments.
+ */
+export const nextDepartmentSelection = (allIds: readonly string[], selected: readonly string[], id: string, on: boolean): string[] | null => {
+  const known = new Set(allIds);
+  const current = new Set(selected.length === 0 ? allIds : selected.filter((x) => known.has(x)));
+  if (on) current.add(id); else current.delete(id);
+  if (current.size === 0) return null;
+  return current.size === allIds.length ? [] : allIds.filter((x) => current.has(x));
+};
