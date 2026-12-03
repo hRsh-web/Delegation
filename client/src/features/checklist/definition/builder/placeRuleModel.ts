@@ -5,6 +5,17 @@ export type RuleFilter = 'checklistIds' | 'storeIds' | 'departmentIds';
 
 export const newRule = (): PlaceRule => ({ sources: ['LIVE'], checklistIds: [], storeIds: [], departmentIds: [] });
 
+/**
+ * Tolerates rules saved before multi-select shipped: those rows have a single `source` string
+ * instead of a `sources` array. Called once, when a question's rules are read out of the API
+ * response (`toItemDraft`), so every other helper here can assume `sources` is always set.
+ */
+export const normalizeRule = (rule: PlaceRule): PlaceRule => {
+  if (rule.sources) return rule;
+  const legacySource = (rule as PlaceRule & { source?: PlaceRuleSource }).source;
+  return { ...rule, sources: legacySource ? [legacySource] : ['LIVE'] };
+};
+
 /** Stable key for comparing two rules: filter and source order do not matter. O(F log F) per rule. */
 export const ruleKey = (rule: PlaceRule): string =>
   JSON.stringify([

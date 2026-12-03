@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   copyRuleToDrafts, countAssigneesByDepartment, countRules, describeFilter, describeReach, describeRule, moveRule,
-  naAllowedOf, nextDepartmentSelection, ownSettingSummary, photoSourceOf, ruleKey, ruleReach, sourcesLabel,
-  withNaAllowed, withPhotoSource,
+  naAllowedOf, nextDepartmentSelection, normalizeRule, ownSettingSummary, photoSourceOf, ruleKey, ruleReach,
+  sourcesLabel, withNaAllowed, withPhotoSource,
 } from './placeRuleModel';
 import type { PlaceRule } from '../../../../api/checklistDefinitions';
 import type { ItemDraft } from '../ChecklistDefinitionItemDraftRow';
@@ -112,6 +112,21 @@ describe('source helpers', () => {
   it('toggles N/A and keeps the photo method', () => {
     expect(withNaAllowed(['LIVE'], true)).toEqual(['LIVE', 'NA']);
     expect(withNaAllowed(['LIVE', 'NA'], false)).toEqual(['LIVE']);
+  });
+});
+
+describe('normalizeRule', () => {
+  it('leaves an already-normalized rule untouched', () => {
+    const normalized = rule({ sources: ['GALLERY', 'NA'] });
+    expect(normalizeRule(normalized)).toBe(normalized);
+  });
+  it('turns a legacy single-source row into a sources array', () => {
+    const legacy = { checklistIds: [], storeIds: [], departmentIds: [], source: 'LIVE' } as unknown as PlaceRule;
+    expect(normalizeRule(legacy).sources).toEqual(['LIVE']);
+  });
+  it('falls back to Live photo for a row with neither sources nor source', () => {
+    const blank = { checklistIds: [], storeIds: [], departmentIds: [] } as unknown as PlaceRule;
+    expect(normalizeRule(blank).sources).toEqual(['LIVE']);
   });
 });
 
