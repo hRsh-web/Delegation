@@ -50,6 +50,9 @@ export function getAdminBreadcrumbs(pathname: string, search = ''): BreadcrumbTr
   if (pathname.startsWith('/admin/scheduled-checklists')) {
     return [DASHBOARD, ADMIN_ROOT, { label: 'Recurring Checklists' }];
   }
+  if (pathname.startsWith('/admin/place-rules')) {
+    return [DASHBOARD, ADMIN_ROOT, { label: 'Place rules' }];
+  }
   if (pathname.startsWith('/admin/checklist-test-data')) {
     return [DASHBOARD, ADMIN_ROOT, { label: 'Remove old runs' }];
   }

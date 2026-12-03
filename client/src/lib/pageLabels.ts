@@ -19,6 +19,7 @@ const PAGE_LABELS: { pattern: RegExp; label: string }[] = [
   { pattern: /^\/admin\/owner/, label: 'Owner view' },
   { pattern: /^\/admin\/?$/, label: 'Overview' },
   { pattern: /^\/admin\/(scores|data-check)/, label: 'Scores' },
+  { pattern: /^\/admin\/place-rules/, label: 'Place rules' },
   { pattern: /^\/admin/, label: 'Admin' },
 ];
 

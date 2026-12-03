@@ -707,7 +707,13 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
                     Change how a question is answered at some checklists, stores or departments. Skip this and every place uses each question&rsquo;s own setting.
                   </p>
                 </div>
-                <PlaceRulesStep itemDrafts={itemDrafts} setItemDrafts={setItemDrafts} />
+                <PlaceRulesStep
+                  itemDrafts={itemDrafts}
+                  setItemDrafts={setItemDrafts}
+                  assigneeIds={assigneeIds}
+                  checklistStoreIds={storeIds}
+                  definitionId={definitionId}
+                />
               </section>
             </div>
           </BuilderStepFrame>
