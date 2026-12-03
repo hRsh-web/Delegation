@@ -1,7 +1,6 @@
 import { memo } from 'react';
-import { Building2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ColorIconTile, EntityCardActions, Skeleton, StatusPill, StateChip } from '../../../components';
+import { EntityCardActions, Skeleton, StatusPill } from '../../../components';
 import type { Department } from '../../../api/departments';
 import type { PeopleCount } from '../orgCounts';
 import type { ExplorerRow } from '../../../api/scores';
@@ -60,16 +59,12 @@ const DepartmentTableComponent = ({
               >
                 <td className={cn(TD_CLASS, TD_STICKY_CLASS, FIRST_COL_WIDTH_CLASS)}>
                   <div className="flex items-center gap-2 min-w-0">
-                    <ColorIconTile icon={Building2} name={d.name} size="sm" />
                     <span
                       className={cn('text-sm font-display font-bold line-clamp-2 leading-snug break-words min-w-0', d.isActive ? 'text-text' : 'text-text-secondary')}
                       title={d.name}
                     >
                       {d.name}
                     </span>
-                    {!d.isActive && (
-                      <StateChip active={false} label="Inactive" size="sm" />
-                    )}
                   </div>
                 </td>
 

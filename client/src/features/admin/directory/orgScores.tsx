@@ -48,38 +48,36 @@ export const CardChip = ({ icon, label, tone = 'neutral', title }: { icon: Lucid
   <IconChip icon={icon} label={label} tone={CHIP_TONE[tone].dot} labelClassName={CHIP_TONE[tone].text} title={title ?? label} soft={tone !== 'neutral'} />
 );
 
-const BLOCK_TILE = {
-  primary: 'bg-primary-500/12 text-primary-700 dark:text-primary-300',
-  coral: 'bg-coral-500/12 text-coral-600 dark:text-coral-300',
-  success: 'bg-success/12 text-success',
-  warning: 'bg-warning/12 text-warning',
-  neutral: 'bg-surface-hover text-text-muted',
+const BLOCK_TEXT = {
+  primary: 'text-text',
+  coral: 'text-text',
+  success: 'text-success-strong dark:text-success',
+  warning: 'text-warning',
+  neutral: 'text-text',
 } as const;
 
 interface StatBlockProps {
-  icon: LucideIcon;
   label: string;
   value: ReactNode;
   caption?: string | null;
-  tone?: keyof typeof BLOCK_TILE;
+  tone?: keyof typeof BLOCK_TEXT;
   loading?: boolean;
 }
 
-export const StatBlock = ({ icon: Icon, label, value, caption, tone = 'primary', loading = false }: StatBlockProps) => (
-  <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border/60 bg-surface px-2.5 py-2">
-    <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', BLOCK_TILE[tone])} aria-hidden="true">
-      <Icon className="size-[1.125rem]" strokeWidth={2.25} />
-    </span>
-    <span className="flex min-w-0 flex-1 flex-col">
-      {loading ? (
-        <Skeleton className="h-5 w-10" />
-      ) : (
-        <span className="truncate t-card font-display font-extrabold leading-tight tabular-nums text-text">{value}</span>
-      )}
-      <span className="truncate t-meta font-medium text-text-muted">{caption ? `${label}, ${caption}` : label}</span>
-    </span>
+/** One figure in a card's stat strip: the number on top, its label under it. */
+export const StatBlock = ({ label, value, caption, tone = 'primary', loading = false }: StatBlockProps) => (
+  <div className="flex min-w-0 flex-col items-center gap-0.5 px-2">
+    {loading ? (
+      <Skeleton className="h-5 w-10" />
+    ) : (
+      <span className={cn('max-w-full truncate t-card font-display font-bold tabular-nums', BLOCK_TEXT[tone])}>{value}</span>
+    )}
+    <span className="max-w-full truncate t-meta font-display text-text-muted">{caption ? `${label}, ${caption}` : label}</span>
   </div>
 );
+
+/** The strip that holds a card's StatBlocks. */
+export const STAT_STRIP = 'grid grid-cols-2 divide-x divide-border/60 rounded-xl bg-surface-hover/50 py-2';
 
 const TONE_TEXT = { success: 'text-success', warning: 'text-warning', danger: 'text-danger', neutral: 'text-text' } as const;
 const TONE_BAR = { success: 'bg-success', warning: 'bg-warning', danger: 'bg-danger', neutral: 'bg-primary-500' } as const;

@@ -1,5 +1,4 @@
-import { CheckCircle2, CircleOff } from 'lucide-react';
-import { IconChip } from '../iconChip';
+import { StatePill } from './StatePill';
 
 interface StateChipProps {
   active: boolean;
@@ -9,11 +8,5 @@ interface StateChipProps {
 }
 
 export const StateChip = ({ active, label, className }: StateChipProps) => (
-  <IconChip
-    icon={active ? CheckCircle2 : CircleOff}
-    tone={active ? 'bg-success' : 'bg-text-muted'}
-    label={label ?? (active ? 'Active' : 'Inactive')}
-    labelClassName={active ? 'text-success' : undefined}
-    className={className ? `shrink-0 ${className}` : 'shrink-0'}
-  />
+  <StatePill tone={active ? 'live' : 'off'} label={label ?? (active ? 'Active' : 'Inactive')} className={className} />
 );
