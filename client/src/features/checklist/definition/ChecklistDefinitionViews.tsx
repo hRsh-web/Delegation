@@ -1,12 +1,10 @@
-import { memo } from 'react';
-import { Check } from 'lucide-react';
+import { memo, type ReactNode } from 'react';
+import { ArrowRight, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { DepartmentChip } from '../../../components';
+import { Button, DepartmentChip } from '../../../components';
 import { TABLE_FRAME_CLASS, TH_CLASS, TH_CORNER_CLASS, TD_CLASS, TR_CLASS, TD_STICKY_CLASS, NUM_CLASS, FIRST_COL_WIDTH_CLASS } from '../../../components/dataTable';
 import type { ChecklistDefinition } from '../../../api/checklistDefinitions';
 import { smallRateToneClass } from '../checklistDisplay';
-import { CHECKLIST_ICON_MAP } from './checklistIconMap';
-import { ChecklistIconTile } from './ChecklistIconTile';
 import { DefinitionActions } from './DefinitionActions';
 import { useDefinitionDelete } from './useDefinitionDelete';
 import { longScheduleLabel } from './scheduleLabel';
@@ -60,30 +58,26 @@ const NameCell = ({ definition, selectionMode, selected, onToggle, onOpen, stret
   selected: boolean;
   onToggle: () => void;
   onOpen: () => void;
-  /** Lists stretch the name over the whole row, so any part of the row opens the checklist. */
+  /** Cards stretch the name over the whole card, so any part of it opens the checklist. */
   stretch?: boolean;
-}) => {
-  const Icon = CHECKLIST_ICON_MAP[definition.icon];
-  const title = 'min-w-0 break-words text-sm font-display font-bold leading-snug text-text line-clamp-2';
-  return (
-    <div className="flex min-w-0 items-center gap-3">
-      {selectionMode ? <SelectBox selected={selected} label={`Select ${definition.name}`} /> : <ChecklistIconTile icon={Icon} name={definition.name} size="dot" />}
-      <button
-        type="button"
-        onClick={selectionMode ? onToggle : onOpen}
-        aria-pressed={selectionMode ? selected : undefined}
-        title={definition.name}
-        className={cn(
-          title,
-          'cursor-pointer text-left outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40',
-          stretch && 'after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-primary-500/40',
-        )}
-      >
-        {definition.name}
-      </button>
-    </div>
-  );
-};
+}) => (
+  <div className="flex min-w-0 items-start gap-3">
+    {selectionMode && <SelectBox selected={selected} label={`Select ${definition.name}`} />}
+    <button
+      type="button"
+      onClick={selectionMode ? onToggle : onOpen}
+      aria-pressed={selectionMode ? selected : undefined}
+      title={definition.name}
+      className={cn(
+        'min-w-0 break-words text-sm font-display font-bold leading-snug text-text line-clamp-2',
+        'cursor-pointer text-left outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40',
+        stretch && 'after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-primary-500/40',
+      )}
+    >
+      {definition.name}
+    </button>
+  </div>
+);
 
 const TableRow = memo(({ definition, selectionMode, selected, onToggle, onOpen }: { definition: ChecklistDefinition; selectionMode: boolean; selected: boolean; onToggle: (id: string) => void; onOpen: (id: string) => void }) => {
   const { remove, isDeleting } = useDefinitionDelete(definition);
@@ -141,45 +135,76 @@ export const ChecklistDefinitionTable = memo(({ definitions, selectionMode, sele
 ));
 ChecklistDefinitionTable.displayName = 'ChecklistDefinitionTable';
 
+const STATE_PILL: Record<ReturnType<typeof definitionState>, string> = {
+  live: 'bg-success/12 text-success-strong dark:text-success',
+  paused: 'bg-surface-hover text-text-secondary',
+  draft: 'bg-warning/10 text-warning',
+};
+
+const Figure = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="flex min-w-0 flex-col items-center gap-0.5 px-2">
+    <dd className="t-card font-display font-bold tabular-nums text-text">{children}</dd>
+    <dt className="t-meta font-display text-text-muted">{label}</dt>
+  </div>
+);
+
 const ListRow = memo(({ definition, selectionMode, selected, onToggle, onOpen }: { definition: ChecklistDefinition; selectionMode: boolean; selected: boolean; onToggle: (id: string) => void; onOpen: (id: string) => void }) => {
   const { remove, isDeleting } = useDefinitionDelete(definition);
-  const stores = definition.storeIds.length;
-  const questions = definition.items.length;
-  const meta = [longScheduleLabel(definition), `${stores} ${stores === 1 ? 'Store' : 'Stores'}`, `${questions} Qs`].join(' · ');
+  const state = definitionState(definition);
+  const schedule = longScheduleLabel(definition);
   return (
     <li className={cn(
-      // items-start, not items-center: a shorter meta line (e.g. "Monthly · 1 Store · 9 Qs")
-      // would otherwise centre its row lower than a 2-line neighbour's, so titles in the same
-      // grid row land at different heights. Top-aligning keeps every title flush across a row.
-      'relative flex items-start gap-3 rounded-xl border border-border bg-surface p-3 sm:px-4',
-      'transition-colors duration-150 hover:border-border-hover hover:bg-surface-hover/60',
-      selected && 'border-primary-500 bg-primary-500/5 hover:bg-primary-500/8',
+      'relative flex flex-col gap-3 rounded-2xl border border-border bg-surface p-3 sm:p-4',
+      'transition-[border-color,background-color,transform] duration-200 ease-out hover:border-border-hover active:scale-[0.99]',
+      selected && 'border-primary-500 bg-primary-500/5',
       isDeleting && 'pointer-events-none opacity-50',
     )}>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <NameCell
-          definition={definition}
-          selectionMode={selectionMode}
-          selected={selected}
-          onToggle={() => onToggle(definition.id)}
-          onOpen={() => onOpen(definition.id)}
-          stretch
-        />
-        {/* Wraps instead of cutting off, so "1 Store" never reads as "1 Sto...". */}
-        <p className="line-clamp-2 break-words pl-9 t-meta font-display text-text-muted" title={meta}>{meta}</p>
+      <div className="flex items-start gap-2">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <NameCell
+            definition={definition}
+            selectionMode={selectionMode}
+            selected={selected}
+            onToggle={() => onToggle(definition.id)}
+            onOpen={() => onOpen(definition.id)}
+            stretch
+          />
+          {/* Wraps instead of cutting off, so "Monday to Saturday" is always readable. */}
+          <p className="line-clamp-2 break-words t-meta font-display text-text-muted" title={schedule}>{schedule}</p>
+        </div>
+        {selectionMode ? null : <DefinitionActions definition={definition} onDelete={() => { void remove(); }} deleting={isDeleting} compact />}
       </div>
-      <span className="hidden shrink-0 items-center gap-3 sm:flex">
-        <StatusDot definition={definition} />
-        <span className="t-meta font-display"><RateText value={rateOf(definition)} /></span>
-      </span>
-      {selectionMode ? null : <DefinitionActions definition={definition} onDelete={() => { void remove(); }} deleting={isDeleting} compact />}
+
+      <dl className="grid grid-cols-3 divide-x divide-border/60 rounded-xl bg-surface-hover/50 py-2">
+        <Figure label={definition.storeIds.length === 1 ? 'Store' : 'Stores'}>{definition.storeIds.length}</Figure>
+        <Figure label={definition.items.length === 1 ? 'Question' : 'Questions'}>{definition.items.length}</Figure>
+        <Figure label="Completion"><RateText value={rateOf(definition)} /></Figure>
+      </dl>
+
+      <div className="flex items-center justify-between gap-2">
+        <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 t-meta font-display font-bold leading-none', STATE_PILL[state])}>
+          {STATE_LABEL[state]}
+        </span>
+        {!selectionMode && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onOpen(definition.id)}
+            className="group/edit relative z-10 rounded-full px-4 font-display font-semibold hover:border-primary-400 hover:bg-primary-500/5 hover:text-text"
+          >
+            Edit
+            <ArrowRight size={13} aria-hidden className="transition-transform duration-200 ease-out group-hover/edit:translate-x-0.5" />
+          </Button>
+        )}
+      </div>
     </li>
   );
 });
 ListRow.displayName = 'DefinitionListRow';
 
 export const ChecklistDefinitionRows = memo(({ definitions, selectionMode, selection, onToggleSelected, onOpen }: DefinitionViewProps) => (
-  <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
+  <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
     {definitions.map((d) => (
       <ListRow key={d.id} definition={d} selectionMode={selectionMode} selected={selection.has(d.id)} onToggle={onToggleSelected} onOpen={onOpen} />
     ))}
