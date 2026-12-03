@@ -148,7 +148,10 @@ const ListRow = memo(({ definition, selectionMode, selected, onToggle, onOpen }:
   const meta = [longScheduleLabel(definition), `${stores} ${stores === 1 ? 'Store' : 'Stores'}`, `${questions} Qs`].join(' · ');
   return (
     <li className={cn(
-      'relative flex items-center gap-3 rounded-xl border border-border bg-surface p-3 sm:px-4',
+      // items-start, not items-center: a shorter meta line (e.g. "Monthly · 1 Store · 9 Qs")
+      // would otherwise centre its row lower than a 2-line neighbour's, so titles in the same
+      // grid row land at different heights. Top-aligning keeps every title flush across a row.
+      'relative flex items-start gap-3 rounded-xl border border-border bg-surface p-3 sm:px-4',
       'transition-colors duration-150 hover:border-border-hover hover:bg-surface-hover/60',
       selected && 'border-primary-500 bg-primary-500/5 hover:bg-primary-500/8',
       isDeleting && 'pointer-events-none opacity-50',
