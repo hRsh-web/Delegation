@@ -7,6 +7,7 @@ import { useChecklistDefinitionsQuery } from '../../hook';
 import type { PlaceRule, PlaceRuleSource } from '../../../../api/checklistDefinitions';
 import type { ItemDraft } from '../ChecklistDefinitionItemDraftRow';
 import { questionTypeOf } from './questionTypes';
+import { useEmbeddedBuilder } from './embeddedBuilder';
 import {
   copyRuleToDrafts, countRules, describeRule, moveRule, newRule, ownSettingSummary, type NameLookup, type RuleFilter,
 } from './placeRuleModel';
@@ -192,6 +193,7 @@ const RuleCard = ({
 };
 
 export const PlaceRulesStep = ({ itemDrafts, setItemDrafts }: PlaceRulesStepProps) => {
+  const embedded = useEmbeddedBuilder();
   const storesQ = useStoresQuery();
   const departmentsQ = useDepartmentsQuery();
   const checklistsQ = useChecklistDefinitionsQuery({ isActive: true });
@@ -249,8 +251,8 @@ export const PlaceRulesStep = ({ itemDrafts, setItemDrafts }: PlaceRulesStepProp
       </div>
 
       <div className="grid min-w-0 grid-cols-1 items-start gap-5 xl:grid-cols-[17rem_minmax(0,1fr)]">
-        <nav aria-label="Questions" className="flex min-w-0 flex-col gap-1.5 xl:sticky xl:top-4">
-          <div className="flex max-h-72 min-w-0 flex-col gap-1.5 overflow-y-auto overflow-x-hidden xl:max-h-[70dvh]">
+        <nav aria-label="Questions" className={cn('flex min-w-0 flex-col gap-1.5', !embedded && 'xl:sticky xl:top-4')}>
+          <div className={cn('flex min-w-0 flex-col gap-1.5 overflow-x-hidden', !embedded && 'max-h-72 overflow-y-auto xl:max-h-[70dvh]')}>
             {numbered.map((q) => {
               const draft = itemDrafts[q.number - 1];
               const count = draft.placeRules.length;

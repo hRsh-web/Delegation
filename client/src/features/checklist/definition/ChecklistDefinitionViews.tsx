@@ -153,7 +153,7 @@ const ListRow = memo(({ definition, selectionMode, selected, onToggle, onOpen }:
       selected && 'border-primary-500 bg-primary-500/5 hover:bg-primary-500/8',
       isDeleting && 'pointer-events-none opacity-50',
     )}>
-      <div className="min-w-0 flex-1">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
         <NameCell
           definition={definition}
           selectionMode={selectionMode}
@@ -162,7 +162,8 @@ const ListRow = memo(({ definition, selectionMode, selected, onToggle, onOpen }:
           onOpen={() => onOpen(definition.id)}
           stretch
         />
-        <p className="mt-1 truncate pl-9 t-meta font-display text-text-muted" title={meta}>{meta}</p>
+        {/* Wraps instead of cutting off, so "1 Store" never reads as "1 Sto...". */}
+        <p className="line-clamp-2 break-words pl-9 t-meta font-display text-text-muted" title={meta}>{meta}</p>
       </div>
       <span className="hidden shrink-0 items-center gap-3 sm:flex">
         <StatusDot definition={definition} />
