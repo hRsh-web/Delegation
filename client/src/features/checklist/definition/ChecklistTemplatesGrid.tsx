@@ -7,7 +7,7 @@ import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { toast } from 'sonner';
 import { DraftsDialog } from '../../drafts/DraftsDialog';
 import { useDraftsQuery } from '../../drafts/hook';
-import { Plus, ClipboardList, FileClock, FileDown, Upload, UserPlus, ListChecks as SelectIcon, X, Trash2, Repeat, Search, Settings2, Store, Building2, User, Calendar } from 'lucide-react';
+import { CheckCircle2, ListChecks, PauseCircle, Plus, ClipboardList, FileClock, FileDown, Upload, UserPlus, ListChecks as SelectIcon, X, Trash2, Repeat, Search, Settings2, Store, Building2, User, Calendar } from 'lucide-react';
 import { Button, Skeleton, EmptyState, InlineError, PageHeader, ENTITY_CARD_CLASS, SearchField, AppliedFilters, type AppliedFilter, type SlidingTabOption } from '../../../components';
 import { ChoiceChip, ChoiceClear, ChoiceIcon, ChoiceWrap, OptionSection, OptionsSheet } from '../../../components/optionsSheet';
 import { StatusFigureStats, type StatusFigureItem } from '../../dashboard/StatusFigureStats';
@@ -63,10 +63,10 @@ type StatusFilter = 'all' | 'active' | 'draft' | 'paused';
 
 // Same four-card look as the Team checklists page: colour sits only in the icon square.
 const STATUS_ITEMS: readonly StatusFigureItem<StatusFilter>[] = [
-  { key: 'all', kind: 'total', label: 'All', help: 'Every checklist' },
-  { key: 'active', kind: 'completed', label: 'Active', help: 'Running on its schedule' },
-  { key: 'draft', kind: 'total', label: 'Draft', help: 'Saved, nobody assigned yet' },
-  { key: 'paused', kind: 'total', label: 'Paused', help: 'Switched off for now' },
+  { key: 'all', kind: 'total', label: 'All', help: 'Every checklist', tone: { icon: ListChecks, tile: 'bg-primary-600', selected: 'border-primary-500/50 bg-primary-500/[0.06]' } },
+  { key: 'active', kind: 'completed', label: 'Active', help: 'Running on its schedule', tone: { icon: CheckCircle2, tile: 'bg-success-strong', selected: 'border-success/50 bg-success/[0.07]' } },
+  { key: 'draft', kind: 'total', label: 'Draft', help: 'Saved, nobody assigned yet', tone: { icon: FileClock, tile: 'bg-vivid-blue', selected: 'border-vivid-blue/50 bg-vivid-blue/[0.07]' } },
+  { key: 'paused', kind: 'total', label: 'Paused', help: 'Switched off for now', tone: { icon: PauseCircle, tile: 'bg-text-muted', selected: 'border-text-muted/50 bg-text-muted/[0.08]' } },
 ];
 
 type Period = 'all' | 'week' | 'month' | 'year';

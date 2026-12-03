@@ -8,7 +8,8 @@ import { smallRateToneClass } from '../checklistDisplay';
 import { DefinitionActions } from './DefinitionActions';
 import { useDefinitionDelete } from './useDefinitionDelete';
 import { longScheduleLabel } from './scheduleLabel';
-import { definitionState, STATE_LABEL } from './definitionState';
+import { definitionState } from './definitionState';
+import { DefinitionStatePill } from './DefinitionStatePill';
 
 export interface DefinitionViewProps {
   definitions: readonly ChecklistDefinition[];
@@ -40,17 +41,10 @@ const RateText = ({ value }: { value: number | null }) =>
     ? <span className="text-text-muted">No runs</span>
     : <span className={cn('font-bold tabular-nums', value === 100 ? 'text-success' : smallRateToneClass(value))}>{value}%</span>;
 
-/** A green dot for active, a red dot for anything switched off. The word is kept for screen readers and tooltips. */
-export const StatusDot = ({ definition }: { definition: ChecklistDefinition }) => {
-  const state = definitionState(definition);
-  const label = STATE_LABEL[state];
-  return (
-    <span className="inline-flex items-center" title={label}>
-      <span aria-hidden className={cn('size-2.5 rounded-full', state === 'live' ? 'bg-success' : 'bg-danger')} />
-      <span className="sr-only">{label}</span>
-    </span>
-  );
-};
+/** The same pill the cards use, so the table and the cards always agree. */
+export const StatusDot = ({ definition }: { definition: ChecklistDefinition }) => (
+  <DefinitionStatePill state={definitionState(definition)} />
+);
 
 const NameCell = ({ definition, selectionMode, selected, onToggle, onOpen, stretch = false }: {
   definition: ChecklistDefinition;
@@ -135,12 +129,6 @@ export const ChecklistDefinitionTable = memo(({ definitions, selectionMode, sele
 ));
 ChecklistDefinitionTable.displayName = 'ChecklistDefinitionTable';
 
-const STATE_PILL: Record<ReturnType<typeof definitionState>, string> = {
-  live: 'bg-success/12 text-success-strong dark:text-success',
-  paused: 'bg-surface-hover text-text-secondary',
-  draft: 'bg-warning/10 text-warning',
-};
-
 const Figure = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="flex min-w-0 flex-col items-center gap-0.5 px-2">
     <dd className="t-card font-display font-bold tabular-nums text-text">{children}</dd>
@@ -182,9 +170,7 @@ const ListRow = memo(({ definition, selectionMode, selected, onToggle, onOpen }:
       </dl>
 
       <div className="flex items-center justify-between gap-2">
-        <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 t-meta font-display font-bold leading-none', STATE_PILL[state])}>
-          {STATE_LABEL[state]}
-        </span>
+        <DefinitionStatePill state={state} />
         {!selectionMode && (
           <Button
             type="button"

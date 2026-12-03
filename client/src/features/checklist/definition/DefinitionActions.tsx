@@ -1,10 +1,10 @@
 import { useNavigate } from 'react-router';
-import { Copy, FileClock, MoreVertical, Pencil, Trash2, UserPlus } from 'lucide-react';
-import { Dropdown, IconChip, Loader, StateChip, Switch } from '../../../components';
-import { cn } from '@/lib/utils';
+import { Copy, MoreVertical, Pencil, Trash2, UserPlus } from 'lucide-react';
+import { Dropdown, Loader, Switch } from '../../../components';
 import { useAuth } from '../../../context/AuthContext';
 import { useSetChecklistDefinitionActiveMutation } from '../hook';
 import { addPeoplePath, definitionState, STATE_LABEL } from './definitionState';
+import { DefinitionStatePill } from './DefinitionStatePill';
 import type { ChecklistDefinition } from '../../../api/checklistDefinitions';
 
 interface DefinitionActionsProps {
@@ -23,9 +23,7 @@ export const DefinitionActions = ({ definition, onDelete, deleting, compact = fa
   const { id, name } = definition;
 
   if (user?.role !== 'ADMIN' && user?.role !== 'PC') {
-    return state === 'draft'
-      ? <IconChip icon={FileClock} tone="bg-warning" label="Draft" labelClassName="text-warning" />
-      : <StateChip active={definition.isActive} label={STATE_LABEL[state]} />;
+    return <DefinitionStatePill state={state} />;
   }
 
   return (
@@ -46,14 +44,7 @@ export const DefinitionActions = ({ definition, onDelete, deleting, compact = fa
           {compact ? (
             <span className="sr-only">{STATE_LABEL[state]}</span>
           ) : (
-            <span
-              className={cn(
-                'rounded-full px-2 py-0.5 t-meta font-display font-semibold transition-colors',
-                definition.isActive ? 'bg-success/10 text-success' : 'bg-surface-hover text-text-muted',
-              )}
-            >
-              {STATE_LABEL[state]}
-            </span>
+            <DefinitionStatePill state={state} />
           )}
           {setActive.isPending ? (
             <span className="flex h-6 w-11 items-center justify-center"><Loader size="sm" variant="slate" className="size-4" /></span>

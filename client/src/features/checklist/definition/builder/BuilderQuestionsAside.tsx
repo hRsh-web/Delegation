@@ -24,7 +24,7 @@ export const BuilderQuestionsAside = ({ onAdd, storeIds, name, itemDrafts, activ
   const embedded = useEmbeddedBuilder();
 
   return (
-    <div className={cn(PANEL_CLASS, 'order-last xl:order-first p-4 flex flex-col gap-3 min-h-0 shadow-inner bg-gradient-to-b from-surface to-surface-hover/30', !embedded && 'xl:sticky xl:top-4 xl:max-h-[calc(100dvh_-_9rem)]')}>
+    <div className={cn(PANEL_CLASS, 'order-last xl:order-first p-4 flex flex-col gap-3 min-h-0', !embedded && 'xl:sticky xl:top-4 xl:max-h-[calc(100dvh_-_9rem)]')}>
       <Tabs value={tab} onValueChange={(v) => setTab(v as 'add' | 'preview')} className="flex min-h-0 flex-1 flex-col gap-3">
         <TabsList className="w-full shrink-0 rounded-full p-1 shadow-xs">
           <TabsTrigger value="add" className={TRIGGER}>

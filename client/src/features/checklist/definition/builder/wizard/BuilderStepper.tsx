@@ -147,7 +147,7 @@ export const BuilderStepper = ({
                     aria-hidden="true"
                     className="pointer-events-none absolute left-[calc(50%+1.5rem)] top-5 h-0.5 w-[calc(100%-3rem)] -translate-y-1/2 overflow-hidden rounded-full bg-border/80"
                   >
-                    <span className={cn('block h-full bg-linear-to-r from-primary-600 to-primary-400 transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)]', connectorFilled ? 'w-full' : 'w-0')} />
+                    <span className={cn('block h-full bg-primary-600 transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)]', connectorFilled ? 'w-full' : 'w-0')} />
                   </span>
                 )}
                 <button

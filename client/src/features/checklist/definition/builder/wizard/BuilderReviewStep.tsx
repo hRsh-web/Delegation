@@ -80,7 +80,7 @@ const ReviewCard = ({ label, icon: Icon, valid, onEdit, aside, children }: {
     <header
       className={cn(
         'flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-3 sm:px-4',
-        valid ? 'border-border/60 bg-linear-to-r from-primary-500/[0.08] via-primary-500/[0.03] to-transparent' : 'border-warning/30 bg-warning/8',
+        valid ? 'border-border/60 bg-surface-hover/50' : 'border-warning/30 bg-warning/8',
       )}
     >
       <span className="flex min-w-0 items-center gap-3">
