@@ -3,12 +3,12 @@ import type { ItemDraft } from '../ChecklistDefinitionItemDraftRow';
 
 export type RuleFilter = 'checklistIds' | 'storeIds' | 'departmentIds';
 
-export const newRule = (): PlaceRule => ({ source: 'LIVE', checklistIds: [], storeIds: [], departmentIds: [] });
+export const newRule = (): PlaceRule => ({ sources: ['LIVE'], checklistIds: [], storeIds: [], departmentIds: [] });
 
-/** Stable key for comparing two rules: filter order does not matter. O(F log F) per rule. */
+/** Stable key for comparing two rules: filter and source order do not matter. O(F log F) per rule. */
 export const ruleKey = (rule: PlaceRule): string =>
   JSON.stringify([
-    rule.source,
+    [...rule.sources].sort(),
     [...rule.checklistIds].sort(),
     [...rule.storeIds].sort(),
     [...rule.departmentIds].sort(),
@@ -50,6 +50,21 @@ const SOURCE_TEXT: Record<PlaceRuleSource, string> = {
 };
 
 export const sourceLabel = (source: PlaceRuleSource): string => SOURCE_TEXT[source];
+
+/** One sentence naming every answer option a rule allows, e.g. "Gallery upload + Not applicable". */
+export const sourcesLabel = (sources: readonly PlaceRuleSource[]): string => sources.map(sourceLabel).join(' + ');
+
+/** A rule always picks exactly one photo method; N/A is the separate, optional addition to it. */
+export const photoSourceOf = (sources: readonly PlaceRuleSource[]): PlaceRuleSource => (sources.includes('LIVE') ? 'LIVE' : 'GALLERY');
+export const naAllowedOf = (sources: readonly PlaceRuleSource[]): boolean => sources.includes('NA');
+
+/** Swaps the rule's photo method, keeping its N/A setting. */
+export const withPhotoSource = (sources: readonly PlaceRuleSource[], next: 'GALLERY' | 'LIVE'): PlaceRuleSource[] =>
+  naAllowedOf(sources) ? [next, 'NA'] : [next];
+
+/** Turns N/A on or off, keeping the rule's photo method. */
+export const withNaAllowed = (sources: readonly PlaceRuleSource[], on: boolean): PlaceRuleSource[] =>
+  on ? [photoSourceOf(sources), 'NA'] : [photoSourceOf(sources)];
 
 /** "All stores", or the names of the chosen ids. Ids missing from the lookup show as removed. */
 export const describeFilter = (ids: readonly string[], names: ReadonlyMap<string, string>, allLabel: string, loading: boolean): string => {

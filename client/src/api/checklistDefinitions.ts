@@ -23,10 +23,14 @@ export type ChecklistConditionalAction = 'REQUIRE_PHOTO' | 'ASK_REASON' | 'CREAT
 
 export type ChecklistResponseMode = 'SHARED' | 'PER_DEPARTMENT' | 'PER_USER';
 
-/** GALLERY allows the gallery, LIVE requires a camera photo, NA allows not applicable. An empty filter list means all. */
+/**
+ * GALLERY allows the gallery, LIVE requires a camera photo, NA allows not applicable. An empty
+ * filter list means all. `sources` holds at most one of GALLERY/LIVE (mutually exclusive) plus,
+ * independently, NA — e.g. ['GALLERY', 'NA'] allows either an uploaded photo or marking N/A.
+ */
 export type PlaceRuleSource = 'GALLERY' | 'LIVE' | 'NA';
 export type PlaceRule = {
-  source: PlaceRuleSource;
+  sources: PlaceRuleSource[];
   checklistIds: string[];
   storeIds: string[];
   departmentIds: string[];

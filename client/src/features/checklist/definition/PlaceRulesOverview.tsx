@@ -2,7 +2,15 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ArrowRight, MapPin, Users } from 'lucide-react';
 import { Button, EmptyState, InlineError, PageHeader, Skeleton, ToggleChip } from '../../../components';
+import { cn } from '@/lib/utils';
 import { useChecklistDefinitionsQuery, useDepartmentsQuery } from '../hook';
+import { UnderlineTabs, type UnderlineOption } from './UnderlineTabs';
+
+type OverviewView = 'cards' | 'list';
+const VIEW_TABS: readonly UnderlineOption<OverviewView>[] = [
+  { value: 'cards', label: 'Cards' },
+  { value: 'list', label: 'List' },
+];
 
 const STEPS_TEXT = [
   'Place rules are set per question, in the Questions step of each recurring checklist.',
@@ -21,12 +29,17 @@ export const PlaceRulesOverview = () => {
   const departmentsQ = useDepartmentsQuery();
   const departments = useMemo(() => departmentsQ.data ?? [], [departmentsQ.data]);
   const [departmentId, setDepartmentId] = useState<string | null>(null);
+  const [view, setView] = useState<OverviewView>('cards');
   const selectedDepartment = departmentId ? departments.find((d) => d.id === departmentId) : undefined;
 
-  const { data, isPending, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } =
+  const { data, isPending, isPlaceholderData, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } =
     useChecklistDefinitionsQuery(departmentId ? { departmentId } : {});
   const definitions = useMemo(() => data?.pages.flatMap((p) => p.data) ?? [], [data]);
   const totalPeople = useMemo(() => definitions.reduce((sum, d) => sum + d.assigneeIds.length, 0), [definitions]);
+  // keepPreviousData means switching departments never clears the page to a bare skeleton; the old
+  // list just dims in place (via isPlaceholderData) until the new one is ready, so it reads as one
+  // smooth swap instead of a flash-then-jump.
+  const isRefreshing = isPlaceholderData;
 
   return (
     <div className="flex w-full flex-col gap-6 pt-2.5">
@@ -57,16 +70,21 @@ export const PlaceRulesOverview = () => {
           )}
         </div>
 
-        {departments.length > 0 && (
-          <div role="group" aria-label="Filter by department" className="flex flex-wrap gap-1.5">
-            <ToggleChip on={departmentId === null} onClick={() => setDepartmentId(null)}>All departments</ToggleChip>
-            {departments.map((d) => (
-              <ToggleChip key={d.id} on={departmentId === d.id} onClick={() => setDepartmentId((cur) => (cur === d.id ? null : d.id))}>
-                {d.name}
-              </ToggleChip>
-            ))}
-          </div>
-        )}
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          {departments.length > 0 && (
+            <div role="group" aria-label="Filter by department" className="flex flex-wrap gap-1.5">
+              <ToggleChip on={departmentId === null} onClick={() => setDepartmentId(null)}>All departments</ToggleChip>
+              {departments.map((d) => (
+                <ToggleChip key={d.id} on={departmentId === d.id} onClick={() => setDepartmentId((cur) => (cur === d.id ? null : d.id))}>
+                  {d.name}
+                </ToggleChip>
+              ))}
+            </div>
+          )}
+          {!isPending && !isError && definitions.length > 0 && (
+            <UnderlineTabs label="View" value={view} options={VIEW_TABS} onChange={setView} />
+          )}
+        </div>
 
         {isPending && (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
@@ -84,8 +102,8 @@ export const PlaceRulesOverview = () => {
           />
         )}
 
-        {!isPending && !isError && definitions.length > 0 && (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {!isPending && !isError && definitions.length > 0 && view === 'cards' && (
+          <div className={cn('grid grid-cols-1 gap-3 transition-opacity duration-150 sm:grid-cols-2 xl:grid-cols-3', isRefreshing && 'opacity-60')}>
             {definitions.map((d) => (
               <article
                 key={d.id}
@@ -131,6 +149,47 @@ export const PlaceRulesOverview = () => {
               </article>
             ))}
           </div>
+        )}
+
+        {!isPending && !isError && definitions.length > 0 && view === 'list' && (
+          <ul className={cn('flex flex-col gap-2 transition-opacity duration-150', isRefreshing && 'opacity-60')}>
+            {definitions.map((d) => (
+              <li
+                key={d.id}
+                className="flex min-w-0 items-center gap-3 rounded-xl border border-border/60 bg-surface p-3 transition-colors duration-150 hover:border-primary-400/60 sm:px-4"
+              >
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <p className="truncate t-card font-display font-semibold text-text">{d.name}</p>
+                  <p className="flex flex-wrap items-center gap-1.5 t-meta text-text-muted">
+                    <span className="shrink-0">{d.isActive ? 'Live' : 'Not live'} · {d.storeIds.length} store{d.storeIds.length === 1 ? '' : 's'}</span>
+                    {d.departmentNames.map((name) => (
+                      <span
+                        key={name}
+                        className={name === selectedDepartment?.name
+                          ? 'rounded-full border border-primary-500/40 bg-primary-500/10 px-2 py-0.5 t-meta font-medium text-primary-700 dark:text-primary-300'
+                          : 'rounded-full border border-border/70 bg-surface-hover/60 px-2 py-0.5 t-meta text-text-secondary'}
+                      >
+                        {name}
+                      </span>
+                    ))}
+                  </p>
+                </div>
+                <span className="hidden shrink-0 items-center gap-1 t-meta text-text-muted sm:flex">
+                  <Users size={12} className="shrink-0" aria-hidden /> {d.assigneeIds.length}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigate(`/admin/scheduled-checklists/builder/${d.id}?step=items`)}
+                  className="shrink-0 font-display pointer-coarse:h-11"
+                >
+                  <span className="hidden sm:inline">Edit place rules</span>
+                  <ArrowRight size={13} />
+                </Button>
+              </li>
+            ))}
+          </ul>
         )}
 
         {hasNextPage && (
