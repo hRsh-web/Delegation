@@ -100,6 +100,10 @@ export const departments = mysqlTable(
     storeId: varchar('storeId', { length: 191 }).references(() => stores.id),
     headOptional: boolean('headOptional').notNull().default(false),
     alarmReminders: boolean('alarmReminders').notNull().default(false),
+    /** Every question on this team's checklists may be marked not applicable. */
+    checklistNaAllowed: boolean('checklistNaAllowed').notNull().default(false),
+    /** This team's checklists may take existing photos from the gallery, not only the camera. */
+    checklistGalleryAllowed: boolean('checklistGalleryAllowed').notNull().default(false),
     weekOffDays: json('weekOffDays').$type<number[]>(),
     createdAt: datetime('createdAt', { mode: 'date' }).notNull().$defaultFn(() => new Date()),
     updatedAt: datetime('updatedAt', { mode: 'date' }).notNull().$defaultFn(() => new Date()),

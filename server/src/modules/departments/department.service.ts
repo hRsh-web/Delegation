@@ -94,6 +94,8 @@ export const departmentService = {
                 storeId: input.storeId ?? null,
                 headOptional: input.headOptional ?? false,
                 alarmReminders: input.alarmReminders ?? false,
+                checklistNaAllowed: input.checklistNaAllowed ?? false,
+                checklistGalleryAllowed: input.checklistGalleryAllowed ?? false,
                 weekOffDays: normalizeWeekOff(input).weekOffDays ?? null,
             });
         } catch (err) {

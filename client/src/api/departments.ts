@@ -7,6 +7,8 @@ export type Department = {
   storeId: string | null;
   headOptional?: boolean;
   alarmReminders?: boolean;
+  checklistNaAllowed?: boolean;
+  checklistGalleryAllowed?: boolean;
   weekOffDays?: number[] | null;
 };
 
@@ -23,6 +25,8 @@ export type CreateDepartmentPayload = {
   storeId?: string;
   headOptional?: boolean;
   alarmReminders?: boolean;
+  checklistNaAllowed?: boolean;
+  checklistGalleryAllowed?: boolean;
   weekOffDays?: number[];
 }
 

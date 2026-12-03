@@ -53,3 +53,24 @@ describe("applyPlaceRules", () => {
         expect(out.requiresLivePhoto).toBe(true);
     });
 });
+
+describe("department switches", () => {
+    const withPolicy = { ...place, policy: { naAllowed: true, galleryAllowed: true } };
+
+    it("allows N/A and gallery photos everywhere when the department switches are on", () => {
+        const out = applyPlaceRules(question({ requiresLivePhoto: true }), withPolicy);
+        expect(out.allowNotApplicable).toBe(true);
+        expect(out.requiresLivePhoto).toBe(false);
+    });
+
+    it("leaves a switch alone when it is off", () => {
+        const out = applyPlaceRules(question({ requiresLivePhoto: true }), { ...place, policy: { naAllowed: true, galleryAllowed: false } });
+        expect(out.allowNotApplicable).toBe(true);
+        expect(out.requiresLivePhoto).toBe(true);
+    });
+
+    it("lets a matching question rule override the department switch", () => {
+        const out = applyPlaceRules(question({ placeRules: [rule({ source: "LIVE", storeIds: ["store-1"] })] }), withPolicy);
+        expect(out.requiresLivePhoto).toBe(true);
+    });
+});
