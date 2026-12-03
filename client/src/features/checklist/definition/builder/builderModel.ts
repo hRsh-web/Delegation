@@ -1,4 +1,4 @@
-import { Type, CalendarClock, ListChecks, ShieldCheck, Users, ClipboardCheck } from 'lucide-react';
+import { Type, CalendarClock, ListChecks, ShieldCheck, Users, ClipboardCheck, MapPin } from 'lucide-react';
 import { draftPayload, draftProblem } from '../../questionTypes/model';
 import type { ItemDraft } from '../ChecklistDefinitionItemDraftRow';
 import { normalizeItemOrder } from '../itemSections';
@@ -100,6 +100,7 @@ export const STEPS = [
   { key: 'basics', label: 'Basics', icon: Type },
   { key: 'schedule', label: 'Schedule', icon: CalendarClock },
   { key: 'items', label: 'Questions', icon: ListChecks },
+  { key: 'places', label: 'Place rules', icon: MapPin },
   { key: 'reviewers', label: 'Reviewers', icon: ShieldCheck },
   { key: 'assign', label: 'Assign', icon: Users },
   { key: 'review', label: 'Review', icon: ClipboardCheck },

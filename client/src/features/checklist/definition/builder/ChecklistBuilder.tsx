@@ -32,6 +32,8 @@ import { PICKER_SIZE, RECURRENCE_REGISTRY } from '../../recurrenceRegistry';
 import { BuilderAssignPanel } from './BuilderAssignPanel';
 import { BuilderQuickAdd } from './BuilderQuickAdd';
 import { BuilderReviewersPanel } from './BuilderReviewersPanel';
+import { PlaceRulesStep } from './PlaceRulesStep';
+import { countRules } from './placeRuleModel';
 import { BuilderStepper } from './wizard/BuilderStepper';
 import { BuilderStepFrame } from './wizard/BuilderStepFrame';
 import { BuilderReviewStep } from './wizard/BuilderReviewStep';
@@ -268,7 +270,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone }: Checklist
   const { storePersonIds, activePersonIds } = people;
   const refetchPeople = people.refetch;
   useEffect(() => {
-    if (step === 3 || step === 4) refetchPeople();
+    if (step === 4 || step === 5) refetchPeople();
   }, [step, refetchPeople]);
   useEffect(() => {
     justSavedRef.current = false;
@@ -394,13 +396,14 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone }: Checklist
       basics: name.trim(),
       schedule: [countOf(storeIds.length, 'store', 'stores'), RECURRENCE_LABEL[recurrence] ?? recurrence].filter(Boolean).join(' · '),
       items: countOf(namedItemCount, 'question', 'questions'),
+      places: countOf(countRules(itemDrafts).rules, 'rule', 'rules'),
       reviewers: countOf(reviewerIds.length, 'reviewer', 'reviewers'),
       assign: countOf(visibleAssigneeCount, 'person', 'people'),
       review: '',
     }[st.key],
   }));
   const sectionValidity = useMemo(
-    () => [basicsValid, scheduleValid, itemsValid, true, true] as const,
+    () => [basicsValid, scheduleValid, itemsValid, true, true, true] as const,
     [basicsValid, scheduleValid, itemsValid],
   );
   const canSubmit = sectionValidity.every(Boolean) && (people.isReady || !isEditing);
@@ -687,6 +690,12 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone }: Checklist
         );
       case 3:
         return (
+          <BuilderStepFrame stepIndex={step} stepCount={STEPS.length} icon={STEPS[step].icon} title="Place rules" description="Change how a question is answered at some checklists, stores or departments. Skip this and every place uses each question's own setting.">
+            <PlaceRulesStep itemDrafts={itemDrafts} setItemDrafts={setItemDrafts} />
+          </BuilderStepFrame>
+        );
+      case 4:
+        return (
           <BuilderStepFrame stepIndex={step} stepCount={STEPS.length} icon={STEPS[step].icon} title="Reviewers" description="Pick who reviews a filled-in run and approves or sends it back, usually the department head or a PC.">
             <BuilderReviewersPanel
               storeIds={storeIds}
@@ -697,7 +706,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone }: Checklist
             />
           </BuilderStepFrame>
         );
-      case 4:
+      case 5:
         return (
           <BuilderStepFrame stepIndex={step} stepCount={STEPS.length} icon={STEPS[step].icon} title="Assign" description="Pick who fills it in. Their account not ready yet? Leave it empty and save as a draft. Add them later and it goes live.">
             <BuilderAssignPanel
