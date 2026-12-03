@@ -4,7 +4,7 @@ import type { PlaceRule } from "../../db/schema/checklistDefinition.js";
 
 const place = { definitionId: "def-1", storeId: "store-1", departmentIds: ["dept-a"] };
 const rule = (patch: Partial<PlaceRule> & Pick<PlaceRule, "sources">): PlaceRule => ({ checklistIds: [], storeIds: [], departmentIds: [], ...patch });
-const question = (patch: Partial<{ requiresLivePhoto: boolean; allowNotApplicable: boolean; placeRules: PlaceRule[] | null }> = {}) => ({
+const question = (patch: Partial<{ requiresLivePhoto: boolean; allowNotApplicable: boolean; placeRules: PlaceRule[] | null; requiredImageCount: number }> = {}) => ({
     requiresLivePhoto: false,
     allowNotApplicable: false,
     placeRules: null,
@@ -83,5 +83,37 @@ describe("department switches", () => {
     it("lets a matching question rule override the department switch", () => {
         const out = applyPlaceRules(question({ placeRules: [rule({ sources: ["LIVE"], storeIds: ["store-1"] })] }), withPolicy);
         expect(out.requiresLivePhoto).toBe(true);
+    });
+});
+
+describe("merchandiser: N/A on every question, gallery on photo questions", () => {
+    const merchandiser = { ...place, departmentIds: ["merch"] };
+    const merchRule = rule({ sources: ["GALLERY", "NA"], departmentIds: ["merch"] });
+    const noPhoto = { requiredImageCount: 0 };
+    const photo = { requiredImageCount: 1 };
+
+    it("a Gallery + N/A rule gives a no-photo question the N/A button", () => {
+        const out = applyPlaceRules(question({ ...noPhoto, placeRules: [merchRule] }), merchandiser);
+        expect(out.allowNotApplicable).toBe(true);
+    });
+
+    it("the same rule gives a photo question gallery upload plus N/A", () => {
+        const out = applyPlaceRules(question({ ...photo, requiresLivePhoto: true, placeRules: [merchRule] }), merchandiser);
+        expect(out.requiresLivePhoto).toBe(false);
+        expect(out.allowNotApplicable).toBe(true);
+    });
+
+    it("leaves other departments on the question's own setting", () => {
+        const out = applyPlaceRules(question({ ...photo, requiresLivePhoto: true, placeRules: [merchRule] }), place);
+        expect(out.requiresLivePhoto).toBe(true);
+        expect(out.allowNotApplicable).toBe(false);
+    });
+
+    it("the department's two switches give the same result with no rules at all", () => {
+        const policy = { naAllowed: true, galleryAllowed: true };
+        expect(applyPlaceRules(question({ ...noPhoto }), { ...merchandiser, policy }).allowNotApplicable).toBe(true);
+        const withPhoto = applyPlaceRules(question({ ...photo, requiresLivePhoto: true }), { ...merchandiser, policy });
+        expect(withPhoto.requiresLivePhoto).toBe(false);
+        expect(withPhoto.allowNotApplicable).toBe(true);
     });
 });
