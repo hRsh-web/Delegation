@@ -105,10 +105,10 @@ const Body = ({ draft }: { draft: ItemDraft }) => {
       return (
         <div className="flex flex-col gap-3">
           <div className="flex gap-2">
-            <span className={cn(ANSWER, 'rounded-2xl border-success/50 bg-success/10 text-success')}><Check size={15} strokeWidth={3} aria-hidden />{yes}</span>
-            <span className={cn(ANSWER, 'rounded-2xl border-danger/50 bg-danger/10 text-danger')}><X size={15} strokeWidth={3} aria-hidden />{no}</span>
+            <span className={cn(ANSWER, 'rounded-2xl border-transparent bg-success-strong text-white')}><Check size={15} strokeWidth={3} aria-hidden />{yes}</span>
+            <span className={cn(ANSWER, 'rounded-2xl border-transparent bg-danger text-white')}><X size={15} strokeWidth={3} aria-hidden />{no}</span>
             {draft.allowNotApplicable && (
-              <span className={cn(ANSWER, 'max-w-16 rounded-2xl border-border/60 bg-surface-hover/40 text-text-secondary')}>N/A</span>
+              <span className={cn(ANSWER, 'max-w-20 rounded-2xl border-transparent bg-vivid-blue text-white')}>N/A</span>
             )}
           </div>
           {hasRules && (
@@ -207,7 +207,7 @@ const QuestionPreviewCardImpl = ({ draft, index, highlighted = false }: { draft:
         </p>
       </div>
       {draft.isCritical && (
-        <span className="w-fit rounded-full bg-danger/15 px-2.5 py-0.5 t-meta font-display font-bold text-danger ring-1 ring-danger/20">
+        <span className="w-fit rounded-full bg-danger px-2.5 py-0.5 t-meta font-display font-bold text-white">
           Critical
         </span>
       )}

@@ -3,7 +3,7 @@ import { AlertCircle, ChevronDown, Smartphone } from 'lucide-react';
 import { QuestionPhonePreview } from './builder/QuestionPhonePreview';
 import { cn } from '@/lib/utils';
 import { Collapse, PANEL_CLASS } from '../../../components';
-import { QuestionSummaryChips } from './builder/QuestionSummaryChips';
+import { QuestionBadge, QuestionFlagBadges, QuestionSummaryChips } from './builder/QuestionSummaryChips';
 import { ItemTypeConfigFields } from './builder/ItemTypeConfigFields';
 import { draftProblem, patchForTypeSwitch } from '../questionTypes/model';
 import { QuestionTypeMenu } from './builder/QuestionTypeMenu';
@@ -184,8 +184,9 @@ const ChecklistDefinitionItemDraftRowImpl = ({
               {draft.label.trim() || 'Untitled question'}
             </span>
             {problem && !open && <AlertCircle size={14} className="shrink-0 text-danger" aria-label="Needs attention" />}
-            <span className={cn('hidden shrink-0 t-meta font-display font-medium text-text-muted transition-opacity duration-200 sm:inline', open && 'opacity-0')}>
-              {type.label}
+            <span className={cn('hidden shrink-0 items-center gap-1.5 transition-opacity duration-200 sm:flex', open && 'opacity-0')}>
+              <QuestionFlagBadges draft={draft} />
+              <QuestionBadge tone="soft" label={type.label} />
             </span>
             <ChevronDown
               size={15}
@@ -239,14 +240,14 @@ const ChecklistDefinitionItemDraftRowImpl = ({
               />
             </div>
             <div className="hidden sm:flex shrink-0 items-center gap-1.5 pt-3">
-              <button type="button" onClick={() => setPreviewing(true)} aria-label="Preview this question on a phone" className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border/70 bg-surface px-2.5 t-meta font-display font-semibold text-text-secondary cursor-pointer transition-colors duration-150 hover:border-primary-400 hover:text-text outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"><Smartphone size={13} aria-hidden />Preview</button>
+              <button type="button" onClick={() => setPreviewing(true)} aria-label="Preview this question on a phone" className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border/70 bg-surface px-3 t-meta font-display font-semibold text-text-secondary cursor-pointer transition-all duration-200 ease-out hover:border-primary-400 hover:bg-primary-500/5 hover:text-text active:scale-[0.96] outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"><Smartphone size={13} aria-hidden />Preview</button>
               <QuestionTypeMenu draft={draft} onPick={pickType} />
             </div>
           </div>
 
           <div className="flex items-center gap-2 sm:hidden">
             <QuestionTypeMenu draft={draft} onPick={pickType} />
-            <button type="button" onClick={() => setPreviewing(true)} aria-label="Preview this question on a phone" className="inline-flex h-11 items-center gap-1.5 rounded-full border border-border/70 bg-surface px-3 t-meta font-display font-semibold text-text-secondary cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"><Smartphone size={14} aria-hidden />Preview</button>
+            <button type="button" onClick={() => setPreviewing(true)} aria-label="Preview this question on a phone" className="inline-flex h-11 items-center gap-1.5 rounded-full border border-border/70 bg-surface px-4 t-meta font-display font-semibold text-text-secondary cursor-pointer transition-all duration-200 ease-out hover:border-primary-400 active:scale-[0.96] outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"><Smartphone size={14} aria-hidden />Preview</button>
           </div>
           <QuestionSummaryChips draft={draft} />
           <ItemTypeConfigFields draft={draft} onChange={patch} storeIds={storeIds} validPersonIds={validPersonIds} />

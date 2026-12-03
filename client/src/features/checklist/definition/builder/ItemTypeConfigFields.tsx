@@ -373,7 +373,7 @@ const FIELDS_BY_TYPE: Record<ChecklistItemType, FieldRenderer> = {
 const CriticalField = ({ draft, onChange }: ItemTypeFieldsProps) => (
   <div className="flex flex-col gap-1.5">
     <div className="w-fit">
-      <ToggleChip on={draft.isCritical} onClick={() => onChange({ isCritical: !draft.isCritical })}>
+      <ToggleChip tone="danger" on={draft.isCritical} onClick={() => onChange({ isCritical: !draft.isCritical })}>
         {draft.isCritical ? <Check size={13} strokeWidth={2.75} /> : <Flag size={13} />}
         Critical question
       </ToggleChip>
@@ -389,7 +389,7 @@ const CriticalField = ({ draft, onChange }: ItemTypeFieldsProps) => (
 const NotApplicableField = ({ draft, onChange }: ItemTypeFieldsProps) => (
   <div className="flex flex-col gap-1.5">
     <div className="w-fit">
-      <ToggleChip on={draft.allowNotApplicable} onClick={() => onChange({ allowNotApplicable: !draft.allowNotApplicable })}>
+      <ToggleChip tone="info" on={draft.allowNotApplicable} onClick={() => onChange({ allowNotApplicable: !draft.allowNotApplicable })}>
         {draft.allowNotApplicable ? <Check size={13} strokeWidth={2.75} /> : <Ban size={13} />}
         Allow not applicable
       </ToggleChip>
