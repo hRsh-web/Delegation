@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import {
-  AlertTriangle, Camera, Check, CalendarDays, CheckCircle2, Copy, Flag, Info, Layers, ListChecks, MapPin, type LucideIcon,
+  AlertTriangle, Camera, Check, CalendarDays, CheckCircle2, Copy, Flag, Info, Layers, ListChecks, type LucideIcon,
   Pencil, PauseCircle, Repeat, ShieldCheck, Smartphone, Store, Type, Users, Zap, CalendarClock,
 } from 'lucide-react';
 import { Button, IconChip, InlineError, NoticeBanner, Skeleton, formatWeekdays } from '../../../../../components';
@@ -133,11 +133,6 @@ export const BuilderReviewStep = ({
     [storesQuery.data, storeIds],
   );
   const named = useMemo(() => itemDrafts.filter((d) => d.label.trim()), [itemDrafts]);
-  const placeRuleQuestions = useMemo(
-    () => itemDrafts.flatMap((d) => (d.placeRules.length > 0 ? [{ key: d.key, label: d.label.trim() || 'Untitled question', count: d.placeRules.length }] : [])),
-    [itemDrafts],
-  );
-  const placeRuleSummary = plural(placeRuleQuestions.reduce((n, q) => n + q.count, 0), 'rule', 'rules');
   const stats = useMemo(() => ({
     proof: named.filter((d) => Number(d.requiredImageCount) > 0).length,
     live: named.filter((d) => Number(d.requiredImageCount) > 0 && d.requiresLivePhoto).length,
@@ -348,28 +343,7 @@ export const BuilderReviewStep = ({
           </ReviewCard>
         </div>
 
-        {/* Row 3: Questions and their place rules */}
-        <ReviewCard
-          label="Place rules"
-          icon={MapPin}
-          valid
-          onEdit={() => onEditSection(2)}
-          aside={<IconChip icon={false} label={placeRuleSummary} labelClassName="tabular-nums" />}
-        >
-          {placeRuleQuestions.length === 0 ? (
-            <p className="py-1 t-meta font-display text-text-muted">No place rules. Every place uses each question’s own setting.</p>
-          ) : (
-            <ul className="flex flex-col gap-1.5" aria-label="Questions with place rules">
-              {placeRuleQuestions.map((q) => (
-                <li key={q.key} className="flex min-w-0 items-center justify-between gap-3 t-meta font-display">
-                  <span className="min-w-0 truncate text-text">{q.label}</span>
-                  <span className="shrink-0 text-text-muted tabular-nums">{plural(q.count, 'rule', 'rules')}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </ReviewCard>
-
+        {/* Row 3: Questions */}
         <ReviewCard
           label="Questions"
           icon={ListChecks}

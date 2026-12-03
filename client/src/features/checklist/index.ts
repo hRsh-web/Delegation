@@ -1,6 +1,5 @@
 export { ChecklistTemplatesGrid } from './definition/ChecklistTemplatesGrid';
 export { ChecklistDefinitionDetail } from './definition/ChecklistDefinitionDetail';
-export { PlaceRulesOverview } from './definition/PlaceRulesOverview';
 export { ChecklistBuilder } from './definition/builder/ChecklistBuilder';
 export { MyChecklists } from './instance/MyChecklists';
 export { TeamChecklists } from './instance/TeamChecklists';

@@ -33,8 +33,6 @@ import { PICKER_SIZE, RECURRENCE_REGISTRY } from '../../recurrenceRegistry';
 import { BuilderAssignPanel } from './BuilderAssignPanel';
 import { BuilderQuickAdd } from './BuilderQuickAdd';
 import { BuilderReviewersPanel } from './BuilderReviewersPanel';
-import { PlaceRulesStep } from './PlaceRulesStep';
-import { countRules } from './placeRuleModel';
 import { BuilderStepper } from './wizard/BuilderStepper';
 import { BuilderStepFrame } from './wizard/BuilderStepFrame';
 import { BuilderReviewStep } from './wizard/BuilderReviewStep';
@@ -411,7 +409,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
     summary: {
       basics: name.trim(),
       schedule: [countOf(storeIds.length, 'store', 'stores'), RECURRENCE_LABEL[recurrence] ?? recurrence].filter(Boolean).join(' · '),
-      items: [countOf(namedItemCount, 'question', 'questions'), countOf(countRules(itemDrafts).rules, 'place rule', 'place rules')].filter(Boolean).join(' · '),
+      items: countOf(namedItemCount, 'question', 'questions'),
       reviewers: countOf(reviewerIds.length, 'reviewer', 'reviewers'),
       assign: countOf(visibleAssigneeCount, 'person', 'people'),
       review: '',
@@ -700,21 +698,6 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
               {previewingAll && (
                 <ChecklistPreviewSheet open onClose={() => setPreviewingAll(false)} name={name} itemDrafts={itemDrafts} />
               )}
-              <section aria-labelledby="place-rules-heading" className="flex flex-col gap-4 border-t border-border/60 pt-6">
-                <div className="flex flex-col gap-1">
-                  <h3 id="place-rules-heading" className="t-card font-display font-semibold text-text">Place rules</h3>
-                  <p className="t-meta text-text-muted">
-                    Change how a question is answered at some checklists, stores or departments. Skip this and every place uses each question&rsquo;s own setting.
-                  </p>
-                </div>
-                <PlaceRulesStep
-                  itemDrafts={itemDrafts}
-                  setItemDrafts={setItemDrafts}
-                  assigneeIds={assigneeIds}
-                  checklistStoreIds={storeIds}
-                  definitionId={definitionId}
-                />
-              </section>
             </div>
           </BuilderStepFrame>
         );

@@ -25,8 +25,8 @@ import {
     stores,
 } from "../db/schema/index.js"
 import { effectiveWeekOff } from "../modules/users/orgWeekOff.js"
-import type { ChecklistRecurrence, ChecklistResponseMode, ChecklistScoringMode, PlaceRule } from "../db/schema/checklistDefinition.js"
-import { applyPlaceRules } from "../modules/checklistDefinitions/placeRules.js"
+import type { ChecklistRecurrence, ChecklistResponseMode, ChecklistScoringMode } from "../db/schema/checklistDefinition.js"
+import { applyDepartmentPolicy } from "../modules/checklistDefinitions/departmentPolicy.js"
 import type { Gender } from "../db/schema/core.js"
 import { getCurrentPeriod, getUpcomingPeriod, UPCOMING_LEAD_DAYS, type Period } from "../utils/period.js"
 import { env } from "../config/env.js"
@@ -55,7 +55,6 @@ type GenerationItem = {
     referenceImageUrl: string | null
     isCritical: boolean
     allowNotApplicable: boolean
-    placeRules: PlaceRule[] | null
     itemType: (typeof checklistDefinitionItems.$inferSelect)["itemType"]
     accessories: string[] | null
     accessoriesFemale: string[] | null
@@ -290,15 +289,15 @@ const stampAuditPeople = async (tx: Tx, itemId: string, userIds: string[], item:
     }
 }
 
-/** Applies each question's place rules and its departments' switches for one run. */
-const withPlaceRules = async (
+/** Applies the run's departments' N/A and gallery switches to each question. */
+const withDepartmentPolicy = async (
     tx: Tx,
     items: GenerationItem[],
-    ctx: { definitionId: string; storeId: string; assigneeIds: string[] },
+    assigneeIds: string[],
 ): Promise<GenerationItem[]> => {
     if (!items.length) return items
-    const people = ctx.assigneeIds.length
-        ? await tx.select({ departmentId: users.departmentId }).from(users).where(inArray(users.id, ctx.assigneeIds))
+    const people = assigneeIds.length
+        ? await tx.select({ departmentId: users.departmentId }).from(users).where(inArray(users.id, assigneeIds))
         : []
     const departmentIds = [...new Set(people.flatMap((p) => (p.departmentId ? [p.departmentId] : [])))]
     const teams = departmentIds.length
@@ -309,8 +308,8 @@ const withPlaceRules = async (
         naAllowed: teams.some((t) => t.checklistNaAllowed),
         galleryAllowed: teams.some((t) => t.checklistGalleryAllowed),
     }
-    if (!policy.naAllowed && !policy.galleryAllowed && !items.some((item) => item.placeRules?.length)) return items
-    return items.map((item) => applyPlaceRules(item, { definitionId: ctx.definitionId, storeId: ctx.storeId, departmentIds, policy }))
+    if (!policy.naAllowed && !policy.galleryAllowed) return items
+    return items.map((item) => applyDepartmentPolicy(item, policy))
 }
 
 const stampItems = async (tx: Tx, instanceId: string, items: GenerationItem[]) => {
@@ -336,9 +335,9 @@ const stampItems = async (tx: Tx, instanceId: string, items: GenerationItem[]) =
     }
 }
 
-const stampInstanceContents = async (tx: Tx, instanceId: string, definition: GenerationDefinition, storeId: string) => {
+const stampInstanceContents = async (tx: Tx, instanceId: string, definition: GenerationDefinition) => {
     await stampPeople(tx, instanceId, definition)
-    const items = await withPlaceRules(tx, definition.items, { definitionId: definition.id, storeId, assigneeIds: definition.assigneeIds })
+    const items = await withDepartmentPolicy(tx, definition.items, definition.assigneeIds)
     await stampItems(tx, instanceId, items)
 }
 
@@ -415,7 +414,7 @@ const generateInstanceForStore = async (
                 generatedAt: now,
             })
 
-            await stampInstanceContents(tx, instanceId, { ...definition, assigneeIds: scope.assigneeIds }, storeId)
+            await stampInstanceContents(tx, instanceId, { ...definition, assigneeIds: scope.assigneeIds })
         })
     } catch (err) {
         if (isDuplicateEntryError(err)) return null
@@ -794,7 +793,7 @@ const mergeIntoStartedRun = async (tx: Tx, run: RunRow, working: GenerationDefin
     const itemHasWork = (i: InstanceItemRow) =>
         itemHasAnswer(i) || itemsWithImages.has(i.id) || (submissionsByItem.get(i.id) ?? []).some(submissionHasWork)
 
-    const ruledItems = await withPlaceRules(tx, working.items, { definitionId: working.id, storeId: run.storeId, assigneeIds: working.assigneeIds })
+    const ruledItems = await withDepartmentPolicy(tx, working.items, working.assigneeIds)
     const { pairs, unmatchedRun, newDefs } = matchRunItems(runItems, ruledItems)
 
     for (const { run: item, def } of pairs) {
@@ -893,7 +892,7 @@ export const syncLiveInstances = async (definition: GenerationDefinition, now: D
                 await tx.delete(checklistInstanceAssignees).where(eq(checklistInstanceAssignees.instanceId, id))
                 await tx.delete(checklistInstanceReviewers).where(eq(checklistInstanceReviewers.instanceId, id))
                 await tx.delete(checklistInstanceItems).where(eq(checklistInstanceItems.instanceId, id))
-                await stampInstanceContents(tx, id, scoped, run.storeId)
+                await stampInstanceContents(tx, id, scoped)
                 return { kind: "refreshed" as const, storeId: run.storeId }
             })
             if (!outcome) continue
