@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { copyRuleToDrafts, countRules, describeFilter, describeRule, moveRule, ownSettingSummary, ruleKey } from './placeRuleModel';
+import { copyRuleToDrafts, countRules, describeFilter, describeRule, moveRule, nextDepartmentSelection, ownSettingSummary, ruleKey } from './placeRuleModel';
 import type { PlaceRule } from '../../../../api/checklistDefinitions';
 import type { ItemDraft } from '../ChecklistDefinitionItemDraftRow';
 
@@ -82,5 +82,24 @@ describe('summaries', () => {
       emptyItemDraft({ placeRules: [rule()] }),
     ];
     expect(countRules(drafts)).toEqual({ questions: 2, rules: 3 });
+  });
+});
+
+describe('nextDepartmentSelection', () => {
+  const all = ['d1', 'd2', 'd3'];
+  it('switching one off from "all" stores the remaining departments', () => {
+    expect(nextDepartmentSelection(all, [], 'd2', false)).toEqual(['d1', 'd3']);
+  });
+  it('switching the last missing one on stores empty, meaning every department', () => {
+    expect(nextDepartmentSelection(all, ['d1', 'd2'], 'd3', true)).toEqual([]);
+  });
+  it('keeps the stored order of the departments', () => {
+    expect(nextDepartmentSelection(all, ['d3'], 'd1', true)).toEqual(['d1', 'd3']);
+  });
+  it('refuses to turn off the last department that is on', () => {
+    expect(nextDepartmentSelection(all, ['d2'], 'd2', false)).toBeNull();
+  });
+  it('drops ids of departments that no longer exist', () => {
+    expect(nextDepartmentSelection(all, ['gone', 'd1'], 'd2', true)).toEqual(['d1', 'd2']);
   });
 });

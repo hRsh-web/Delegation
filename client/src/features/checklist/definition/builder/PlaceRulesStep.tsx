@@ -1,6 +1,6 @@
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { Ban, Camera, ChevronDown, ChevronUp, Copy, ImageUp, MapPin, Plus, Trash2 } from 'lucide-react';
-import { Button, Segmented, ToggleChip } from '../../../../components';
+import { Button, Segmented, Switch, ToggleChip } from '../../../../components';
 import { cn } from '@/lib/utils';
 import { useDepartmentsQuery, useStoresQuery } from '../../../tickets/hook';
 import { useChecklistDefinitionsQuery } from '../../hook';
@@ -9,7 +9,7 @@ import type { ItemDraft } from '../ChecklistDefinitionItemDraftRow';
 import { questionTypeOf } from './questionTypes';
 import { useEmbeddedBuilder } from './embeddedBuilder';
 import {
-  copyRuleToDrafts, countRules, describeRule, moveRule, newRule, ownSettingSummary, type NameLookup, type RuleFilter,
+  copyRuleToDrafts, countRules, describeRule, moveRule, newRule, nextDepartmentSelection, ownSettingSummary, type NameLookup, type RuleFilter,
 } from './placeRuleModel';
 
 interface PlaceRulesStepProps {
@@ -76,6 +76,69 @@ const FilterPicker = ({ label, allLabel, options, selected, onChange, loading }:
   );
 };
 
+/**
+ * Every department as an on/off switch. Empty in the data means "all departments", so when every
+ * switch is on the rule is stored as empty again. At least one department must stay on.
+ */
+const DepartmentSwitches = ({ options, selected, loading, onChange }: {
+  options: Option[];
+  selected: string[];
+  loading: boolean;
+  onChange: (next: string[]) => void;
+}) => {
+  const allIds = useMemo(() => options.map((o) => o.id), [options]);
+  const known = useMemo(() => new Set(allIds), [allIds]);
+  const on = useMemo(
+    () => new Set(selected.length === 0 ? allIds : selected.filter((id) => known.has(id))),
+    [selected, allIds, known],
+  );
+
+  const setOn = (id: string, next: boolean) => {
+    const result = nextDepartmentSelection(allIds, selected, id, next);
+    if (result) onChange(result);
+  };
+
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="t-meta font-display font-semibold text-text-secondary">Departments</span>
+        <span className="t-meta font-display text-text-muted tabular-nums">{on.size} of {allIds.length} get this</span>
+      </div>
+      {options.length === 0 ? (
+        <span className="t-meta text-text-muted">{loading ? 'Loading…' : 'No departments yet, so every staff member gets this.'}</span>
+      ) : (
+        <ul className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+          {options.map((o) => {
+            const checked = on.has(o.id);
+            const lastOn = checked && on.size === 1;
+            return (
+              <li key={o.id} className="min-w-0">
+                <label className={cn(
+                  'flex min-w-0 items-center justify-between gap-3 rounded-lg border border-border/60 bg-surface px-3 py-2 transition-colors duration-150 hover:border-border-hover',
+                  lastOn ? 'cursor-not-allowed' : 'cursor-pointer',
+                )}>
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span className="line-clamp-2 break-words t-meta font-display font-semibold text-text">{o.name}</span>
+                    <span className="t-meta text-text-muted">{checked ? 'Gets this option' : 'Keeps the question’s own setting'}</span>
+                  </span>
+                  <Switch
+                    checked={checked}
+                    disabled={lastOn}
+                    onChange={(next) => setOn(o.id, next)}
+                  />
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {on.size === 1 && (
+        <span className="t-meta text-text-muted">Keep at least one department on. To cover every department, switch them all on.</span>
+      )}
+    </div>
+  );
+};
+
 const RuleCard = ({
   rule, index, total, lookup, options, canCopy, copyOpen, onToggleCopy, onChange, onMove, onRemove, onCopy, otherQuestions,
 }: {
@@ -97,7 +160,6 @@ const RuleCard = ({
   const filters: { key: RuleFilter; label: string; allLabel: string }[] = [
     { key: 'checklistIds', label: 'Checklists', allLabel: 'All checklists' },
     { key: 'storeIds', label: 'Stores', allLabel: 'All stores' },
-    { key: 'departmentIds', label: 'Departments', allLabel: 'All departments' },
   ];
   const sourceOption = SOURCE_OPTIONS.find((o) => o.value === rule.source) ?? SOURCE_OPTIONS[1];
 
@@ -141,7 +203,7 @@ const RuleCard = ({
         </span>
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
         {filters.map((f) => (
           <FilterPicker
             key={f.key}
@@ -154,6 +216,13 @@ const RuleCard = ({
           />
         ))}
       </div>
+
+      <DepartmentSwitches
+        options={options.departmentIds}
+        selected={rule.departmentIds}
+        loading={lookup.loading}
+        onChange={(next) => onChange({ departmentIds: next })}
+      />
 
       <p className="rounded-lg bg-surface-hover/60 px-3 py-2 t-meta text-text-secondary">
         <span className="font-semibold text-text">Applies to:</span> {describeRule(rule, lookup)}
