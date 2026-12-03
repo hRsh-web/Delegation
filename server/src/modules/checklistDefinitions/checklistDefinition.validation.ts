@@ -1,3 +1,4 @@
+import { MAX_EVENT_DAYS, countEventRunDays, eventSpanDays } from "../scores/workingDayRules.js"
 import { z } from "zod"
 import { lateWindowProblem, sameOpenAndCloseProblem, type LateWindowInput } from "./lateWindow.js"
 import {
@@ -198,6 +199,8 @@ const checklistDefinitionFields = {
     occurrenceDays: z.array(z.number().int().min(0).max(31)).max(2).nullable().optional(),
     activeWeekdays: z.array(z.number().int().min(0).max(6)).min(1, "Pick at least one working day").max(7)
         .transform((d) => [...new Set(d)].sort()).nullable().optional(),
+    endDate: z.string().refine((v) => !Number.isNaN(new Date(v).getTime()), "Last day isn't a valid date").nullable().optional(),
+    includeOnLeave: z.boolean().optional(),
     items: z.array(definitionItemShape).min(1, "At least one checklist item is required").max(200, "A checklist can have at most 200 items"),
 }
 
@@ -221,12 +224,24 @@ const refineOccurrence = (value: { recurrence: (typeof CHECKLIST_RECURRENCES)[nu
     if (!valid) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["occurrenceDays"], message: range.message })
 }
 
-export const createChecklistDefinitionSchema = z.object(checklistDefinitionFields).superRefine(refineLateWindow).superRefine(refineOccurrence)
+const refineEndDate = (value: { recurrence: (typeof CHECKLIST_RECURRENCES)[number]; startDate: string; endDate?: string | null; activeWeekdays?: number[] | null }, ctx: z.RefinementCtx) => {
+    if (!value.endDate) return
+    const fail = (message: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["endDate"], message })
+    if (value.recurrence !== "DAILY") return fail("Only a daily checklist can have a last day")
+    const start = new Date(value.startDate)
+    const end = new Date(value.endDate)
+    const span = eventSpanDays(start, end)
+    if (span === 0) return fail("The last day can't be before the start date")
+    if (span > MAX_EVENT_DAYS) return fail(`An exhibition can run at most ${MAX_EVENT_DAYS} days. Pick an earlier last day`)
+    if (value.activeWeekdays && countEventRunDays(start, end, value.activeWeekdays) === 0) fail("None of the picked weekdays fall between the start date and the last day")
+}
+
+export const createChecklistDefinitionSchema = z.object(checklistDefinitionFields).superRefine(refineLateWindow).superRefine(refineOccurrence).superRefine(refineEndDate)
 
 export const updateChecklistDefinitionSchema = z.object({
     ...checklistDefinitionFields,
     version: z.number().int().min(1),
-}).superRefine(refineLateWindow).superRefine(refineOccurrence)
+}).superRefine(refineLateWindow).superRefine(refineOccurrence).superRefine(refineEndDate)
 
 export const setChecklistDefinitionActiveSchema = z.object({
     isActive: z.boolean(),
