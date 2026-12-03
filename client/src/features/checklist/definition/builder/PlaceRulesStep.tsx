@@ -1,5 +1,5 @@
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
-import { AlertTriangle, Ban, Camera, ChevronDown, ChevronUp, ClipboardList, Copy, ImageUp, MapPin, Plus, Store, Trash2 } from 'lucide-react';
+import { AlertTriangle, Ban, Building2, Camera, ChevronDown, ChevronUp, ClipboardList, Copy, ImageUp, MapPin, Plus, Store, Trash2 } from 'lucide-react';
 import { Button, Switch, ToggleChip } from '../../../../components';
 import { cn } from '@/lib/utils';
 import { useAssignableUsersQuery, useDepartmentsQuery, useStoresQuery } from '../../../tickets/hook';
@@ -112,9 +112,11 @@ const DepartmentSwitches = ({ options, selected, loading, counts, countsLoading,
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-border/60 bg-surface-hover/20 p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="t-meta font-display font-semibold text-text-secondary">Departments</span>
+        <span className="flex items-center gap-1.5 t-meta font-display font-semibold text-text-secondary">
+          <Building2 size={13} className="shrink-0 text-text-muted" aria-hidden /> Departments
+        </span>
         <span className="t-meta font-display text-text-muted tabular-nums">{on.size} of {allIds.length} get this</span>
       </div>
       {options.length === 0 ? (
@@ -297,7 +299,18 @@ const RuleCard = ({
 
       {copyOpen && (
         <div className="flex flex-col gap-3 border-t border-border/60 pt-4">
-          <span className="t-meta font-display font-semibold text-text-secondary">Copy this rule to other questions</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="t-meta font-display font-semibold text-text-secondary">Copy this rule to other questions</span>
+            {otherQuestions.length > 1 && (
+              <button
+                type="button"
+                onClick={() => setTargets((t) => (t.length === otherQuestions.length ? [] : otherQuestions.map((q) => q.key)))}
+                className="cursor-pointer t-meta font-display font-semibold text-primary-600 outline-none transition-colors duration-150 hover:text-primary-700 focus-visible:underline dark:text-primary-400 dark:hover:text-primary-300"
+              >
+                {targets.length === otherQuestions.length ? 'Clear all' : `All ${otherQuestions.length} questions`}
+              </button>
+            )}
+          </div>
           {otherQuestions.length === 0 ? (
             <span className="t-meta text-text-muted">There are no other questions yet.</span>
           ) : (
