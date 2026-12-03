@@ -7,6 +7,8 @@ export const createDepartmentSchema = z.object({
     storeId: objectId.optional(),
     headOptional: z.boolean().optional(),
     alarmReminders: z.boolean().optional(),
+    checklistNaAllowed: z.boolean().optional(),
+    checklistGalleryAllowed: z.boolean().optional(),
     weekOffDays: z.array(z.number().int().min(0).max(6)).max(6, "Leave at least one working day").optional(),
 })
 

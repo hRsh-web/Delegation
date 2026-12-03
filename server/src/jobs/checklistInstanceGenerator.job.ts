@@ -290,18 +290,27 @@ const stampAuditPeople = async (tx: Tx, itemId: string, userIds: string[], item:
     }
 }
 
-/** Applies each question's place rules for one run: the store, and the departments of the people it is for. */
+/** Applies each question's place rules and its departments' switches for one run. */
 const withPlaceRules = async (
     tx: Tx,
     items: GenerationItem[],
     ctx: { definitionId: string; storeId: string; assigneeIds: string[] },
 ): Promise<GenerationItem[]> => {
-    if (!items.some((item) => item.placeRules?.length)) return items
+    if (!items.length) return items
     const people = ctx.assigneeIds.length
         ? await tx.select({ departmentId: users.departmentId }).from(users).where(inArray(users.id, ctx.assigneeIds))
         : []
-    const departmentIds = people.flatMap((p) => (p.departmentId ? [p.departmentId] : []))
-    return items.map((item) => applyPlaceRules(item, { definitionId: ctx.definitionId, storeId: ctx.storeId, departmentIds }))
+    const departmentIds = [...new Set(people.flatMap((p) => (p.departmentId ? [p.departmentId] : [])))]
+    const teams = departmentIds.length
+        ? await tx.select({ checklistNaAllowed: departments.checklistNaAllowed, checklistGalleryAllowed: departments.checklistGalleryAllowed })
+            .from(departments).where(inArray(departments.id, departmentIds))
+        : []
+    const policy = {
+        naAllowed: teams.some((t) => t.checklistNaAllowed),
+        galleryAllowed: teams.some((t) => t.checklistGalleryAllowed),
+    }
+    if (!policy.naAllowed && !policy.galleryAllowed && !items.some((item) => item.placeRules?.length)) return items
+    return items.map((item) => applyPlaceRules(item, { definitionId: ctx.definitionId, storeId: ctx.storeId, departmentIds, policy }))
 }
 
 const stampItems = async (tx: Tx, instanceId: string, items: GenerationItem[]) => {
