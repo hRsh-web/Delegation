@@ -21,7 +21,7 @@ import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
 import { useAuth } from "../../context/AuthContext";
-import { BottomNav, TodoFab } from "../../components/layout";
+import { BottomNav } from "../../components/layout";
 import { BrandLogo } from "../../components/brandLogo";
 import { RouteFallback } from "../../components/skeleton";
 import { Breadcrumbs } from "../../components/breadcrumbs";
@@ -598,7 +598,6 @@ export const AdminLayout = () => {
       <div inert={mobileDrawerOpen}>
         <BottomNav />
       </div>
-      <TodoFab />
     </div>
   );
 };
