@@ -144,6 +144,12 @@ export type CreateChecklistDefinitionItemPayload = {
 /** One exhibition of a roster: inclusive YYYY-MM-DD days and where it is held. */
 export type ExhibitionRange = { start: string; end: string; location?: string; venue?: string; venueClass?: string };
 
+/** The other daily checklists on some stores, and the roster the most recently edited one carries. */
+export type ExhibitionSiblings = {
+  roster: ExhibitionRange[] | null;
+  definitions: { id: string; name: string; isActive: boolean; hasRoster: boolean }[];
+};
+
 export type CreateChecklistDefinitionPayload = {
   name: string;
   description?: string;
@@ -254,6 +260,12 @@ export const checklistDefinitionApi = {
     formData.append('image', shrunk ?? file);
     return apiFetch<ApiResponse<{ url: string }>>('/checklist-definitions/reference-image', { method: 'POST', body: formData }).then((r) => r.data.url);
   },
+
+  getExhibitionSiblings: (storeIds: string[], excludeId?: string) =>
+    apiFetch<ApiResponse<ExhibitionSiblings>>(`/checklist-definitions/exhibition-roster${buildQuery({ storeIds: storeIds.join(','), excludeId })}`).then((r) => r.data),
+
+  applyExhibitionRoster: (payload: { storeIds: string[]; excludeId?: string; exhibitionRanges: ExhibitionRange[] }) =>
+    apiFetch<ApiResponse<{ applied: { id: string; name: string }[] }>>('/checklist-definitions/exhibition-roster', { method: 'POST', body: JSON.stringify(payload) }).then((r) => r.data),
 
   getScoringGaps: () => apiFetch<ApiResponse<ChecklistScoringGap[]>>('/checklist-definitions/scoring-gaps'),
 

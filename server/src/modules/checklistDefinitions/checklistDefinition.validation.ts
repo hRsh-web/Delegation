@@ -84,6 +84,20 @@ const exhibitionRangeShape = z.object({
     venueClass: placeShape(10),
 })
 
+export const applyExhibitionRosterSchema = z.object({
+    storeIds: z.array(z.string().min(1).max(191)).min(1).max(50),
+    excludeId: z.string().min(1).max(191).optional(),
+    exhibitionRanges: z.array(exhibitionRangeShape).min(1, "Add at least one exhibition").max(MAX_EXHIBITIONS, `A roster can hold at most ${MAX_EXHIBITIONS} exhibitions`),
+}).superRefine((value, ctx) => {
+    const problem = exhibitionRosterProblem(value.exhibitionRanges)
+    if (problem) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["exhibitionRanges"], message: problem })
+})
+
+export const exhibitionRosterQuerySchema = z.object({
+    storeIds: z.string().max(2000).transform((v) => v.split(",").map((s) => s.trim()).filter(Boolean)),
+    excludeId: z.string().max(191).optional(),
+})
+
 const definitionItemShape = z.object({
     id: z.string().min(1).max(191).optional(),
     label: z.string().trim().min(1).max(20000),
@@ -282,3 +296,4 @@ export const listChecklistDefinitionsQuerySchema = z.object({
 export type CreateChecklistDefinitionInput = z.infer<typeof createChecklistDefinitionSchema>
 export type UpdateChecklistDefinitionInput = z.infer<typeof updateChecklistDefinitionSchema>
 export type SetChecklistDefinitionActiveInput = z.infer<typeof setChecklistDefinitionActiveSchema>
+export type ApplyExhibitionRosterInput = z.infer<typeof applyExhibitionRosterSchema>

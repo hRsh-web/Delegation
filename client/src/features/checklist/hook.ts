@@ -113,6 +113,28 @@ const savedMessage = (live?: LiveRunsSummary) => {
   return lines.join(' ');
 };
 
+export const useExhibitionSiblingsQuery = (storeIds: string[], excludeId: string | undefined, enabled: boolean) =>
+  useQuery({
+    queryKey: ['checklist-definitions', 'exhibition-roster', [...storeIds].sort().join(','), excludeId ?? ''] as const,
+    queryFn: () => checklistDefinitionApi.getExhibitionSiblings(storeIds, excludeId),
+    enabled: enabled && storeIds.length > 0,
+    staleTime: 30_000,
+    retry: handleQueryRetry,
+  });
+
+export const useApplyExhibitionRosterMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: checklistDefinitionApi.applyExhibitionRoster,
+    onSuccess: ({ applied }) => {
+      queryClient.invalidateQueries({ queryKey: ['checklist-definitions'] });
+      queryClient.invalidateQueries({ queryKey: ['checklist-instances'] });
+      toast.success(`Roster applied to ${applied.length} ${applied.length === 1 ? 'checklist' : 'checklists'}`);
+    },
+    onError: (err) => notifyError(err, "Couldn't apply the roster. Try again."),
+  });
+};
+
 export const useUpdateChecklistDefinitionMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({

@@ -3,7 +3,7 @@ import { AlertCircle, ClipboardPaste, Plus, Trash2 } from 'lucide-react';
 import { Button, DatePicker } from '../../../../components';
 import { cn } from '@/lib/utils';
 import { parseDateStr, toDateStr } from './scheduleDates';
-import { BLANK_EXHIBITION, MAX_EXHIBITIONS, rosterRowProblems, rosterRunDays, type ExhibitionDraft } from './exhibitionRange';
+import { BLANK_EXHIBITION, MAX_EXHIBITIONS, rosterEnvelope, rosterRowProblems, rosterRunDays, type ExhibitionDraft } from './exhibitionRange';
 import { parseRosterText } from './rosterPaste';
 
 interface ExhibitionRosterProps {
@@ -17,6 +17,8 @@ const ROW_GRID = 'grid grid-cols-[1.75rem_minmax(0,1fr)_4rem_2rem] items-center 
 const FIELD = 'h-9 w-full min-w-0 rounded-lg border border-border/70 bg-surface px-2.5 text-sm font-medium text-text outline-none transition-[border-color,box-shadow] duration-200 ease-out placeholder:text-text-light hover:border-border-hover focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:opacity-60 pointer-coarse:h-11';
 const DATE_TRIGGER = 'h-9 rounded-lg px-2 pointer-coarse:h-11';
 
+const planMonth = (key: string) => new Date(`${key}T00:00:00Z`).toLocaleDateString(undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' });
+
 const Heading = ({ children, className }: { children: string; className?: string }) => (
   <span className={cn('t-meta font-display font-semibold text-text-secondary', className)}>{children}</span>
 );
@@ -28,6 +30,12 @@ export const ExhibitionRoster = ({ rows, onChange, activeWeekdays }: ExhibitionR
   const [year, setYear] = useState(() => String(new Date().getFullYear()));
   const problems = useMemo(() => rosterRowProblems(rows), [rows]);
   const runDays = useMemo(() => rosterRunDays(rows, activeWeekdays), [rows, activeWeekdays]);
+  const plan = useMemo(() => {
+    const span = rosterEnvelope(rows);
+    if (!span) return '';
+    const [from, to] = [planMonth(span.start), planMonth(span.end)];
+    return from === to ? from : `${from} to ${to}`;
+  }, [rows]);
   const preview = useMemo(() => parseRosterText(pasted, Number(year) || new Date().getFullYear()), [pasted, year]);
   const patch = (index: number, change: Partial<ExhibitionDraft>) =>
     onChange(rows.map((row, i) => (i === index ? { ...row, ...change } : row)));
@@ -168,6 +176,7 @@ export const ExhibitionRoster = ({ rows, onChange, activeWeekdays }: ExhibitionR
           </Button>
         </div>
         <span className="rounded-lg border border-border/60 bg-surface-hover/50 px-2.5 py-1 t-meta font-display font-semibold tabular-nums text-text-secondary">
+          {plan && <span className="text-text">{plan} plan · </span>}
           {rows.length} {rows.length === 1 ? 'exhibition' : 'exhibitions'}
           <span className="font-medium text-text-muted"> · {runDays} run {runDays === 1 ? 'day' : 'days'}</span>
         </span>

@@ -142,7 +142,7 @@ const ListRow = memo(({ definition, selectionMode, selected, onToggle, onOpen }:
   const schedule = longScheduleLabel(definition);
   return (
     <li className={cn(
-      'relative flex flex-col gap-3 rounded-2xl border border-border bg-surface p-3 sm:p-4',
+      'relative flex h-full flex-col gap-3 rounded-2xl border border-border bg-surface p-3 sm:p-4',
       'transition-[border-color,background-color,transform] duration-200 ease-out hover:border-border-hover active:scale-[0.99]',
       selected && 'border-primary-500 bg-primary-500/5',
       isDeleting && 'pointer-events-none opacity-50',
@@ -163,7 +163,7 @@ const ListRow = memo(({ definition, selectionMode, selected, onToggle, onOpen }:
         {selectionMode ? null : <DefinitionActions definition={definition} onDelete={() => { void remove(); }} deleting={isDeleting} compact />}
       </div>
 
-      <dl className="grid grid-cols-3 divide-x divide-border/60 rounded-xl bg-surface-hover/50 py-2">
+      <dl className="mt-auto grid grid-cols-3 divide-x divide-border/60 rounded-xl bg-surface-hover/50 py-2">
         <Figure label={definition.storeIds.length === 1 ? 'Store' : 'Stores'}>{definition.storeIds.length}</Figure>
         <Figure label={definition.items.length === 1 ? 'Question' : 'Questions'}>{definition.items.length}</Figure>
         <Figure label="Completion"><RateText value={rateOf(definition)} /></Figure>

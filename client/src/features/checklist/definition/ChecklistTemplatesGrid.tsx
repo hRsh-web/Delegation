@@ -7,13 +7,11 @@ import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { toast } from 'sonner';
 import { DraftsDialog } from '../../drafts/DraftsDialog';
 import { useDraftsQuery } from '../../drafts/hook';
-import { CheckCircle2, ListChecks, PauseCircle, Plus, ClipboardList, FileClock, FileDown, Upload, UserPlus, ListChecks as SelectIcon, X, Trash2, Repeat, Search, Settings2, Store, Building2, User, Calendar } from 'lucide-react';
-import { Button, Skeleton, EmptyState, InlineError, PageHeader, ENTITY_CARD_CLASS, SearchField, AppliedFilters, type AppliedFilter, type SlidingTabOption } from '../../../components';
+import { CheckCircle2, ListChecks, PauseCircle, Plus, ClipboardList, FileClock, FileDown, Upload, UserPlus, ListChecks as SelectIcon, X, Trash2, Repeat, ArrowUpDown, Settings2, Store, Building2, User, Calendar } from 'lucide-react';
+import { Button, SlidingTabs, ToggleChip, Skeleton, EmptyState, InlineError, PageHeader, ENTITY_CARD_CLASS, SearchField, AppliedFilters, type AppliedFilter, type SlidingTabOption } from '../../../components';
 import { ChoiceChip, ChoiceClear, ChoiceIcon, ChoiceWrap, OptionSection, OptionsSheet } from '../../../components/optionsSheet';
 import { StatusFigureStats, type StatusFigureItem } from '../../dashboard/StatusFigureStats';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/ui/tooltip';
 import { ChecklistQuickView } from './ChecklistQuickView';
-import { UnderlineTabs, type UnderlineOption } from './UnderlineTabs';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useConfirm } from '@/components/confirmDialog';
 import { cn } from '@/lib/utils';
@@ -33,7 +31,7 @@ interface ChecklistTemplatesGridProps {
 
 const RECURRENCE_TABS: Array<ChecklistRecurrence | 'all'> = ['all', ...RECURRENCE_ORDER];
 
-const PERIOD_TABS: readonly UnderlineOption<Period>[] = [
+const PERIOD_TABS: readonly SlidingTabOption<Period>[] = [
   { value: 'all', label: 'All' },
   { value: 'year', label: 'Year' },
 ];
@@ -53,7 +51,7 @@ const SORT_OPTIONS: { value: DefinitionSort; label: string }[] = [
 ];
 
 type DefinitionView = 'list' | 'table';
-const VIEW_TABS: readonly UnderlineOption<DefinitionView>[] = [
+const VIEW_TABS: readonly SlidingTabOption<DefinitionView>[] = [
   { value: 'list', label: 'List' },
   { value: 'table', label: 'Table' },
 ];
@@ -181,7 +179,6 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
   const [quick, setQuick] = useState<{ id: string; tab: 'scores' | 'edit' } | null>(null);
   const openEditor = useCallback((id: string) => setQuick({ id, tab: 'edit' }), []);
   const quickDefinition = useMemo(() => (quick ? definitions.find((d) => d.id === quick.id) ?? null : null), [definitions, quick]);
-  const [searchOpen, setSearchOpen] = useState(false);
   const activeFilterCount = (period !== 'all' ? 1 : 0) + (recurrence !== 'all' ? 1 : 0) + (storeId ? 1 : 0) + (departmentId ? 1 : 0) + (assigneeId ? 1 : 0);
 
   const { data: statusSummary } = useChecklistDefinitionsSummaryQuery({
@@ -318,7 +315,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
       <div className="flex items-center gap-2">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="sm" variant="secondary" className="h-8 min-w-8 sm:min-w-0" aria-label="Checklist tools">
+            <Button size="sm" variant="secondary" className="h-9 min-w-9 border border-border/60 bg-surface pointer-coarse:h-11 pointer-coarse:min-w-11 max-sm:h-11 max-sm:min-w-11 sm:min-w-0" aria-label="Checklist tools">
               <Settings2 size={14} className="text-text-muted" />
               <span className="hidden sm:inline">Tools</span>
             </Button>
@@ -360,150 +357,136 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
         title="Recurring Checklists"
       />
 
-      {/* Toolbar: stats, then search, filter and actions, then underlined choices for period, sort, grouping and view. */}
+      {/* Toolbar: stats, then search, filter and actions, then period, grouping and view. Sort lives in the filter sheet. */}
       <div className="flex flex-col gap-3 rounded-2xl bg-white dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 shadow-xs p-3.5 sm:p-4">
-        <StatusFigureStats items={STATUS_ITEMS} counts={statusCounts} active={status} onToggle={(key) => setFilter('status', key)} label="Checklists by status" />
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-            {searchOpen || search ? (
-              <div className="relative h-10 w-full sm:w-72">
-                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted" aria-hidden />
-                <input
-                  autoFocus
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  onBlur={() => { if (!search.trim()) setSearchOpen(false); }}
-                  placeholder="Search checklists, stores, people"
-                  aria-label="Search checklists, stores or people"
-                  className="h-10 w-full rounded-xl border border-border bg-surface pl-9 pr-3 t-meta font-display text-text outline-none transition-colors placeholder:text-text-light focus:border-primary-500 focus-visible:ring-2 focus-visible:ring-primary-500/30"
-                />
-              </div>
-            ) : (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={() => setSearchOpen(true)}
-                    aria-label="Search checklists, stores or people"
-                    className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface text-text-secondary outline-none transition-colors duration-150 hover:border-border-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40"
+        <StatusFigureStats items={STATUS_ITEMS} counts={statusCounts} active={status} onToggle={(key) => setFilter('status', key)} label="Checklists by status" phoneCompact />
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchField
+            value={search}
+            onChange={setSearch}
+            label="Search checklists, stores or people"
+            placeholder="Search"
+            className="basis-40 sm:max-w-sm"
+          />
+        <OptionsSheet
+          isOpen={showFilters}
+          setIsOpen={setShowFilters}
+          activeCount={activeFilterCount}
+          subtitle={plural(total, 'checklist')}
+          onReset={clearFilters}
+          canReset={activeFilterCount > 0}
+          triggerLabel="Filter and sort"
+          iconOnly
+          showLabel={`Show ${plural(total, 'checklist')}`}
+        >
+          <OptionSection icon={ArrowUpDown} label="Sort by">
+            <ChoiceWrap>
+              {SORT_OPTIONS.map((o) => (
+                <ChoiceChip key={o.value} active={sort === o.value} onClick={() => setFilter('sort', o.value)}>
+                  {o.label}
+                </ChoiceChip>
+              ))}
+            </ChoiceWrap>
+          </OptionSection>
+          <OptionSection
+            icon={Calendar}
+            label="Period"
+            aside={period !== 'all' && <ChoiceClear onClick={() => setFilter('period', 'all')} />}
+          >
+            <ChoiceWrap>
+              {PERIOD_OPTIONS.map((o) => (
+                <ChoiceChip key={o.value} active={period === o.value} onClick={() => setFilter('period', o.value)}>
+                  {o.label}
+                </ChoiceChip>
+              ))}
+            </ChoiceWrap>
+          </OptionSection>
+          <OptionSection
+            icon={Repeat}
+            label="How often"
+            aside={recurrence !== 'all' && <ChoiceClear onClick={() => setFilter('recurrence', 'all')} />}
+          >
+            <ChoiceWrap>
+              {RECURRENCE_TABS.map((r) => (
+                <ChoiceChip
+                  key={r}
+                  active={recurrence === r}
+                  onClick={() => setFilter('recurrence', r === 'all' ? 'all' : r.toLowerCase())}
+                >
+                  {r === 'all' ? 'All' : RECURRENCE_SHORT[r] ?? RECURRENCE_LABEL[r]}
+                </ChoiceChip>
+              ))}
+            </ChoiceWrap>
+          </OptionSection>
+          <SearchField
+            value={sheetQuery}
+            onChange={setSheetQuery}
+            label="Search stores, departments and people"
+            placeholder="Find a store, department or person"
+            className="w-full"
+          />
+          {shownStores.length > 0 && (
+            <OptionSection icon={Store} label="Store" aside={!!storeId && <ChoiceClear onClick={() => setFilter('store', '')} />}>
+              <ChoiceWrap>
+                {shownStores.map((o) => (
+                  <ChoiceChip
+                    key={o.value}
+                    active={storeId === o.value}
+                    onClick={() => setFilter('store', storeId === o.value ? '' : o.value)}
+                    lead={<ChoiceIcon icon={Store} tone="bg-primary-600" />}
                   >
-                    <Search className="size-4" aria-hidden />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom">Search checklists, stores or people</TooltipContent>
-              </Tooltip>
-            )}
-            <OptionsSheet
-              isOpen={showFilters}
-              setIsOpen={setShowFilters}
-              activeCount={activeFilterCount}
-              subtitle={plural(total, 'checklist')}
-              onReset={clearFilters}
-              canReset={activeFilterCount > 0}
-              triggerLabel="Filter by period, store, department, person or frequency"
-              iconOnly
-              showLabel={`Show ${plural(total, 'checklist')}`}
-            >
-              <OptionSection
-                icon={Calendar}
-                label="Period"
-                aside={period !== 'all' && <ChoiceClear onClick={() => setFilter('period', 'all')} />}
-              >
-                <ChoiceWrap>
-                  {PERIOD_OPTIONS.map((o) => (
-                    <ChoiceChip key={o.value} active={period === o.value} onClick={() => setFilter('period', o.value)}>
-                      {o.label}
-                    </ChoiceChip>
-                  ))}
-                </ChoiceWrap>
-              </OptionSection>
-              <OptionSection
-                icon={Repeat}
-                label="How often"
-                aside={recurrence !== 'all' && <ChoiceClear onClick={() => setFilter('recurrence', 'all')} />}
-              >
-                <ChoiceWrap>
-                  {RECURRENCE_TABS.map((r) => (
-                    <ChoiceChip
-                      key={r}
-                      active={recurrence === r}
-                      onClick={() => setFilter('recurrence', r === 'all' ? 'all' : r.toLowerCase())}
-                    >
-                      {r === 'all' ? 'All' : RECURRENCE_SHORT[r] ?? RECURRENCE_LABEL[r]}
-                    </ChoiceChip>
-                  ))}
-                </ChoiceWrap>
-              </OptionSection>
-              <SearchField
-                value={sheetQuery}
-                onChange={setSheetQuery}
-                label="Search stores, departments and people"
-                placeholder="Find a store, department or person"
-                className="w-full"
-              />
-              {shownStores.length > 0 && (
-                <OptionSection icon={Store} label="Store" aside={!!storeId && <ChoiceClear onClick={() => setFilter('store', '')} />}>
-                  <ChoiceWrap>
-                    {shownStores.map((o) => (
-                      <ChoiceChip
-                        key={o.value}
-                        active={storeId === o.value}
-                        onClick={() => setFilter('store', storeId === o.value ? '' : o.value)}
-                        lead={<ChoiceIcon icon={Store} tone="bg-primary-600" />}
-                      >
-                        {o.label}
-                      </ChoiceChip>
-                    ))}
-                  </ChoiceWrap>
-                </OptionSection>
-              )}
-              {shownDepartments.length > 0 && (
-                <OptionSection icon={Building2} label="Department" aside={!!departmentId && <ChoiceClear onClick={() => setFilter('department', '')} />}>
-                  <ChoiceWrap>
-                    {shownDepartments.map((o) => (
-                      <ChoiceChip
-                        key={o.value}
-                        active={departmentId === o.value}
-                        onClick={() => setFilter('department', departmentId === o.value ? '' : o.value)}
-                        lead={<ChoiceIcon icon={Building2} tone="bg-coral-400" />}
-                      >
-                        {o.label}
-                      </ChoiceChip>
-                    ))}
-                  </ChoiceWrap>
-                </OptionSection>
-              )}
-              {shownPeople.length > 0 && (
-                <OptionSection icon={User} label="Person" aside={!!assigneeId && <ChoiceClear onClick={() => setFilter('user', '')} />}>
-                  <ChoiceWrap>
-                    {shownPeople.map((o) => (
-                      <ChoiceChip
-                        key={o.value}
-                        active={assigneeId === o.value}
-                        onClick={() => setFilter('user', assigneeId === o.value ? '' : o.value)}
-                        lead={<ChoiceIcon icon={User} tone="bg-success" />}
-                      >
-                        {o.label}
-                      </ChoiceChip>
-                    ))}
-                  </ChoiceWrap>
-                </OptionSection>
-              )}
-              {noSheetMatch && <p className="t-meta text-text-muted">No store, department or person matches “{sheetQuery.trim()}”.</p>}
-            </OptionsSheet>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">{actions}</div>
+                    {o.label}
+                  </ChoiceChip>
+                ))}
+              </ChoiceWrap>
+            </OptionSection>
+          )}
+          {shownDepartments.length > 0 && (
+            <OptionSection icon={Building2} label="Department" aside={!!departmentId && <ChoiceClear onClick={() => setFilter('department', '')} />}>
+              <ChoiceWrap>
+                {shownDepartments.map((o) => (
+                  <ChoiceChip
+                    key={o.value}
+                    active={departmentId === o.value}
+                    onClick={() => setFilter('department', departmentId === o.value ? '' : o.value)}
+                    lead={<ChoiceIcon icon={Building2} tone="bg-coral-400" />}
+                  >
+                    {o.label}
+                  </ChoiceChip>
+                ))}
+              </ChoiceWrap>
+            </OptionSection>
+          )}
+          {shownPeople.length > 0 && (
+            <OptionSection icon={User} label="Person" aside={!!assigneeId && <ChoiceClear onClick={() => setFilter('user', '')} />}>
+              <ChoiceWrap>
+                {shownPeople.map((o) => (
+                  <ChoiceChip
+                    key={o.value}
+                    active={assigneeId === o.value}
+                    onClick={() => setFilter('user', assigneeId === o.value ? '' : o.value)}
+                    lead={<ChoiceIcon icon={User} tone="bg-success" />}
+                  >
+                    {o.label}
+                  </ChoiceChip>
+                ))}
+              </ChoiceWrap>
+            </OptionSection>
+          )}
+          {noSheetMatch && <p className="t-meta text-text-muted">No store, department or person matches “{sheetQuery.trim()}”.</p>}
+        </OptionsSheet>
+          <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-border/60 pt-2">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <UnderlineTabs label="Period" value={period === 'all' || period === 'year' ? period : null} options={PERIOD_TABS} onChange={(next) => setFilter('period', next)} />
-            <UnderlineTabs label="Sort" value={sort} options={SORT_OPTIONS} onChange={(next) => setFilter('sort', next)} />
-          </div>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-3">
+          <SlidingTabs label="Period" value={period} options={PERIOD_TABS} onChange={(next) => setFilter('period', next)} size="sm" />
+          <div className="flex items-center gap-2">
             {view !== 'table' && (
-              <UnderlineTabs label="Grouping" value={groupByStore ? 'store' : null} options={[{ value: 'store', label: 'By store' }]} onChange={() => setFilter('group', groupByStore ? '' : 'store')} />
+              <ToggleChip on={groupByStore} onClick={() => setFilter('group', groupByStore ? '' : 'store')} className="min-h-10 rounded-full max-sm:size-10 max-sm:justify-center max-sm:px-0 sm:min-h-10 sm:px-4">
+                <Store size={14} aria-hidden="true" />
+                <span className="max-sm:sr-only">By store</span>
+              </ToggleChip>
             )}
-            <UnderlineTabs label="View" value={view} options={VIEW_TABS} onChange={(next) => setFilter('view', next)} />
+            <SlidingTabs label="View" value={view} options={VIEW_TABS} onChange={(next) => setFilter('view', next)} size="sm" />
           </div>
         </div>
       </div>

@@ -610,7 +610,7 @@ export const TaskList = ({ userId, hideHeader = false, lockCategory, title, empt
         )}
 
       
-        <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex items-center gap-x-3 gap-y-2 flex-wrap">
           <div className="hidden sm:block">
             <ViewToggle tabs={VIEW_TABS} value={view} onChange={changeView} storageKey={`view:tasks:${user?.id ?? "anon"}`} />
           </div>
@@ -620,7 +620,7 @@ export const TaskList = ({ userId, hideHeader = false, lockCategory, title, empt
             onChange={setSearch}
             label="Search delegations by title or description"
             placeholder="Search delegations"
-            className="basis-full sm:basis-48 lg:max-w-xs"
+            className="order-1 sm:order-none sm:basis-48 lg:max-w-xs"
           />
 
           {shownChips.length > 0 && (
@@ -673,13 +673,13 @@ export const TaskList = ({ userId, hideHeader = false, lockCategory, title, empt
         
           {scope && (
             <PhoneScopeSwitch
-              options={[user && (user.role === 'ADMIN' || user.role === 'PC') ? { value: 'all', label: 'Overall', shortLabel: 'Ovr', icon: Layers } : { value: 'all', label: 'All', shortLabel: 'All', icon: Layers }, { value: 'mine', label: 'Assigned to me', shortLabel: 'Mine', icon: UserCheck }, { value: 'byMe', label: 'Created by me', shortLabel: 'By me', icon: PenLine }]}
+              options={[user && (user.role === 'ADMIN' || user.role === 'PC') ? { value: 'all', label: 'Overall', shortLabel: 'Ovr', icon: Layers } : { value: 'all', label: 'All', shortLabel: 'All', icon: Layers }, { value: 'mine', label: 'Mine', shortLabel: 'Mine', icon: UserCheck }, { value: 'byMe', label: 'By me', shortLabel: 'By me', icon: PenLine }]}
               value={scope.value}
               allValue="all"
               onChange={scope.onChange}
             />
           )}
-          <div className="flex items-center gap-2 flex-wrap shrink-0 ml-auto">
+          <div className="order-2 sm:order-none flex items-center gap-2 shrink-0 ml-auto">
             <CreatedRangePicker createdRange={createdRange} className="hidden sm:inline-flex" />
             {headerActions}
           </div>

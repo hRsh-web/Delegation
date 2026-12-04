@@ -644,6 +644,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
               onExhibitionsChange={changeExhibitions}
               includeOnLeave={includeOnLeave}
               onIncludeOnLeaveChange={setIncludeOnLeave}
+              definitionId={definitionId}
             />
             <div className="mt-4">
               <BuilderQuickAdd kinds={['store']} onStoreCreated={(store) => setStoreIds((prev) => (prev.includes(store.id) ? prev : [...prev, store.id]))} />
@@ -809,12 +810,13 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
         />
       )}
 
-      <div className={embedded ? 'flex min-w-0 flex-col' : PANEL_CLASS}>
+      <div className={embedded ? 'flex min-w-0 flex-col' : cn(PANEL_CLASS, 'lg:flex lg:items-stretch')}>
+        <div className="flex min-w-0 flex-1 flex-col">
         <div
           className={cn(
             embedded
               ? 'sticky top-0 z-20 flex flex-col gap-3 border-b border-border/60 bg-surface px-4 py-3 sm:px-5'
-              : 'flex flex-col gap-3 px-4 sm:px-6 pt-2 sm:pt-5 pb-2 sm:pb-4 border-b border-border/60 bg-muted/20 rounded-t-2xl',
+              : 'flex flex-col gap-3 px-4 sm:px-6 pt-2 sm:pt-5 pb-2 sm:pb-4 border-b border-border/60 bg-muted/20 rounded-t-2xl lg:hidden',
           )}
         >
           {!embedded && <div className="flex items-center gap-2 sm:hidden min-w-0">
@@ -831,6 +833,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
             isStepValid={isStepValid}
             onSelect={goToStep}
             onExit={embedded ? undefined : () => leave('/admin/scheduled-checklists')}
+            variant="timeline"
           />
         </div>
 
@@ -872,6 +875,21 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
             onReloadLatest={reloadLatest}
           />
         </div>
+        </div>
+        {!embedded && (
+          <aside className="max-lg:hidden w-72 shrink-0 border-l border-border/60 bg-muted/20 rounded-r-2xl p-5">
+            <BuilderStepper
+              className="sticky top-24"
+              steps={stepItems}
+              current={step}
+              maxReached={maxStepReached}
+              allUnlocked={isEditing || isCopying}
+              isStepValid={isStepValid}
+              onSelect={goToStep}
+              variant="list"
+            />
+          </aside>
+        )}
       </div>
     </div>
     </EmbeddedBuilderContext.Provider>

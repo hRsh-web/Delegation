@@ -24,7 +24,7 @@ export const QuestionTypePalette = memo(function QuestionTypePalette({ onAdd, st
     <div className="flex flex-col gap-4">
       {!compact && (
         <div className="flex items-center gap-3 rounded-xl bg-surface-hover/50 p-2.5">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-800 text-white" aria-hidden="true">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sky-brand text-sky-brand-ink" aria-hidden="true">
             <PlusCircle size={18} strokeWidth={2.25} />
           </span>
           <div className="flex min-w-0 flex-col">
@@ -37,7 +37,7 @@ export const QuestionTypePalette = memo(function QuestionTypePalette({ onAdd, st
       {QUESTION_GROUPS.map((group) => (
         <section key={group.id} className="flex flex-col gap-2" aria-label={group.label}>
           <h3 className="t-meta font-display font-semibold text-text-muted">{group.label}</h3>
-          <div className="grid grid-cols-2 gap-1.5">
+          <div className="grid grid-cols-2 gap-2 [&>:last-child:nth-child(odd)]:col-span-2">
             {QUESTION_TYPES.filter((t) => t.group === group.id).map((entry) => {
               const Icon = entry.icon;
               return (
@@ -46,12 +46,12 @@ export const QuestionTypePalette = memo(function QuestionTypePalette({ onAdd, st
                   type="button"
                   onClick={() => setActive(entry)}
                   aria-label={`Add a ${entry.label} question`}
-                  className="flex items-center gap-2 min-h-11 pl-1.5 pr-1.5 py-1.5 rounded-lg border border-transparent text-left text-sm font-display font-medium text-text-secondary cursor-pointer transition-all duration-150 hover:bg-surface-hover hover:border-border hover:text-text active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+                  className="flex h-12 items-center gap-2 px-1.5 rounded-xl border border-border/50 bg-surface text-left text-sm font-display font-medium text-text-secondary cursor-pointer transition-all duration-150 hover:bg-surface-hover hover:border-sky-brand/50 hover:text-text active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
                 >
                   <span className={`flex items-center justify-center size-8 rounded-lg shrink-0 ${GROUP_TILE[entry.group]}`}>
                     <Icon size={16} strokeWidth={2.25} />
                   </span>
-                  <span className="flex-1 min-w-0 leading-tight">{entry.label}</span>
+                  <span className="flex-1 min-w-0 line-clamp-2 leading-tight">{entry.label}</span>
                 </button>
               );
             })}

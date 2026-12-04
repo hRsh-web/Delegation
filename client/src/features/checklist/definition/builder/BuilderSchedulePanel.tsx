@@ -11,6 +11,7 @@ import { useStoresQuery } from '../../hook';
 import { WindowTimeline } from './WindowTimeline';
 import { BLANK_EXHIBITION, rangeProblem, rosterSentence, summariseRange, type ExhibitionDraft } from './exhibitionRange';
 import { ExhibitionRoster } from './ExhibitionRoster';
+import { RosterShare } from './RosterShare';
 import { parseDateStr, toDateStr } from './scheduleDates';
 import { BuilderField as Field, BuilderSection as Section } from './BuilderSection';
 import type { ChecklistRecurrence } from '../../../../api/checklistDefinitions';
@@ -79,6 +80,7 @@ interface BuilderSchedulePanelProps {
   onEndDateChange: (value: string) => void;
   exhibitions: ExhibitionDraft[];
   onExhibitionsChange: (rows: ExhibitionDraft[]) => void;
+  definitionId?: string;
   includeOnLeave: boolean;
   onIncludeOnLeaveChange: (value: boolean) => void;
   className?: string;
@@ -119,6 +121,7 @@ export const BuilderSchedulePanel = ({
   onExhibitionsChange,
   includeOnLeave,
   onIncludeOnLeaveChange,
+  definitionId,
   className = '',
 }: BuilderSchedulePanelProps) => {
   const { data: stores, isPending: storesPending, isError: storesError, refetch: refetchStores } = useStoresQuery();
@@ -228,7 +231,7 @@ export const BuilderSchedulePanel = ({
                       <span
                         className={cn(
                           'flex size-10 shrink-0 items-center justify-center rounded-xl',
-                          on ? 'bg-primary-800 text-white' : 'bg-surface-hover text-text-secondary',
+                          on ? 'bg-sky-brand text-sky-brand-ink' : 'bg-surface-hover text-text-secondary',
                         )}
                         aria-hidden="true"
                       >
@@ -281,7 +284,7 @@ export const BuilderSchedulePanel = ({
                 <span
                   className={cn(
                     'flex size-9 items-center justify-center rounded-xl',
-                    on ? 'bg-primary-800 text-white' : 'bg-surface-hover text-text-secondary',
+                    on ? 'bg-sky-brand text-sky-brand-ink' : 'bg-surface-hover text-text-secondary',
                   )}
                   aria-hidden="true"
                 >
@@ -331,9 +334,10 @@ export const BuilderSchedulePanel = ({
             {hasRoster ? (
               <>
                 <Note tone="muted" icon={Info}>
-                  Staff get one checklist for each exhibition, open from its first to its last day. Answers stay as they are across the run. The next exhibition starts a fresh one, and earlier ones stay in history.
+                  Staff get one checklist for each exhibition, open from its first to its last day. Answers stay as they are across the run. The next exhibition starts a fresh one, and earlier ones stay in history. Plan one month at a time: when next month's roster is out, change the rows and apply them to every checklist.
                 </Note>
                 <ExhibitionRoster rows={exhibitions} onChange={onExhibitionsChange} activeWeekdays={activeWeekdays} />
+                <RosterShare storeIds={storeIds} definitionId={definitionId} rows={exhibitions} activeWeekdays={activeWeekdays} onUse={onExhibitionsChange} />
                 <div className="w-fit">
                   <Button variant="ghost" size="sm" onClick={() => onExhibitionsChange([])}>
                     <X size={14} aria-hidden="true" />
@@ -343,6 +347,7 @@ export const BuilderSchedulePanel = ({
               </>
             ) : (
               <>
+              <RosterShare storeIds={storeIds} definitionId={definitionId} rows={[]} activeWeekdays={activeWeekdays} onUse={onExhibitionsChange} />
               <div className="grid grid-cols-1 gap-3 sm:max-w-sm">
                 <Field label="Last day">
                   <div>
@@ -427,90 +432,92 @@ export const BuilderSchedulePanel = ({
         </Section>
       )}
 
-      <Section
-        icon={Clock}
-        title={isOneTime ? 'When' : timed ? 'Starts & open hours' : 'Starts'}
-        hint={timed ? 'Pick a start date, then set when staff can fill it in.' : 'Pick the date the first run begins.'}
-      >
-        {timed && (
-        <div className="flex flex-col gap-2">
-          <span className="t-meta font-display font-semibold text-text-secondary">Quick windows</span>
-          <div role="group" aria-label="Quick time windows" className="flex flex-wrap gap-1.5">
-            {QUICK_WINDOWS.map((w) => {
-              const wantedLate = recurrence === 'DAILY' ? w.late : '';
-              const on = opensTime === w.opens && cutoffTime === w.closes && (lateUntilTime === wantedLate || (wantedLate === '' && !offerLate));
-              return (
-                <ToggleChip
-                  key={w.label}
-                  on={on}
-                  onClick={() => { onOpensTimeChange(w.opens); onCutoffTimeChange(w.closes); onLateUntilTimeChange(wantedLate); }}
-                >
-                  {on ? <Check size={14} strokeWidth={2.75} /> : <w.icon size={14} className="text-text-light" />}
-                  {w.label}
-                </ToggleChip>
-              );
-            })}
+      {!hasRoster && (
+        <Section
+          icon={Clock}
+          title={isOneTime ? 'When' : timed ? 'Starts & open hours' : 'Starts'}
+          hint={timed ? 'Pick a start date, then set when staff can fill it in.' : 'Pick the date the first run begins.'}
+        >
+          {timed && (
+          <div className="flex flex-col gap-2">
+            <span className="t-meta font-display font-semibold text-text-secondary">Quick windows</span>
+            <div role="group" aria-label="Quick time windows" className="flex flex-wrap gap-1.5">
+              {QUICK_WINDOWS.map((w) => {
+                const wantedLate = recurrence === 'DAILY' ? w.late : '';
+                const on = opensTime === w.opens && cutoffTime === w.closes && (lateUntilTime === wantedLate || (wantedLate === '' && !offerLate));
+                return (
+                  <ToggleChip
+                    key={w.label}
+                    on={on}
+                    onClick={() => { onOpensTimeChange(w.opens); onCutoffTimeChange(w.closes); onLateUntilTimeChange(wantedLate); }}
+                  >
+                    {on ? <Check size={14} strokeWidth={2.75} /> : <w.icon size={14} className="text-text-light" />}
+                    {w.label}
+                  </ToggleChip>
+                );
+              })}
+            </div>
           </div>
-        </div>
-        )}
+          )}
 
-        <div className={cn('grid grid-cols-1 gap-3', timed ? cn('sm:grid-cols-2', offerLate ? 'lg:grid-cols-4' : 'lg:grid-cols-3') : 'sm:max-w-sm')}>
-          <Field label={isOneTime ? 'Due date' : 'Start date'} hint={hasRoster ? 'Set by the first exhibition' : startDateHint(recurrence, startDate)}>
-            <DatePicker
-              value={parseDateStr(startDate)}
-              onChange={(d) => onStartDateChange(d ? toDateStr(d) : '')}
-              minDate={isOneTime ? startOfToday() : undefined}
-              disabled={hasRoster}
-              placeholder={isOneTime ? 'Pick the due date' : 'Pick a start date'}
-              className="w-full"
-              triggerClassName="w-full"
-            />
-          </Field>
-          {timed && (
-            <Field label="Opens">
-              <TimePicker popover label="Opens" value={opensTime} onChange={onOpensTimeChange} placeholder="Any time" />
+          <div className={cn('grid grid-cols-1 gap-3', timed ? cn('sm:grid-cols-2', offerLate ? 'lg:grid-cols-4' : 'lg:grid-cols-3') : 'sm:max-w-sm')}>
+            <Field label={isOneTime ? 'Due date' : 'Start date'} hint={hasRoster ? 'Set by the first exhibition' : startDateHint(recurrence, startDate)}>
+              <DatePicker
+                value={parseDateStr(startDate)}
+                onChange={(d) => onStartDateChange(d ? toDateStr(d) : '')}
+                minDate={isOneTime ? startOfToday() : undefined}
+                disabled={hasRoster}
+                placeholder={isOneTime ? 'Pick the due date' : 'Pick a start date'}
+                className="w-full"
+                triggerClassName="w-full"
+              />
             </Field>
-          )}
-          {timed && (
-            <Field label="Closes">
-              <TimePicker popover label="Closes" value={cutoffTime} onChange={onCutoffTimeChange} placeholder="Any time" />
-            </Field>
-          )}
-          {offerLate && (
-            <Field label="Late until">
-              <TimePicker popover label="Late until" value={lateUntilTime} onChange={onLateUntilTimeChange} placeholder="None" />
-            </Field>
-          )}
-        </div>
+            {timed && (
+              <Field label="Opens">
+                <TimePicker popover label="Opens" value={opensTime} onChange={onOpensTimeChange} placeholder="Any time" />
+              </Field>
+            )}
+            {timed && (
+              <Field label="Closes">
+                <TimePicker popover label="Closes" value={cutoffTime} onChange={onCutoffTimeChange} placeholder="Any time" />
+              </Field>
+            )}
+            {offerLate && (
+              <Field label="Late until">
+                <TimePicker popover label="Late until" value={lateUntilTime} onChange={onLateUntilTimeChange} placeholder="None" />
+              </Field>
+            )}
+          </div>
 
-        {!timed && !hasRoster && (
-          <Note tone="muted" icon={Info}>
-            A {RECURRENCE_REGISTRY[recurrence].label.toLowerCase()} checklist shows to staff {RECURRENCE_REGISTRY[recurrence].leadDays} days before its date and is due at the end of that day, so it has no opening hours and no late window. Hours are only for daily and one-time checklists.
-          </Note>
-        )}
-        {timed && !hasTimeMismatch && <WindowTimeline opensTime={opensTime} cutoffTime={cutoffTime} lateUntilTime={offerLate ? lateUntilTime : ''} />}
-        {timed && offerLate && !lateUntilTime && (
-          <Note tone="muted" icon={Hourglass}>
-            Optional: staff who miss the closing time can still fill it in until the late time. It counts as filled late.
-          </Note>
-        )}
-        {timed && offerLate && lateUntilTime && !lateProblem && (
-          <Note tone="muted" icon={Hourglass}>
-            After {cutoffTime} staff see a red reminder and can fill it in until {lateUntilTime}. It counts as filled late.
-          </Note>
-        )}
-        {timed && lateProblem && <Note tone="danger" icon={AlertCircle}>{lateProblem}</Note>}
-        {!startDate && <Note tone="muted">Pick a start date to continue.</Note>}
-        {!timed ? null : hasTimeMismatch ? (
-          <Note tone="danger" icon={AlertCircle}>Opening and closing can’t be the same time.</Note>
-        ) : isOvernight ? (
-          <Note tone="muted" icon={Moon}>Overnight: closes at {cutoffTime} the next morning.</Note>
-        ) : null}
-      </Section>
+          {!timed && !hasRoster && (
+            <Note tone="muted" icon={Info}>
+              A {RECURRENCE_REGISTRY[recurrence].label.toLowerCase()} checklist shows to staff {RECURRENCE_REGISTRY[recurrence].leadDays} days before its date and is due at the end of that day, so it has no opening hours and no late window. Hours are only for daily and one-time checklists.
+            </Note>
+          )}
+          {timed && !hasTimeMismatch && <WindowTimeline opensTime={opensTime} cutoffTime={cutoffTime} lateUntilTime={offerLate ? lateUntilTime : ''} />}
+          {timed && offerLate && !lateUntilTime && (
+            <Note tone="muted" icon={Hourglass}>
+              Optional: staff who miss the closing time can still fill it in until the late time. It counts as filled late.
+            </Note>
+          )}
+          {timed && offerLate && lateUntilTime && !lateProblem && (
+            <Note tone="muted" icon={Hourglass}>
+              After {cutoffTime} staff see a red reminder and can fill it in until {lateUntilTime}. It counts as filled late.
+            </Note>
+          )}
+          {timed && lateProblem && <Note tone="danger" icon={AlertCircle}>{lateProblem}</Note>}
+          {!startDate && <Note tone="muted">Pick a start date to continue.</Note>}
+          {!timed ? null : hasTimeMismatch ? (
+            <Note tone="danger" icon={AlertCircle}>Opening and closing can’t be the same time.</Note>
+          ) : isOvernight ? (
+            <Note tone="muted" icon={Moon}>Overnight: closes at {cutoffTime} the next morning.</Note>
+          ) : null}
+        </Section>
+      )}
 
       <section aria-label="Schedule summary" className="rounded-2xl border border-primary-500/25 bg-primary-500/[0.06] p-4 sm:p-5">
         <div className="flex items-center gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-800 text-white" aria-hidden="true">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sky-brand text-sky-brand-ink" aria-hidden="true">
             <CalendarCheck size={18} strokeWidth={2.25} />
           </span>
           <span className="t-card font-display font-bold text-text">How it will run</span>
