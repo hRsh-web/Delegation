@@ -6,6 +6,8 @@ import { useInstantChoice } from '../slidingTabs/useInstantChoice';
 interface SegmentedOption<T extends string> {
   value: T;
   label: string;
+  /** Phones show this shorter text, so a long option never clips in a narrow row. */
+  shortLabel?: string;
   icon?: ReactNode;
   disabled?: boolean;
   hint?: string;
@@ -65,7 +67,14 @@ export const Segmented = <T extends string>({ label, options, value, onChange, c
             {shown === o.value && <TogglePill id={`${pillId}-pill`} />}
             <span className="relative z-10 inline-flex items-center gap-1.5">
               {o.icon}
-              <span className={cn(iconOnlyOnMobile && 'max-sm:sr-only')}>{o.label}</span>
+              <span className={cn(iconOnlyOnMobile && 'max-sm:sr-only')}>
+                {o.shortLabel ? (
+                  <>
+                    <span className="sm:hidden">{o.shortLabel}</span>
+                    <span className="hidden sm:inline">{o.label}</span>
+                  </>
+                ) : o.label}
+              </span>
             </span>
           </button>
         );

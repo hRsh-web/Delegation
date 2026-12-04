@@ -10,12 +10,14 @@ const STEP_BUTTON =
 
 interface CalendarMonthPickerProps {
   label: string;
+  /** Phones show this shorter name, so "December 2026" fits beside the arrows at 320px. */
+  shortLabel?: string;
   year: number;
   month: number;
   onPick: (year: number, month: number) => void;
 }
 
-export const CalendarMonthPicker = ({ label, year, month, onPick }: CalendarMonthPickerProps) => {
+export const CalendarMonthPicker = ({ label, shortLabel, year, month, onPick }: CalendarMonthPickerProps) => {
   const [open, setOpen] = useState(false);
   const [pickerYear, setPickerYear] = useState(year);
   const todayYear = new Date().getFullYear();
@@ -34,9 +36,12 @@ export const CalendarMonthPicker = ({ label, year, month, onPick }: CalendarMont
           type="button"
           aria-live="polite"
           aria-label={`${label}. Choose another month`}
-          className="flex min-h-11 sm:min-h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-lg sm:text-xl font-display font-bold text-text tabular-nums tracking-tight sm:min-w-44 hover:bg-surface-hover transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+          className="flex min-h-11 sm:min-h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-base sm:text-xl font-display font-bold text-text tabular-nums tracking-tight sm:min-w-44 hover:bg-surface-hover transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
         >
-          <span className="truncate">{label}</span>
+          <span className="truncate">
+            <span className="sm:hidden">{shortLabel ?? label}</span>
+            <span className="hidden sm:inline">{label}</span>
+          </span>
           <ChevronDown size={16} strokeWidth={2.5} aria-hidden className={cn('shrink-0 text-text-light transition-transform duration-200', open && 'rotate-180')} />
         </button>
       </PopoverTrigger>

@@ -672,7 +672,8 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
                   onChange={setScoringMode}
                   options={[
                     { value: 'RULE', label: 'Acceptable answers' },
-                    { value: 'POINTS', label: 'Points out of 100' },
+                    // Phones: "Points /100" keeps both options on one line.
+                    { value: 'POINTS', label: 'Points out of 100', shortLabel: 'Points /100' },
                   ]}
                 />
               </div>

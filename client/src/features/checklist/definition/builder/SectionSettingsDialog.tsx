@@ -41,7 +41,7 @@ export const SectionSettingsDialog = ({ open, section, value, storeIds, onClose,
       size="md"
       icon={<Building2 className="size-5" />}
       title={`Settings for ${section}`}
-      description="The floor this section sits on, and who answers for it. Both apply to every question in the section."
+      description="Applies to every question in this section."
       footer={
         <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:items-center sm:justify-end">
           <Button variant="ghost" onClick={onClose} className="w-full sm:w-auto pointer-coarse:h-11">Cancel</Button>
@@ -64,7 +64,7 @@ export const SectionSettingsDialog = ({ open, section, value, storeIds, onClose,
             className="h-11 w-full rounded-lg border border-border bg-surface px-3 text-base font-display text-text outline-none transition-colors duration-150 placeholder:text-text-light hover:border-border-hover focus:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500/30 sm:h-10 sm:text-sm"
           />
           <p className="t-meta text-text-muted">
-            Leave it blank for a checklist that is not split across floors.
+            Leave blank if the checklist is on one floor.
           </p>
         </div>
 

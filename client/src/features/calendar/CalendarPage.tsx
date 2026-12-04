@@ -117,6 +117,7 @@ export const CalendarPage = () => {
 
   const grid = useMemo(() => buildMonthGrid(year, month), [year, month]);
   const monthLabel = cursor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  const shortMonthLabel = cursor.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
 
   const stats = useMemo(() => {
     const inMonth = items.filter((i) => i.date.getFullYear() === year && i.date.getMonth() === month);
@@ -180,12 +181,12 @@ export const CalendarPage = () => {
           <h1 className="t-section font-display font-bold text-text">Calendar</h1>
         </div>
 
-        <nav aria-label="Month" className="flex items-stretch gap-2">
-          <div className="flex flex-1 items-center gap-0.5 rounded-xl border border-border/60 bg-surface p-0.5 sm:flex-none">
+        <nav aria-label="Month" className="flex min-w-0 items-stretch gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-0.5 rounded-xl border border-border/60 bg-surface p-0.5 sm:flex-none">
             <button type="button" onClick={() => goToMonth(-1)} aria-label="Previous month" className={NAV_BUTTON}>
               <ChevronLeft size={18} strokeWidth={2.5} />
             </button>
-            <CalendarMonthPicker label={monthLabel} year={year} month={month} onPick={(y, m) => showMonth(new Date(y, m, 1))} />
+            <CalendarMonthPicker label={monthLabel} shortLabel={shortMonthLabel} year={year} month={month} onPick={(y, m) => showMonth(new Date(y, m, 1))} />
             <button type="button" onClick={() => goToMonth(1)} aria-label="Next month" className={NAV_BUTTON}>
               <ChevronRight size={18} strokeWidth={2.5} />
             </button>
@@ -193,7 +194,7 @@ export const CalendarPage = () => {
           <button
             type="button"
             onClick={goToToday}
-            className="min-h-11 shrink-0 self-stretch cursor-pointer touch-manipulation rounded-xl border border-primary-500/25 bg-primary-500/10 px-4 t-meta font-display font-semibold text-primary-700 transition-[background-color,border-color,transform] duration-150 ease-out hover:border-primary-500/40 hover:bg-primary-500/15 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:opacity-50 dark:text-primary-300"
+            className="min-h-11 shrink-0 self-stretch cursor-pointer touch-manipulation rounded-xl border border-primary-500/25 bg-primary-500/10 px-3 sm:px-4 t-meta font-display font-semibold text-primary-700 transition-[background-color,border-color,transform] duration-150 ease-out hover:border-primary-500/40 hover:bg-primary-500/15 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:opacity-50 dark:text-primary-300"
           >
             Today
           </button>

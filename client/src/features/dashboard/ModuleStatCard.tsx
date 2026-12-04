@@ -43,7 +43,7 @@ const ModuleStatCardComponent = ({ column, className }: ModuleStatCardProps) => 
     // Each module is its own rounded card, so the grid needs no hairline dividers.
     <div
       className={cn(
-        'relative flex min-h-40 min-w-0 flex-col justify-between gap-2.5 overflow-hidden rounded-2xl bg-surface p-3 text-left ring-1 ring-inset ring-border/60 transition-[box-shadow,ring-color] duration-150 ease-out hover:ring-primary-500/40 active:scale-[0.985] sm:min-h-44 sm:p-4 2xl:p-5',
+        'relative flex min-h-40 min-w-0 flex-col justify-start gap-2.5 overflow-hidden rounded-2xl bg-surface p-3 text-left ring-1 ring-inset ring-border/60 transition-[box-shadow,ring-color] duration-150 ease-out hover:ring-primary-500/40 active:scale-[0.985] sm:min-h-44 sm:p-4 2xl:p-5',
         className,
       )}
     >

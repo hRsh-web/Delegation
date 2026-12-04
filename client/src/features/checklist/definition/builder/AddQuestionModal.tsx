@@ -119,8 +119,9 @@ export const AddQuestionModal = ({
             placeholder="e.g. Is the cash drawer counted and locked?"
             className="h-12 rounded-xl px-3.5 t-card font-display font-medium border-transparent bg-surface-hover/50 placeholder:font-normal hover:bg-surface-hover focus:bg-surface"
           />
+          {/* Phones show two ideas, so the form stays above the fold. Wider screens show them all. */}
           {!hasLabel && (SUGGESTIONS[type.id]?.length ?? 0) > 0 && (
-            <div role="group" aria-label="Question ideas" className="grid grid-cols-1 gap-1.5 sm:flex sm:flex-wrap">
+            <div role="group" aria-label="Question ideas" className="grid grid-cols-1 gap-1.5 sm:flex sm:flex-wrap max-sm:[&>*:nth-child(n+3)]:hidden">
               {SUGGESTIONS[type.id]?.map((idea) => (
                 <AddChip key={idea} onClick={() => patchDraft({ label: idea })}>{idea}</AddChip>
               ))}
