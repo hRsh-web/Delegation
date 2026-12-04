@@ -315,7 +315,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
       <div className="flex items-center gap-2">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="sm" variant="secondary" className="h-9 min-w-9 pointer-coarse:h-11 pointer-coarse:min-w-11 max-sm:h-11 max-sm:min-w-11 sm:min-w-0" aria-label="Checklist tools">
+            <Button size="sm" variant="secondary" className="h-9 min-w-9 border border-border/60 bg-surface pointer-coarse:h-11 pointer-coarse:min-w-11 max-sm:h-11 max-sm:min-w-11 sm:min-w-0" aria-label="Checklist tools">
               <Settings2 size={14} className="text-text-muted" />
               <span className="hidden sm:inline">Tools</span>
             </Button>
@@ -359,7 +359,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
 
       {/* Toolbar: stats, then search, filter and actions, then period, grouping and view. Sort lives in the filter sheet. */}
       <div className="flex flex-col gap-3 rounded-2xl bg-white dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 shadow-xs p-3.5 sm:p-4">
-        <StatusFigureStats items={STATUS_ITEMS} counts={statusCounts} active={status} onToggle={(key) => setFilter('status', key)} label="Checklists by status" />
+        <StatusFigureStats items={STATUS_ITEMS} counts={statusCounts} active={status} onToggle={(key) => setFilter('status', key)} label="Checklists by status" phoneCompact />
         <div className="flex flex-wrap items-center gap-2">
           <SearchField
             value={search}

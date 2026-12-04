@@ -35,7 +35,8 @@ export interface IconChipProps {
   children?: ReactNode;
 }
 
-const FAINT_TONE = /\/\d+/;
+/** Only a tinted background (bg-x/10) is faint. A gradient like `to-success/70` is still a solid chip. */
+const FAINT_TONE = /(^|\s)bg-[^\s/]+\/\d+/;
 
 export const IconChip = ({ icon: Icon, label, tone = 'bg-primary-600 dark:bg-primary-400', toneStyle, className, title, labelClassName, iconOnlyOnMobile = false, children }: IconChipProps) => {
   const iconOnly = iconOnlyOnMobile && !!Icon;

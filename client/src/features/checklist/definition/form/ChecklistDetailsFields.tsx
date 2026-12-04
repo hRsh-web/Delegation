@@ -1,5 +1,6 @@
-import { Type, AlignLeft, Palette, Eye } from 'lucide-react';
-import { AddChip, Input, Textarea } from '../../../../components';
+import { Type, AlignLeft, Palette, Eye, ListFilter } from 'lucide-react';
+import { Input, Textarea } from '../../../../components';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { DETAIL_HEADING_CLASS } from '../../../tasks/taskFormFieldStyles';
 import { CHECKLIST_ICON_MAP, CHECKLIST_ICON_KEYS } from '../checklistIconMap';
 import { onRadioKeyDown } from '../builder/radioGroupKeys';
@@ -27,6 +28,8 @@ const SUGGESTIONS: { name: string; icon: ChecklistIcon; label: string }[] = [
   { name: 'Stock and delivery check', icon: 'package', label: 'Stock' },
 ];
 
+const NAME_FIELD_CLASS = `${QUIET_FIELD_CLASS} pr-14`;
+
 export const ChecklistDetailsFields = ({
   name,
   onNameChange,
@@ -50,23 +53,41 @@ export const ChecklistDetailsFields = ({
             value={name}
             onChange={(e) => onNameChange(e.target.value)}
             maxLength={191}
-            className={QUIET_FIELD_CLASS}
+            className={NAME_FIELD_CLASS}
             autoFocus
+            suffix={(
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="Name ideas"
+                    title="Name ideas"
+                    className="flex size-9 cursor-pointer items-center justify-center rounded-full border border-border/60 bg-surface text-text-secondary outline-none transition-colors duration-150 hover:border-vivid-sky/60 hover:text-vivid-sky-text focus-visible:ring-2 focus-visible:ring-vivid-sky/40 data-[state=open]:border-vivid-sky/60 data-[state=open]:bg-vivid-sky/10 data-[state=open]:text-vivid-sky-text pointer-coarse:size-11"
+                  >
+                    <ListFilter size={16} aria-hidden="true" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuLabel className="t-meta font-display font-bold uppercase tracking-wide text-text-muted">Name ideas</DropdownMenuLabel>
+                  {SUGGESTIONS.map((s) => {
+                    const SuggestionIcon = CHECKLIST_ICON_MAP[s.icon];
+                    return (
+                      <DropdownMenuItem key={s.name} onSelect={() => { onNameChange(s.name); onIconChange(s.icon); }} className="min-h-10 gap-2.5">
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-vivid-sky/10 text-vivid-sky-text" aria-hidden="true">
+                          <SuggestionIcon size={14} />
+                        </span>
+                        <span className="flex min-w-0 flex-col">
+                          <span className="t-card font-display font-semibold text-text">{s.label}</span>
+                          <span className="truncate t-meta text-text-muted">{s.name}</span>
+                        </span>
+                      </DropdownMenuItem>
+                    );
+                  })}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           />
           <span className="self-end t-meta font-display tabular-nums text-text-light">{name.length}/191</span>
-          {name.trim() === '' && (
-            <div role="group" aria-label="Name ideas" className="flex flex-wrap gap-1.5">
-              {SUGGESTIONS.map((s) => {
-                const SuggestionIcon = CHECKLIST_ICON_MAP[s.icon];
-                return (
-                  <AddChip key={s.name} onClick={() => { onNameChange(s.name); onIconChange(s.icon); }}>
-                    <SuggestionIcon size={13} aria-hidden />
-                    {s.label}
-                  </AddChip>
-                );
-              })}
-            </div>
-          )}
         </div>
 
         <Textarea

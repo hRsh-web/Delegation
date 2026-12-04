@@ -123,7 +123,7 @@ export const BuilderFooter = ({
             size="md"
             onClick={onNext}
             aria-disabled={!stepValid}
-            className={cn('font-display pointer-coarse:h-11', !stepValid && 'opacity-60')}
+            className={cn('border-vivid-sky bg-vivid-sky font-display text-white hover:bg-vivid-sky/90 focus-visible:ring-vivid-sky/40 pointer-coarse:h-11', !stepValid && 'opacity-60')}
           >
             <span>Next</span>
             <ChevronRight size={15} />

@@ -31,8 +31,8 @@ const STATE_LABEL: Record<StepState, string> = {
 };
 
 const TILE_TONE: Record<StepState, string> = {
-  current: 'bg-primary-600 text-white ring-4 ring-primary-500/25 shadow-xs',
-  done: 'bg-primary-800 text-white',
+  current: 'bg-vivid-sky text-white ring-4 ring-vivid-sky/25',
+  done: 'bg-vivid-sky text-white',
   attention: 'bg-warning/15 text-warning border-2 border-warning/50',
   locked: 'bg-surface-hover text-text-light border border-border/70',
   upcoming: 'bg-surface text-text-secondary border border-border/80 group-hover:border-primary-400/60',
@@ -63,7 +63,7 @@ const StepTile = ({ step, index, state }: { step: StepItem; index: number; state
   const Badge = BADGE_ICON[state];
   return (
     <span className="relative inline-flex shrink-0">
-      <span className={cn('flex size-10 items-center justify-center rounded-xl t-meta font-display font-bold transition-colors duration-200', TILE_TONE[state])}>
+      <span className={cn('flex size-10 items-center justify-center rounded-full t-meta font-display font-bold transition-colors duration-200', TILE_TONE[state])}>
         {Icon ? <Icon size={18} strokeWidth={2.25} aria-hidden="true" /> : index + 1}
       </span>
       {Badge && (
@@ -145,9 +145,9 @@ export const BuilderStepper = ({
                 {!isLast && (
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-[calc(50%+1.5rem)] top-5 h-0.5 w-[calc(100%-3rem)] -translate-y-1/2 overflow-hidden rounded-full bg-border/80"
+                    className="pointer-events-none absolute left-[calc(50%+1.75rem)] top-[1.625rem] h-1 w-[calc(100%-3.5rem)] -translate-y-1/2 overflow-hidden rounded-full bg-border/70"
                   >
-                    <span className={cn('block h-full bg-primary-600 transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)]', connectorFilled ? 'w-full' : 'w-0')} />
+                    <span className={cn('block h-full rounded-full bg-vivid-sky transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)]', connectorFilled ? 'w-full' : 'w-0')} />
                   </span>
                 )}
                 <button
@@ -158,16 +158,16 @@ export const BuilderStepper = ({
                   aria-label={`Step ${index + 1}: ${step.label}. ${STATE_LABEL[state]}`}
                   title={step.summary}
                   className={cn(
-                    'group flex w-full min-w-0 flex-col items-center gap-1.5 rounded-xl px-1.5 py-1.5 text-center outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-primary-500/50',
+                    'group flex w-full min-w-0 flex-col items-center gap-1.5 rounded-2xl px-1.5 py-1.5 text-center outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-primary-500/50',
                     locked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:bg-surface-hover',
-                    state === 'current' && 'bg-primary-500/10 ring-1 ring-primary-500/30 dark:bg-primary-500/20',
+                    state === 'current' && 'bg-vivid-sky/10 ring-1 ring-vivid-sky/30',
                   )}
                 >
                   <StepTile step={step} index={index} state={state} />
                   <span
                     className={cn(
                       't-meta font-display whitespace-nowrap',
-                      state === 'current' && 'font-bold text-primary-700 dark:text-primary-300',
+                      state === 'current' && 'font-bold text-vivid-sky-text',
                       state === 'done' && 'font-semibold text-text',
                       state === 'attention' && 'font-semibold text-warning',
                       (state === 'locked' || state === 'upcoming') && 'font-medium text-text-muted',
