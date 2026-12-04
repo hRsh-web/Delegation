@@ -130,7 +130,7 @@ export const BuilderStepper = ({
         </button>
       )}
       <div ref={scrollerRef} className="no-scrollbar relative min-w-0 flex-1 overflow-x-auto overscroll-x-contain">
-        <ol className="flex items-start">
+        <ol className="flex items-stretch">
           {steps.map((step, index) => {
             const state = states[index];
             const locked = state === 'locked';

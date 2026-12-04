@@ -10,11 +10,11 @@ import {
     checklistInstances,
 
 } from "../../db/schema/index.js"
-import { eq, and, asc, count, notInArray, isNull, isNotNull, sql } from "drizzle-orm"
+import { eq, and, asc, count, desc, inArray, ne, notInArray, isNull, isNotNull, sql } from "drizzle-orm"
 import { createId } from "@paralleldrive/cuid2"
 import { AppError } from "../../utils/AppError.js"
 import type { AccessTokenPayload } from "../../middleware/auth/auth.js"
-import type { CreateChecklistDefinitionInput, UpdateChecklistDefinitionInput, SetChecklistDefinitionActiveInput } from "./checklistDefinition.validation.js"
+import type { CreateChecklistDefinitionInput, UpdateChecklistDefinitionInput, SetChecklistDefinitionActiveInput, ApplyExhibitionRosterInput } from "./checklistDefinition.validation.js"
 import { accessoryPointsFor, criticalAccessoriesFor } from "./checklistDefinition.validation.js"
 import { clearSummariesForDefinition, dropUntouchedCurrentRunsFor, generateInstanceForDefinition, loadDefinitionForGeneration, syncLiveInstances, type LiveRunsSummary } from "../../jobs/checklistInstanceGenerator.job.js"
 import { env } from "../../config/env.js"
@@ -408,6 +408,61 @@ export const checklistDefinitionService = {
         await auditService.record({ entityType: "ChecklistDefinition", entityId: id, action: "UPDATE", actorId, after: updated })
         emitToStores("checklist-definition:updated", affectedStoreIds, { definitionId: id })
         return { definition: updated, liveRuns, wentLive, paused: pausedForNoPeople, lateToday }
+    },
+
+    /** Daily checklists on the given stores, newest edit first, with the roster the most recent one carries. */
+    async exhibitionRosterFor(storeIds: string[], excludeId?: string) {
+        const rows = await db.select({
+            id: checklistDefinitions.id,
+            name: checklistDefinitions.name,
+            isActive: checklistDefinitions.isActive,
+            exhibitionRanges: checklistDefinitions.exhibitionRanges,
+        })
+            .from(checklistDefinitions)
+            .innerJoin(checklistDefinitionStores, eq(checklistDefinitionStores.definitionId, checklistDefinitions.id))
+            .where(and(
+                inArray(checklistDefinitionStores.storeId, storeIds),
+                eq(checklistDefinitions.recurrence, "DAILY"),
+                NOT_DELETED,
+                excludeId ? ne(checklistDefinitions.id, excludeId) : undefined,
+            ))
+            .orderBy(desc(checklistDefinitions.updatedAt))
+        const seen = new Set<string>()
+        const definitions = rows.filter((r) => !seen.has(r.id) && seen.add(r.id))
+        const roster = definitions.find((d) => d.exhibitionRanges?.length)?.exhibitionRanges ?? null
+        return {
+            roster,
+            definitions: definitions.map((d) => ({ id: d.id, name: d.name, isActive: d.isActive, hasRoster: !!d.exhibitionRanges?.length })),
+        }
+    },
+
+    /** One monthly roster for every daily checklist on these stores. Each keeps its own questions, people and settings. */
+    async applyExhibitionRoster(input: ApplyExhibitionRosterInput, actorId: string) {
+        const { definitions } = await this.exhibitionRosterFor(input.storeIds, input.excludeId)
+        const now = new Date()
+        const applied: { id: string; name: string }[] = []
+        for (const target of definitions) {
+            await db.update(checklistDefinitions).set({
+                ...scheduleBounds({ recurrence: "DAILY", startDate: now.toISOString(), exhibitionRanges: input.exhibitionRanges }),
+                version: sql`${checklistDefinitions.version} + 1`,
+                updatedAt: now,
+            }).where(eq(checklistDefinitions.id, target.id))
+            if (target.isActive) {
+                try {
+                    const live = await loadDefinitionForGeneration(target.id)
+                    if (live) {
+                        await syncLiveInstances(live, now)
+                        await generateInstanceForDefinition(live, now)
+                    }
+                } catch (err) {
+                    console.error(`[checklistDefinition.applyExhibitionRoster] saved ${target.id} but could not refresh today's runs`, err)
+                }
+            }
+            await auditService.record({ entityType: "ChecklistDefinition", entityId: target.id, action: "UPDATE", actorId, after: { exhibitionRanges: input.exhibitionRanges } })
+            applied.push({ id: target.id, name: target.name })
+        }
+        emitToStores("checklist-definition:updated", input.storeIds, { definitionId: applied[0]?.id ?? null })
+        return { applied }
     },
 
     async setActive(id: string, input: SetChecklistDefinitionActiveInput, actorId: string) {

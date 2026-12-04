@@ -644,6 +644,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
               onExhibitionsChange={changeExhibitions}
               includeOnLeave={includeOnLeave}
               onIncludeOnLeaveChange={setIncludeOnLeave}
+              definitionId={definitionId}
             />
             <div className="mt-4">
               <BuilderQuickAdd kinds={['store']} onStoreCreated={(store) => setStoreIds((prev) => (prev.includes(store.id) ? prev : [...prev, store.id]))} />

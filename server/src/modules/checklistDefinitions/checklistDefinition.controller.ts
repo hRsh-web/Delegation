@@ -1,6 +1,6 @@
 import type { Request, Response } from "express"
 import { checklistDefinitionService } from "./checklistDefinition.service.js"
-import { createChecklistDefinitionSchema, updateChecklistDefinitionSchema, setChecklistDefinitionActiveSchema, listChecklistDefinitionsQuerySchema } from "./checklistDefinition.validation.js"
+import { createChecklistDefinitionSchema, updateChecklistDefinitionSchema, setChecklistDefinitionActiveSchema, listChecklistDefinitionsQuerySchema, applyExhibitionRosterSchema, exhibitionRosterQuerySchema } from "./checklistDefinition.validation.js"
 import { asyncHandler } from "../../utils/asyncHandler.js"
 import type { ChecklistRecurrence } from "./checklistDefinition.service.js"
 import { routeParam } from "../../utils/routeParam.js"
@@ -50,6 +50,18 @@ export const checklistDefinitionController = {
 
     scoringGaps: asyncHandler(async (_req: Request, res: Response) => {
         const data = await checklistDefinitionService.scoringGaps()
+        res.json({ success: true, data })
+    }),
+
+    exhibitionRoster: asyncHandler(async (req: Request, res: Response) => {
+        const { storeIds, excludeId } = exhibitionRosterQuerySchema.parse(req.query)
+        const data = storeIds.length ? await checklistDefinitionService.exhibitionRosterFor(storeIds, excludeId) : { roster: null, definitions: [] }
+        res.json({ success: true, data })
+    }),
+
+    applyExhibitionRoster: asyncHandler(async (req: Request, res: Response) => {
+        const input = applyExhibitionRosterSchema.parse(req.body)
+        const data = await checklistDefinitionService.applyExhibitionRoster(input, req.user!.sub)
         res.json({ success: true, data })
     }),
 
