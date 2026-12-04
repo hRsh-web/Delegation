@@ -60,6 +60,7 @@ const SECTIONS: { label: string; icon: LucideIcon }[] = [
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const unitLabel = (n: number, one: string, many: string) => (n === 1 ? one : many);
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const formatStart = (value: string) => {
   if (!value) return 'No date set';
@@ -83,7 +84,7 @@ const ReviewCard = ({ label, icon: Icon, valid, onEdit, aside, children }: {
   <section aria-label={label} className={cn('flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-surface', valid ? 'border-border/60' : 'border-warning/50')}>
     <header
       className={cn(
-        'flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-3 sm:px-4',
+        'flex flex-wrap items-center justify-between gap-3 border-b px-3.5 py-3 sm:px-4',
         valid ? 'border-border/60 bg-surface-hover/50' : 'border-warning/30 bg-warning/8',
       )}
     >
@@ -111,16 +112,23 @@ const ReviewCard = ({ label, icon: Icon, valid, onEdit, aside, children }: {
         </Button>
       </span>
     </header>
-    <div className="flex flex-col gap-3 p-3.5 sm:p-4">{children}</div>
+    <div className="flex flex-1 flex-col gap-4 p-3.5 sm:p-4">{children}</div>
   </section>
 );
 
-const Field = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div className="flex flex-col gap-1">
-    <span className="t-meta font-display font-semibold text-text-muted">{label}</span>
-    {children}
+/** One label/value line. Stacks on phones, sits in a fixed label column from sm up so every card lines up. */
+const Row = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="flex flex-col gap-1.5 border-b border-border/40 py-2.5 first:pt-0 last:border-0 last:pb-0 sm:grid sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:items-start sm:gap-4">
+    <dt className="flex min-h-7 items-center t-meta font-display font-medium text-text-muted">{label}</dt>
+    <dd className="min-w-0 text-sm font-display text-text">{children}</dd>
   </div>
 );
+
+const PILL_TONE = {
+  warning: 'bg-warning/10 text-warning',
+  success: 'bg-success/10 text-success',
+  neutral: 'bg-surface-hover text-text-secondary',
+} as const;
 
 export const BuilderReviewStep = ({
   name, description, storeIds, recurrence, startDate, opensTime, cutoffTime, lateUntilTime, activeWeekdays, occurrenceDays, endDate = '', exhibitions = [], includeOnLeave = false, responseMode,
@@ -155,10 +163,10 @@ export const BuilderReviewStep = ({
   const problems = sectionValidity.map((valid, index) => (valid ? null : index)).filter((i): i is number => i !== null);
   const ready = problems.length === 0;
   const outcome = !ready
-    ? { tone: 'warning' as const, icon: AlertTriangle, title: `${plural(problems.length, 'step needs', 'steps need')} attention`, text: 'Fix the highlighted steps, then save.' }
+    ? { tone: 'warning' as const, icon: AlertTriangle, title: `${plural(problems.length, 'step needs', 'steps need')} attention`, pill: 'Needs attention', text: 'Fix the highlighted steps, then save.' }
     : hasPeople
-      ? { tone: 'success' as const, icon: CheckCircle2, title: isEditing ? 'Ready to save' : 'Ready to go live', text: isEditing ? 'Your changes are checked and ready.' : 'Everything is filled in. Creating it starts today’s runs for the people you picked.' }
-      : { tone: 'neutral' as const, icon: PauseCircle, title: 'Ready to save as a draft', text: 'Nobody is assigned, so nothing runs yet. Add people later and it goes live by itself.' };
+      ? { tone: 'success' as const, icon: CheckCircle2, title: isEditing ? 'Ready to save' : 'Ready to go live', pill: 'Ready', text: isEditing ? 'Your changes are checked and ready.' : 'Everything is filled in. Creating it starts today’s runs for the people you picked.' }
+      : { tone: 'neutral' as const, icon: PauseCircle, title: 'Ready to save as a draft', pill: 'Draft', text: 'Nobody is assigned, so nothing runs yet. Add people later and it goes live by itself.' };
 
   const copies = keptAssignees.length === 0 ? 0 : responseMode === 'PER_USER' ? keptAssignees.length : responseMode === 'SHARED' ? Math.max(1, storeIds.length) : null;
   const overnight = isOvernightWindow(opensTime, cutoffTime);
@@ -166,9 +174,9 @@ export const BuilderReviewStep = ({
 
   const effects: { icon: LucideIcon; text: string }[] = [];
   if (isEditing && isActive !== undefined) {
-    if (isActive && !hasPeople) effects.push({ icon: PauseCircle, text: 'Nobody is assigned, so saving turns this into a draft. Today’s runs nobody started are removed. Started runs stay.' });
-    else if (isActive) effects.push({ icon: Info, text: 'Today’s runs nobody started are rebuilt. Started runs keep every answer and get your changes. Runs sent for review or approved stay as they are.' });
-    else if (hasPeople) effects.push({ icon: Check, text: 'This checklist is off and you picked people. Saving puts it live and creates today’s run for them.' });
+    if (isActive && !hasPeople) effects.push({ icon: PauseCircle, text: 'Nobody is assigned, so saving makes this a draft. Unstarted runs for today are removed; started runs stay.' });
+    else if (isActive) effects.push({ icon: Info, text: 'Unstarted runs for today are rebuilt. Started runs keep their answers and get your changes. Runs sent for review or approved stay as they are.' });
+    else if (hasPeople) effects.push({ icon: Check, text: 'This checklist is off and people are picked. Saving turns it on and creates today’s run for them.' });
     else effects.push({ icon: PauseCircle, text: 'This checklist stays a draft until you assign people.' });
   }
   if (hasPeople && copies !== null) effects.push({ icon: Copy, text: `${plural(copies, 'copy', 'copies')} each time it comes round (${RESPONSE_MODE_LABEL[responseMode].toLowerCase()}).` });
@@ -176,33 +184,42 @@ export const BuilderReviewStep = ({
   if (lateUntilTime) effects.push({ icon: CalendarClock, text: `Staff who miss the closing time can still fill it until ${clock(lateUntilTime)}. It counts as filled late.` });
 
   const Outcome = outcome.icon;
+  const tiles = [
+    { label: unitLabel(named.length, 'question', 'questions'), value: named.length },
+    { label: unitLabel(storeIds.length, 'store', 'stores'), value: storeIds.length },
+    { label: unitLabel(keptAssignees.length, 'person', 'people'), value: keptAssignees.length },
+    { label: unitLabel(activeReviewers.length, 'reviewer', 'reviewers'), value: activeReviewers.length },
+  ];
 
   return (
     <div className="flex w-full flex-col gap-4">
       <section
         aria-label="Readiness"
         className={cn(
-          'flex flex-col gap-3 rounded-2xl border p-4',
-          outcome.tone === 'warning' && 'border-warning/50 bg-warning/5',
-          outcome.tone === 'success' && 'border-success/40 bg-success/5',
-          outcome.tone === 'neutral' && 'border-border/60 bg-surface',
+          'flex flex-col gap-4 rounded-2xl border bg-surface p-4 sm:p-5',
+          outcome.tone === 'warning' && 'border-warning/50',
+          outcome.tone === 'success' && 'border-success/40',
+          outcome.tone === 'neutral' && 'border-border/60',
         )}
       >
-        <div className="flex items-start gap-3.5">
-          <span
-            className={cn(
-              'flex size-9 shrink-0 items-center justify-center rounded-lg text-white',
-              outcome.tone === 'warning' ? 'bg-warning' : outcome.tone === 'success' ? 'bg-success-strong' : 'bg-primary-600',
-            )}
-            aria-hidden="true"
-          >
-            <Outcome size={18} strokeWidth={2.25} />
-          </span>
-          <div className="flex min-w-0 flex-col gap-0.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              className={cn(
+                'flex size-8 shrink-0 items-center justify-center rounded-lg text-white',
+                outcome.tone === 'warning' ? 'bg-warning' : outcome.tone === 'success' ? 'bg-success-strong' : 'bg-primary-600',
+              )}
+              aria-hidden="true"
+            >
+              <Outcome size={16} strokeWidth={2.25} />
+            </span>
             <h3 className="t-section font-display font-bold text-text">{outcome.title}</h3>
-            <p className="t-meta font-display text-text-secondary">{outcome.text}</p>
           </div>
+          <span className={cn('inline-flex items-center rounded-full px-2.5 py-1 t-meta font-display font-semibold', PILL_TONE[outcome.tone])}>
+            {outcome.pill}
+          </span>
         </div>
+        <p className="text-sm font-display leading-relaxed text-text-secondary">{outcome.text}</p>
 
         {!ready && (
           <ol aria-label="Steps to fix" className="flex flex-wrap gap-2">
@@ -221,24 +238,19 @@ export const BuilderReviewStep = ({
           </ol>
         )}
 
-        <ul aria-label="At a glance" className="flex flex-wrap gap-x-6 gap-y-2 border-t border-border/60 pt-3">
-          {[
-            { label: unitLabel(named.length, 'question', 'questions'), value: named.length },
-            { label: unitLabel(storeIds.length, 'store', 'stores'), value: storeIds.length },
-            { label: unitLabel(keptAssignees.length, 'person', 'people'), value: keptAssignees.length },
-            { label: unitLabel(activeReviewers.length, 'reviewer', 'reviewers'), value: activeReviewers.length },
-          ].map((tile) => (
-            <li key={tile.label} className="flex items-baseline gap-1.5">
-              <span className="t-stat font-display leading-none tabular-nums text-text">{tile.value}</span>
-              <span className="t-meta font-display font-medium text-text-muted">{tile.label}</span>
-            </li>
+        <dl aria-label="At a glance" className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border/60 bg-border/60 sm:grid-cols-4">
+          {tiles.map((tile) => (
+            <div key={tile.label} className="flex flex-col gap-1.5 bg-surface p-3 sm:p-4">
+              <dt className="t-meta font-display font-medium text-text-muted">{capitalize(tile.label)}</dt>
+              <dd className="t-stat font-display leading-none tabular-nums text-text">{tile.value}</dd>
+            </div>
           ))}
-        </ul>
+        </dl>
 
         {effects.length > 0 && (
-          <div className="flex flex-col gap-2 border-t border-border/60 pt-3">
+          <div className="flex flex-col gap-2.5 border-t border-border/60 pt-4">
             <span className="t-meta font-display font-semibold text-text-secondary">What happens when you save</span>
-            <ul className="flex flex-col gap-1.5">
+            <ul className="flex flex-col gap-2">
               {effects.map((effect) => (
                 <li key={effect.text} className="flex items-start gap-2 t-meta font-display leading-relaxed text-text-secondary">
                   <effect.icon size={14} className="mt-0.5 shrink-0 text-text-light" aria-hidden="true" />
@@ -252,92 +264,108 @@ export const BuilderReviewStep = ({
 
       <div className="flex flex-col gap-4">
         {/* Row 1: Basics & Schedule */}
-        <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           <ReviewCard label="Basics" icon={Type} valid={sectionValidity[0]} onEdit={() => onEditSection(0)}>
-            <Field label="Name">
-              <p className="text-sm font-display font-bold text-text break-words">{name.trim() || <span className="font-medium italic text-text-muted">Untitled checklist</span>}</p>
-            </Field>
-            <Field label="Description">
-              <p className="t-meta font-display leading-relaxed text-text-secondary line-clamp-4">
-                {description.trim() || <span className="italic text-text-muted">No description provided.</span>}
-              </p>
-            </Field>
+            <dl className="flex flex-col">
+              <Row label="Name">
+                <span className="font-bold break-words">{name.trim() || <span className="font-medium italic text-text-muted">Untitled checklist</span>}</span>
+              </Row>
+              <Row label="Description">
+                <span className="leading-relaxed text-text-secondary">
+                  {description.trim() || <span className="italic text-text-muted">No description provided.</span>}
+                </span>
+              </Row>
+            </dl>
           </ReviewCard>
 
           <ReviewCard label="Schedule" icon={CalendarClock} valid={sectionValidity[1]} onEdit={() => onEditSection(1)}>
-            <Field label="Stores">
-              {storeIds.length === 0 ? (
-                <span className="t-meta font-display font-medium text-warning">No stores selected</span>
-              ) : storesQuery.isPending ? (
-                <Skeleton className="h-7 w-40 rounded-full" />
-              ) : (
-                <ul className="flex flex-wrap gap-1.5">
-                  {storeNames.map((storeName, i) => <li key={`${storeName}-${i}`}><IconChip icon={Store} tone="bg-primary-300" label={storeName} /></li>)}
-                </ul>
-              )}
-            </Field>
-            {hasRoster ? (
-              <>
-                <Field label="Runs">
-                  <ul className="flex flex-wrap gap-1.5" aria-label="When it runs">
-                    <li><IconChip icon={Repeat} tone="bg-primary-300" label="One run per exhibition" /></li>
-                    <li><IconChip icon={CalendarRange} tone="bg-primary-300" label={`${plural(rosterRunDays(exhibitions, activeWeekdays), 'run day', 'run days')}`} labelClassName="tabular-nums" /></li>
-                    {includeOnLeave && <li><IconChip icon={Info} tone="bg-primary-300" label="Leave and travel still fill" /></li>}
+            <dl className="flex flex-col">
+              <Row label="Stores">
+                {storeIds.length === 0 ? (
+                  <span className="t-meta font-display font-medium text-warning">No stores selected</span>
+                ) : storesQuery.isPending ? (
+                  <Skeleton className="h-7 w-40 rounded-full" />
+                ) : (
+                  <ul className="flex flex-wrap gap-1.5">
+                    {storeNames.map((storeName, i) => <li key={`${storeName}-${i}`}><IconChip icon={Store} tone="bg-primary-300" label={storeName} /></li>)}
                   </ul>
-                </Field>
-                <Field label={`Exhibitions (${exhibitions.length})`}>
-                  <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2" aria-label="Exhibitions">
-                    {exhibitions.map((e, i) => (
-                      <li key={i} className="min-w-0">
-                        <IconChip
-                          icon={CalendarClock}
-                          tone="bg-primary-300"
-                          className="w-full"
-                          label={[e.location.trim() || `Exhibition ${i + 1}`, formatRangeDays(e.start, e.end), e.venueClass.trim() && `Class ${e.venueClass.trim()}`].filter(Boolean).join(' · ')}
+                )}
+              </Row>
+              {hasRoster ? (
+                <>
+                  <Row label="Runs">
+                    <ul className="flex flex-wrap gap-1.5" aria-label="When it runs">
+                      <li><IconChip icon={Repeat} tone="bg-primary-300" label="One run per exhibition" /></li>
+                      <li><IconChip icon={CalendarRange} tone="bg-primary-300" label={plural(rosterRunDays(exhibitions, activeWeekdays), 'run day', 'run days')} labelClassName="tabular-nums" /></li>
+                      {includeOnLeave && <li><IconChip icon={Info} tone="bg-primary-300" label="Leave and travel still fill" /></li>}
+                    </ul>
+                  </Row>
+                  <Row label={`Exhibitions (${exhibitions.length})`}>
+                    <ul className="flex flex-col divide-y divide-border/40" aria-label="Exhibitions">
+                      {exhibitions.map((e, i) => (
+                        <li
+                          key={i}
+                          className="flex min-w-0 items-center justify-between gap-3 py-2 first:pt-0 last:pb-0"
                           title={e.venue.trim() || undefined}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                </Field>
-                <p className="flex items-center gap-1.5 t-meta font-display font-medium text-text-secondary">
-                  <Info size={14} className="shrink-0 text-text-light" aria-hidden="true" />
-                  Open from the first to the last day of each exhibition
-                </p>
-              </>
-            ) : (
-              <>
-                <ul className="flex flex-wrap gap-1.5" aria-label="When it runs">
-                  <li><IconChip icon={Repeat} tone="bg-primary-600" label={`${RECURRENCE_LABEL[recurrence] ?? recurrence}${recurrence === 'DAILY' ? ` · ${formatWeekdays(activeWeekdays)}` : ''}${RECURRENCE_REGISTRY[recurrence].picker ? ` · ${pickedLabel(recurrence, occurrenceDays)}` : ''}`} /></li>
-                  <li><IconChip icon={CalendarDays} tone="bg-primary-600" label={`${recurrence === 'ONE_TIME' ? 'Due' : 'Starts'} ${formatStart(startDate)}`} /></li>
-                  {recurrence === 'DAILY' && endDate && <li><IconChip icon={CalendarClock} tone="bg-primary-600" label={`Ends ${formatStart(endDate)}`} /></li>}
-                  {includeOnLeave && <li><IconChip icon={Info} tone="bg-primary-600" label="Leave and travel still fill" /></li>}
-                  {overnight && <li><IconChip icon={Info} tone="bg-text-muted" label="Closes next morning" /></li>}
-                </ul>
-                <WindowTimeline opensTime={opensTime} cutoffTime={cutoffTime} lateUntilTime={lateUntilTime} />
-              </>
-            )}
+                        >
+                          <span className="flex min-w-0 items-center gap-2">
+                            <CalendarClock size={14} className="shrink-0 text-text-light" aria-hidden="true" />
+                            <span className="min-w-0 truncate font-medium">{e.location.trim() || `Exhibition ${i + 1}`}</span>
+                            {e.venueClass.trim() && <span className="shrink-0 t-meta text-text-muted">Class {e.venueClass.trim()}</span>}
+                          </span>
+                          <span className="shrink-0 t-meta tabular-nums text-text-secondary">{formatRangeDays(e.start, e.end)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </Row>
+                  <Row label="Open">
+                    <span className="text-text-secondary">From the first to the last day of each exhibition</span>
+                  </Row>
+                </>
+              ) : (
+                <>
+                  <Row label="When it runs">
+                    <ul className="flex flex-wrap gap-1.5" aria-label="When it runs">
+                      <li><IconChip icon={Repeat} tone="bg-primary-600" label={`${RECURRENCE_LABEL[recurrence] ?? recurrence}${recurrence === 'DAILY' ? ` · ${formatWeekdays(activeWeekdays)}` : ''}${RECURRENCE_REGISTRY[recurrence].picker ? ` · ${pickedLabel(recurrence, occurrenceDays)}` : ''}`} /></li>
+                      <li><IconChip icon={CalendarDays} tone="bg-primary-600" label={`${recurrence === 'ONE_TIME' ? 'Due' : 'Starts'} ${formatStart(startDate)}`} /></li>
+                      {recurrence === 'DAILY' && endDate && <li><IconChip icon={CalendarClock} tone="bg-primary-600" label={`Ends ${formatStart(endDate)}`} /></li>}
+                      {includeOnLeave && <li><IconChip icon={Info} tone="bg-primary-600" label="Leave and travel still fill" /></li>}
+                      {overnight && <li><IconChip icon={Info} tone="bg-text-muted" label="Closes next morning" /></li>}
+                    </ul>
+                  </Row>
+                  <Row label="Opens and closes">
+                    <WindowTimeline opensTime={opensTime} cutoffTime={cutoffTime} lateUntilTime={lateUntilTime} />
+                  </Row>
+                </>
+              )}
+            </dl>
           </ReviewCard>
         </div>
 
-        {/* Row 2: Reviewers & Assign (Both approval and assignment workflows with matching compact heights) */}
-        <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
+        {/* Row 2: Reviewers & Assign */}
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           <ReviewCard label="Reviewers" icon={ShieldCheck} valid={sectionValidity[3] ?? true} onEdit={() => onEditSection(3)}>
-            {reviewerIds.length === 0 ? (
-              <p className="t-meta font-display leading-relaxed text-text-muted">No one extra picked. PC and Admin, and each assignee’s department head, can still review.</p>
-            ) : everyone.isPending ? (
-              <Skeleton className="h-8 w-48 rounded-full" />
-            ) : everyone.isError ? (
-              <InlineError message="We couldn't load the people." onRetry={() => everyone.refetch()} />
-            ) : (
-              <SelectedPeopleChips ids={activeReviewers} label="Reviewers" />
-            )}
-            {droppedReviewers > 0 && (
-              <p className="flex items-center gap-1.5 t-meta font-display font-medium text-warning">
-                <AlertTriangle size={13} className="shrink-0" aria-hidden="true" />
-                {plural(droppedReviewers, 'person is', 'people are')} no longer active and will be left out.
-              </p>
-            )}
+            <dl className="flex flex-col">
+              <Row label="Reviewers">
+                <div className="flex flex-col gap-2">
+                  {reviewerIds.length === 0 ? (
+                    <span className="text-text-muted">No one extra picked. PC and Admin, and each assignee’s department head, can still review.</span>
+                  ) : everyone.isPending ? (
+                    <Skeleton className="h-8 w-48 rounded-full" />
+                  ) : everyone.isError ? (
+                    <InlineError message="We couldn't load the people." onRetry={() => everyone.refetch()} />
+                  ) : (
+                    <SelectedPeopleChips ids={activeReviewers} label="Reviewers" />
+                  )}
+                  {droppedReviewers > 0 && (
+                    <p className="flex items-center gap-1.5 t-meta font-display font-medium text-warning">
+                      <AlertTriangle size={13} className="shrink-0" aria-hidden="true" />
+                      {plural(droppedReviewers, 'person is', 'people are')} no longer active and will be left out.
+                    </p>
+                  )}
+                </div>
+              </Row>
+            </dl>
           </ReviewCard>
 
           <ReviewCard
@@ -347,21 +375,27 @@ export const BuilderReviewStep = ({
             onEdit={() => onEditSection(4)}
             aside={<IconChip icon={RESPONSE_MODE_ICON[responseMode]} tone="bg-primary-600" label={RESPONSE_MODE_LABEL[responseMode]} />}
           >
-            {storeUsers.isPending && assigneeIds.length > 0 ? (
-              <Skeleton className="h-8 w-48 rounded-full" />
-            ) : storeUsers.isError ? (
-              <InlineError message="We couldn't load the people." onRetry={() => storeUsers.refetch()} />
-            ) : keptAssignees.length === 0 ? (
-              <p className="t-meta font-display font-medium leading-relaxed text-warning">Nobody yet. It is saved as a draft and goes live when you add people.</p>
-            ) : (
-              <SelectedPeopleChips ids={keptAssignees} label="Assigned people" groupByDepartment />
-            )}
-            {droppedAssignees > 0 && (
-              <p className="flex items-center gap-1.5 t-meta font-display font-medium text-warning">
-                <AlertTriangle size={13} className="shrink-0" aria-hidden="true" />
-                {plural(droppedAssignees, 'person is', 'people are')} not in the selected stores and will be left out.
-              </p>
-            )}
+            <dl className="flex flex-col">
+              <Row label="People">
+                <div className="flex flex-col gap-2">
+                  {storeUsers.isPending && assigneeIds.length > 0 ? (
+                    <Skeleton className="h-8 w-48 rounded-full" />
+                  ) : storeUsers.isError ? (
+                    <InlineError message="We couldn't load the people." onRetry={() => storeUsers.refetch()} />
+                  ) : keptAssignees.length === 0 ? (
+                    <span className="font-medium text-warning">Nobody yet. It is saved as a draft and goes live when you add people.</span>
+                  ) : (
+                    <SelectedPeopleChips ids={keptAssignees} label="Assigned people" groupByDepartment />
+                  )}
+                  {droppedAssignees > 0 && (
+                    <p className="flex items-center gap-1.5 t-meta font-display font-medium text-warning">
+                      <AlertTriangle size={13} className="shrink-0" aria-hidden="true" />
+                      {plural(droppedAssignees, 'person is', 'people are')} not in the selected stores and will be left out.
+                    </p>
+                  )}
+                </div>
+              </Row>
+            </dl>
           </ReviewCard>
         </div>
 
@@ -377,12 +411,16 @@ export const BuilderReviewStep = ({
             <p className="py-3 text-center t-meta font-display italic text-text-muted">You haven’t added any questions yet.</p>
           ) : (
             <>
-              <ul className="flex flex-wrap gap-1.5" aria-label="Question summary">
-                {stats.proof > 0 && <li><IconChip icon={Camera} tone={stats.live > 0 ? 'bg-success' : 'bg-primary-600'} label={`${plural(stats.proof, 'photo question', 'photo questions')}${stats.live > 0 ? `, ${stats.live} live` : ''}`} /></li>}
-                {stats.rules > 0 && <li><IconChip icon={Zap} tone="bg-warning" label={plural(stats.rules, 'rule', 'rules')} /></li>}
-                {stats.critical > 0 && <li><IconChip icon={Flag} tone="bg-danger" label={`${stats.critical} critical`} /></li>}
-                {stats.sections > 0 && <li><IconChip icon={Layers} tone="bg-text-muted" label={plural(stats.sections, 'section', 'sections')} /></li>}
-              </ul>
+              <dl className="flex flex-col">
+                <Row label="Summary">
+                  <ul className="flex flex-wrap gap-1.5" aria-label="Question summary">
+                    {stats.proof > 0 && <li><IconChip icon={Camera} tone={stats.live > 0 ? 'bg-success' : 'bg-primary-600'} label={`${plural(stats.proof, 'photo question', 'photo questions')}${stats.live > 0 ? `, ${stats.live} live` : ''}`} /></li>}
+                    {stats.rules > 0 && <li><IconChip icon={Zap} tone="bg-warning" label={plural(stats.rules, 'rule', 'rules')} /></li>}
+                    {stats.critical > 0 && <li><IconChip icon={Flag} tone="bg-danger" label={`${stats.critical} critical`} /></li>}
+                    {stats.sections > 0 && <li><IconChip icon={Layers} tone="bg-text-muted" label={plural(stats.sections, 'section', 'sections')} /></li>}
+                  </ul>
+                </Row>
+              </dl>
               <Button
                 variant="outline"
                 size="sm"
@@ -392,17 +430,23 @@ export const BuilderReviewStep = ({
                 <Smartphone size={13} aria-hidden />
                 See it as staff do
               </Button>
-              <ol className="flex max-h-72 flex-col divide-y divide-border/40 overflow-y-auto pr-1">
+              <ol aria-label="Questions in order" className="flex max-h-72 flex-col divide-y divide-border/40 overflow-y-auto pr-1">
                 {named.map((item, index) => {
                   const type = questionTypeOf(item);
                   const TypeIcon = type.icon;
                   return (
-                    <li key={item.key} className="flex items-center gap-2.5 py-2 first:pt-0 last:pb-0">
-                      <span className="w-6 shrink-0 t-meta font-display font-semibold tabular-nums text-text-light">{index + 1}</span>
+                    <li key={item.key} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+                      <span className="w-5 shrink-0 t-meta font-display font-semibold tabular-nums text-text-light">{index + 1}</span>
                       <span className="min-w-0 flex-1 truncate text-sm font-display font-medium text-text" title={item.label}>{item.label}</span>
-                      {item.section && <IconChip icon={Layers} tone="bg-text-muted" label={item.section} className="hidden max-w-32 sm:inline-flex" />}
-                      {item.isCritical && <Flag size={13} className="shrink-0 text-danger" aria-label="Critical" />}
-                      <IconChip icon={TypeIcon} tone="bg-primary-600" label={type.label} className="shrink-0" />
+                      <span className="hidden w-28 shrink-0 sm:flex">
+                        {item.section && <IconChip icon={Layers} tone="bg-text-muted" label={item.section} className="w-full" />}
+                      </span>
+                      <span className="flex w-4 shrink-0 justify-center">
+                        {item.isCritical && <Flag size={13} className="text-danger" aria-label="Critical" />}
+                      </span>
+                      <span className="flex w-28 shrink-0 justify-end">
+                        <IconChip icon={TypeIcon} tone="bg-primary-600" label={type.label} className="w-full" />
+                      </span>
                     </li>
                   );
                 })}
