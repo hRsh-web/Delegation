@@ -7,11 +7,10 @@ interface WindowTimelineProps {
 }
 
 const MINUTES_IN_DAY = 24 * 60;
+/** Three labels only: the 6 AM and 6 PM labels collided with their neighbours in the narrow review column. */
 const TICKS = [
   { at: 0, label: '12 AM' },
-  { at: 6, label: '6 AM' },
   { at: 12, label: '12 PM' },
-  { at: 18, label: '6 PM' },
   { at: 24, label: '12 AM' },
 ];
 
