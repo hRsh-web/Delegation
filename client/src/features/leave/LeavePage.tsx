@@ -236,7 +236,12 @@ export const LeavePage = () => {
 
       {ready && listed.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <SearchField value={query} onChange={setQuery} label="Search leave by name, department or reason" placeholder="Search name, department or reason" className="basis-full sm:basis-56" />
+          <div className="flex w-full items-center gap-2 sm:contents">
+            <SearchField value={query} onChange={setQuery} label="Search leave by name, department or reason" placeholder="Search name, department or reason" className="min-w-0 flex-1 sm:w-56 sm:flex-none" />
+            <div className="shrink-0 sm:ml-auto">
+              <ViewToggle tabs={VIEW_TABS} value={view} onChange={setView} storageKey="view:leave" />
+            </div>
+          </div>
           {departmentOptions.length > 1 && (
             <div className="w-full sm:w-60">
               <Combobox
@@ -251,9 +256,6 @@ export const LeavePage = () => {
             </div>
           )}
           <PeriodTabControl value={status} options={STATUS_FILTERS} labels={pillLabels} onChange={pickStatus} />
-          <div className="sm:ml-auto">
-            <ViewToggle tabs={VIEW_TABS} value={view} onChange={setView} storageKey="view:leave" />
-          </div>
         </div>
       )}
 

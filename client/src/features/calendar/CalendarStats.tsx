@@ -26,5 +26,5 @@ export const CalendarStats = ({ stats, isPending, isError = false, monthLabel, t
     { key: 'dueThisWeek', kind: 'pending', label: 'Due this week', short: 'Week', help: 'Everything dated Sunday to Saturday this week', note: 'Sun to Sat' },
   ], [monthLabel, todayWeekday]);
 
-  return <StatusFigureStats label="Calendar summary" items={items} counts={stats} isLoading={isPending} error={isError} phoneDense />;
+  return <StatusFigureStats label="Calendar summary" items={items} counts={stats} isLoading={isPending} error={isError} />;
 };

@@ -167,9 +167,9 @@ export const CalendarGrid = ({ days, month, today, selectedDay, itemsByDay, onSe
         })}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/60 bg-surface-hover/30 px-3 py-2">
+      <div className="grid grid-cols-3 gap-x-3 gap-y-1.5 border-t border-border/60 bg-surface-hover/30 px-3 py-2 sm:flex sm:flex-wrap sm:items-center">
         {(Object.keys(CALENDAR_ITEM_LABEL) as CalendarItemType[]).map((type) => (
-          <span key={type} className="inline-flex items-center gap-1 t-meta font-medium text-text-muted">
+          <span key={type} className="inline-flex min-w-0 items-center gap-1 t-meta font-medium text-text-muted">
             <span className={`size-1.5 rounded-full ${CALENDAR_ITEM_DOT_CLASS[type]}`} aria-hidden="true" />
             {CALENDAR_ITEM_LABEL[type]}
           </span>
