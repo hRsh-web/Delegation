@@ -31,22 +31,23 @@ const ICON_TEXT: Record<string, string> = {
   'bg-vivid-red': 'text-vivid-red-text',
 };
 
-const TILE_CLASS = cn(STAT_SURFACE, 'group flex min-h-16 min-w-0 items-center gap-3 p-3 text-left');
+// Phones stack each tile (icon, figure, label) so four fit in one row; the caption and chevron show from 640px up.
+const TILE_CLASS = cn(STAT_SURFACE, 'group flex min-h-16 min-w-0 items-center gap-3 p-3 text-left max-sm:flex-col max-sm:items-start max-sm:gap-1.5 max-sm:p-2');
 
 const OrgTile = ({ icon: Icon, label, value, caption, solid, captionClass, to }: OrgTileProps) => {
   const navigate = useNavigate();
   const canOpen = useCanOpen();
   const body = (
     <>
-      <span className={cn('flex size-11 shrink-0 items-center justify-center rounded-xl bg-surface', ICON_TEXT[solid] ?? 'text-text-secondary')} aria-hidden="true">
-        <Icon className="size-5" strokeWidth={2.25} />
+      <span className={cn('flex size-11 shrink-0 items-center justify-center rounded-xl bg-surface max-sm:size-8', ICON_TEXT[solid] ?? 'text-text-secondary')} aria-hidden="true">
+        <Icon className="size-5 max-sm:size-4" strokeWidth={2.25} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <span className={cn('t-stat text-text', STAT_FIGURE)}>{value}</span>
           <span className="line-clamp-2 t-meta font-display font-bold leading-snug text-text-secondary">{label}</span>
         </span>
-        <span className={cn('line-clamp-2 t-meta font-medium text-text-muted', captionClass)}>{caption}</span>
+        <span className={cn('line-clamp-2 t-meta font-medium text-text-muted max-sm:hidden', captionClass)}>{caption}</span>
       </span>
     </>
   );
@@ -61,7 +62,7 @@ const OrgTile = ({ icon: Icon, label, value, caption, solid, captionClass, to }:
       className={cn(TILE_CLASS, STAT_SURFACE_ACTION, 'outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50')}
     >
       {body}
-      <ChevronRight className="size-4 shrink-0 text-text-muted transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
+      <ChevronRight className="size-4 shrink-0 text-text-muted transition-transform duration-150 group-hover:translate-x-0.5 max-sm:hidden" aria-hidden="true" />
     </button>
   );
 };
@@ -82,7 +83,7 @@ const OrgSnapshotStripBase = ({ counts, isPending, isError, onRetry }: OrgSnapsh
     return (
       <section aria-labelledby={headingId}>
         <h2 id={headingId} className="sr-only">Your organisation</h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" role="status" aria-label="Loading the organisation counts">
+        <div className="grid grid-cols-4 gap-2 sm:gap-3 lg:grid-cols-4" role="status" aria-label="Loading the organisation counts">
           {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-16 rounded-xl" />)}
         </div>
       </section>
@@ -97,7 +98,7 @@ const OrgSnapshotStripBase = ({ counts, isPending, isError, onRetry }: OrgSnapsh
   return (
     <section aria-labelledby={headingId}>
       <h2 id={headingId} className="sr-only">Your organisation</h2>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-4 gap-2 sm:gap-3 lg:grid-cols-4">
         <OrgTile icon={Store} label="Stores" value={stores.active} caption={inactive(stores.inactive)} solid="bg-vivid-blue" to="/admin/directory?tab=stores" />
         <OrgTile icon={Building2} label="Departments" value={departments.active} caption={inactive(departments.inactive)} solid="bg-vivid-sky" to="/admin/directory?tab=departments" />
         <OrgTile

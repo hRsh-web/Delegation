@@ -68,13 +68,16 @@ interface KpiTileProps {
 }
 
 const KpiTile = ({ label, value, valueClass, delta = null, lowerIsBetter, icon }: KpiTileProps) => (
-  <div className={cn(PANEL_CLASS, 'flex min-w-0 flex-col gap-2 p-3.5')}>
-    <div className="flex items-center gap-1.5">
-      {icon}
-      <p className="t-meta font-display font-semibold text-text-muted leading-snug">{label}</p>
+  // Phones show the four figures in one row: the change badge is desktop-only so each tile stays clean.
+  <div className={cn(PANEL_CLASS, 'flex min-w-0 flex-col gap-1.5 p-2 sm:gap-2 sm:p-3.5')}>
+    <div className="flex min-w-0 items-center gap-1.5">
+      <span className="hidden sm:inline-flex">{icon}</span>
+      <p className="line-clamp-2 t-meta font-display font-semibold text-text-muted leading-snug">{label}</p>
     </div>
-    <p className={cn('t-stat font-display font-bold tabular-nums leading-none text-text', valueClass)}>{value}</p>
-    <DeltaBadge delta={delta} lowerIsBetter={lowerIsBetter} />
+    <p className={cn('t-section font-display font-bold tabular-nums leading-none text-text sm:t-stat', valueClass)}>{value}</p>
+    <div className="hidden sm:block">
+      <DeltaBadge delta={delta} lowerIsBetter={lowerIsBetter} />
+    </div>
   </div>
 );
 
@@ -177,11 +180,11 @@ export const PhoneOverview = ({ scoreWindow: win, range, onRangeChange, isRefres
         {kpiFailed ? (
           <InlineError message="We couldn't load the key numbers." onRetry={() => void totals.refetch()} />
         ) : kpiLoading ? (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-4 gap-2 sm:gap-3">
             {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-32 w-full rounded-2xl" />)}
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-4 gap-2 sm:gap-3">
             <KpiTile
               label="Score"
               value={overall === null ? '–' : `${round1(overall)}%`}
