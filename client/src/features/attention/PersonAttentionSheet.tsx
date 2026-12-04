@@ -48,7 +48,7 @@ const Gauge = ({ value, label, caption }: { value: number | null | undefined; la
 );
 
 const MonthStat = ({ label, value }: { label: string; value: number | null | undefined }) => (
-  <div className="flex min-w-0 flex-col gap-1 rounded-xl border border-border/60 bg-surface px-3 py-2.5">
+  <div className="flex min-w-0 flex-col gap-1 rounded-xl border border-border/60 bg-surface px-2 py-2.5 sm:px-3">
     <span className="t-meta font-medium text-text-muted line-clamp-1">{label}</span>
     <span className={cn('t-stat font-display font-bold tabular-nums leading-none', scoreTone(value))}>{pctText(value)}</span>
     <span className="h-1 w-full overflow-hidden rounded-full bg-border/60">
@@ -233,11 +233,11 @@ export const PersonAttentionSheet = ({ userId, onClose }: PersonAttentionSheetPr
 
               <Section icon={CalendarClock} title="This month" aside={approvedRate !== null ? <span className="t-meta font-semibold text-text-secondary">Approved {pctText(approvedRate)}</span> : undefined}>
                 {monthScore.isPending ? (
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-19 rounded-xl" />)}</div>
+                  <div className="grid grid-cols-4 gap-1.5 sm:gap-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-19 rounded-xl" />)}</div>
                 ) : monthScore.isError ? (
                   <InlineError message="Couldn't load this month's score." onRetry={() => void monthScore.refetch()} />
                 ) : (
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
                     <MonthStat label="Overall" value={month?.overall} />
                     <MonthStat label="Checklists" value={month?.checklist.score} />
                     <MonthStat label="Tickets" value={month?.ticket.score} />

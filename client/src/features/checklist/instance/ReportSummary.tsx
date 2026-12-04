@@ -16,9 +16,9 @@ export const ReportSummary = ({ summary }: { summary: FillSummary }) => {
   const open = summary.open ?? 0;
   return (
     <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
+      <div className="grid grid-cols-4 gap-px overflow-hidden rounded-xl border border-border bg-border">
         {rates.map((rate) => (
-          <div key={rate.label} className="flex flex-col gap-1 bg-surface px-3.5 py-3">
+          <div key={rate.label} className="flex min-w-0 flex-col gap-1 bg-surface px-2 py-2.5 sm:px-3.5 sm:py-3">
             <span className="t-meta font-display font-medium text-text-muted">{rate.label}</span>
             <span className={cn('t-stat font-display font-bold tabular-nums leading-none', rate.value == null ? 'text-text-light' : fillTone(rate.value).text)}>
               {rate.value == null ? '–' : formatWholePct(rate.value)}

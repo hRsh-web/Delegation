@@ -65,6 +65,13 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
   const setSort = (next: FillSort) => patch({ sort: next });
   // Typing stays local and reaches the URL after a short pause, so the list reacts at once and Back still remembers the search.
   const [query, setQuery] = useState(f.q);
+  // On phones the search is an icon until it is used, so the page stays clean. From sm up the field is always open.
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchShown = searchOpen || query !== '';
+  const openSearch = () => {
+    setSearchOpen(true);
+    requestAnimationFrame(() => document.getElementById('fill-search')?.focus());
+  };
   useEffect(() => {
     const next = query.trim();
     if (next === f.q) return;
@@ -327,8 +334,29 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
         )}
         <span className="hidden sm:block sm:flex-1" aria-hidden />
         <div className="flex w-full items-center gap-2 sm:w-auto">
-          <div className="flex-1 sm:w-64 sm:flex-none">
-            <Input id="fill-search" icon={Search} placeholder="Search a name" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" aria-label="Search people" />
+          {!searchShown && (
+            <button
+              type="button"
+              onClick={openSearch}
+              aria-label="Search people"
+              aria-expanded={false}
+              aria-controls="fill-search"
+              className="ml-auto inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border/60 bg-surface text-text-muted outline-none transition-colors duration-150 hover:bg-surface-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.985] sm:hidden"
+            >
+              <Search size={16} aria-hidden="true" />
+            </button>
+          )}
+          <div className={cn('flex-1 sm:w-64 sm:flex-none', !searchShown && 'hidden sm:block')}>
+            <Input
+              id="fill-search"
+              icon={Search}
+              placeholder="Search a name"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onBlur={() => { if (!query.trim()) setSearchOpen(false); }}
+              autoComplete="off"
+              aria-label="Search people"
+            />
           </div>
           <ExportMenu
             disabled={isDayScope ? !rows.length : !periodRows.length}

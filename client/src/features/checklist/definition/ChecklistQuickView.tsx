@@ -25,8 +25,8 @@ interface ChecklistQuickViewProps {
 }
 
 const StatTile = ({ label, tip, value, tone, bar }: { label: string; tip: string; value: number | null; tone?: string; bar?: number }) => (
-  <div title={tip} className="flex min-w-0 flex-col justify-between gap-2 rounded-xl border border-border bg-surface p-4">
-    <span className="t-meta font-semibold uppercase tracking-wider text-text-light">{label}</span>
+  <div title={tip} className="flex min-w-0 flex-col justify-between gap-2 rounded-xl border border-border bg-surface p-2 md:p-4">
+    <span className="line-clamp-2 t-meta font-semibold uppercase leading-tight tracking-wide text-text-light">{label}</span>
     <span className={cn('t-stat font-display tabular-nums', value === null ? 'text-text-light' : tone ?? 'text-text')}>
       {value === null ? '—' : `${value}%`}
     </span>
@@ -37,7 +37,7 @@ const StatTile = ({ label, tip, value, tone, bar }: { label: string; tip: string
 /** The four headline figures on one grid, then the schedule line and breakdown on one row. */
 const ScoresPanel = ({ definition }: { definition: ChecklistDefinition }) => (
   <div className="flex min-w-0 flex-col gap-4">
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <div className="grid grid-cols-4 gap-2 md:gap-3">
       <StatTile
         label="Today"
         tip="Done on the current run"
