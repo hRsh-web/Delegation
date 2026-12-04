@@ -32,7 +32,7 @@ const ApprovalPillsComponent = ({ parts, missing = false, tone = 'light', stacke
         </>
       );
       const base = cn(
-        'min-h-6 items-center gap-1 rounded-md px-1.5 py-0.5 t-meta font-medium leading-none',
+        'min-h-11 items-center gap-1 rounded-md px-1.5 py-0.5 t-meta font-medium leading-none sm:min-h-6',
         stacked ? 'flex w-full' : 'inline-flex',
         PILL[tone],
       );

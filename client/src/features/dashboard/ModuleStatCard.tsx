@@ -11,7 +11,7 @@ import { TONE } from './boardLook';
 import type { RowTone } from './work/statsRegistry';
 import type { BoardColumn, BoardRow } from './boardTypes';
 
-const ROW_BASE = 'relative z-10 -mx-1 flex min-h-8 min-w-0 items-center justify-between gap-2 rounded-md px-1 t-meta outline-none transition-colors duration-150 hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-primary-500/50 pointer-fine:min-h-6';
+const ROW_BASE = 'relative z-10 -mx-1 flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-md px-1 t-meta outline-none transition-colors duration-150 hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-primary-500/50 pointer-fine:min-h-7';
 
 const COUNT_BY_TONE: Record<RowTone, string> = {
   neutral: 'text-text',

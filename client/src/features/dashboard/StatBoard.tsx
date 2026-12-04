@@ -32,7 +32,7 @@ export const StatBoard = memo(({ summary, columns, label, note }: StatBoardProps
         <StatLink
           to={summary.href}
           aria-label={`${summary.label}: ${summary.failed ? 'could not load' : summary.loading ? 'loading' : summary.total}. ${summary.caption}. Open the full list`}
-          className="-m-1 flex items-start justify-between gap-3 rounded-lg p-1 outline-none transition-colors duration-150 hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-white/60"
+          className="-m-1 flex min-h-11 items-start justify-between gap-3 rounded-lg p-1 outline-none sm:min-h-0 transition-colors duration-150 hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-white/60"
         >
           <span className="flex min-w-0 flex-col gap-1">
             <span className="inline-flex items-center gap-2 t-meta font-display font-semibold text-white/80">
@@ -74,7 +74,7 @@ export const StatBoard = memo(({ summary, columns, label, note }: StatBoardProps
             <StatLink
               to={approvals.href ?? summary.href}
               aria-label={`${approvals.label}: ${approvals.failed ? 'could not load' : approvals.value}. Open`}
-              className="group -mx-1 flex min-h-8 items-center gap-2.5 rounded-lg px-1 outline-none transition-colors duration-150 hover:bg-white/10 focus-visible:bg-white/10 active:bg-white/15"
+              className="group -mx-1 flex min-h-11 items-center gap-2.5 rounded-lg px-1 outline-none sm:min-h-8 transition-colors duration-150 hover:bg-white/10 focus-visible:bg-white/10 active:bg-white/15"
             >
               <ShieldCheck size={15} className="shrink-0 text-white/70" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate t-card font-display font-semibold">{approvals.label}</span>
