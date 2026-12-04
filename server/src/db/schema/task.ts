@@ -15,6 +15,7 @@ import {
 } from 'drizzle-orm/mysql-core';
 import { createId } from '@paralleldrive/cuid2';
 import { users, departments, projects } from './core.js';
+import type { RecurrenceRule } from '../../modules/taskSeries/taskRecurrence.js';
 
 export const TASK_STATUSES = ['draft', 'todo', 'in_progress', 'pending_approval', 'done', 'on_hold'] as const;
 export const TASK_CATEGORIES = ['issue', 'delegation'] as const;
@@ -43,6 +44,66 @@ export type TaskAiMeta = {
 
 export const TASK_APPROVAL_STAGES = ['HOD', 'PC'] as const;
 
+/** The fields a repeated delegation copies into every occurrence. Mirrors the create payload, minus the dates. */
+export type TaskSeriesTemplate = {
+  title: string;
+  description?: string | null;
+  priority: (typeof TASK_PRIORITIES)[number];
+  reminderMinutesBefore?: number | null;
+  reminderChannel: (typeof TASK_REMINDER_CHANNELS)[number];
+  assigneeId?: string | null;
+  additionalAssigneeIds: string[];
+  departmentId?: string | null;
+  tagIds: string[];
+  reviewerIds: string[];
+  status: 'todo' | 'draft';
+};
+
+export const taskSeries = mysqlTable(
+  'TaskSeries',
+  {
+    id: varchar('id', { length: 191 }).primaryKey().$defaultFn(() => createId()),
+    createdById: varchar('createdById', { length: 191 }).notNull().references(() => users.id),
+    rule: json('rule').$type<RecurrenceRule>().notNull(),
+    summary: varchar('summary', { length: 255 }).notNull(),
+    /** HH:mm in the organisation's offset: the time of day every occurrence is due. */
+    dueTime: varchar('dueTime', { length: 5 }).notNull(),
+    /** Last calendar date the rule can produce (YYYY-MM-DD). The generator stops looking once this has passed. */
+    endsOn: varchar('endsOn', { length: 10 }).notNull(),
+    template: json('template').$type<TaskSeriesTemplate>().notNull(),
+    cancelledAt: datetime('cancelledAt', { mode: 'date' }),
+    cancelledById: varchar('cancelledById', { length: 191 }).references(() => users.id),
+    createdAt: datetime('createdAt', { mode: 'date' }).notNull().$defaultFn(() => new Date()),
+    updatedAt: datetime('updatedAt', { mode: 'date' }).notNull().$defaultFn(() => new Date()),
+  },
+  (table) => [index('TaskSeries_createdById_idx').on(table.createdById), index('TaskSeries_cancelledAt_endsOn_idx').on(table.cancelledAt, table.endsOn)],
+);
+
+export const TASK_SERIES_OCCURRENCE_STATUSES = ['claimed', 'created', 'failed'] as const;
+
+/**
+ * One row per date a series has claimed. The unique key is the guard against creating the same occurrence twice,
+ * whether the request that started the series or the hourly generator gets there first.
+ */
+export const taskSeriesOccurrences = mysqlTable(
+  'TaskSeriesOccurrence',
+  {
+    id: varchar('id', { length: 191 }).primaryKey().$defaultFn(() => createId()),
+    seriesId: varchar('seriesId', { length: 191 }).notNull().references(() => taskSeries.id, { onDelete: 'cascade' }),
+    occurrenceDate: varchar('occurrenceDate', { length: 10 }).notNull(),
+    dueDate: datetime('dueDate', { mode: 'date' }).notNull(),
+    status: mysqlEnum('status', TASK_SERIES_OCCURRENCE_STATUSES).notNull().default('claimed'),
+    taskId: varchar('taskId', { length: 191 }).references((): AnyMySqlColumn => tasks.id, { onDelete: 'set null' }),
+    error: varchar('error', { length: 500 }),
+    createdAt: datetime('createdAt', { mode: 'date' }).notNull().$defaultFn(() => new Date()),
+    updatedAt: datetime('updatedAt', { mode: 'date' }).notNull().$defaultFn(() => new Date()),
+  },
+  (table) => [
+    uniqueIndex('TaskSeriesOccurrence_seriesId_occurrenceDate_key').on(table.seriesId, table.occurrenceDate),
+    index('TaskSeriesOccurrence_status_dueDate_idx').on(table.status, table.dueDate),
+  ],
+);
+
 export const tasks = mysqlTable(
   'Task',
   {
@@ -59,6 +120,7 @@ export const tasks = mysqlTable(
     reminderSentAt: datetime('reminderSentAt', { mode: 'date' }),
     projectId: varchar('projectId', { length: 191 }).references(() => projects.id),
     parentTaskId: varchar('parentTaskId', { length: 191 }).references((): AnyMySqlColumn => tasks.id),
+    seriesId: varchar('seriesId', { length: 191 }).references(() => taskSeries.id, { onDelete: 'set null' }),
     userId: varchar('userId', { length: 191 }).notNull().references(() => users.id),
     assigneeId: varchar('assigneeId', { length: 191 }).references(() => users.id),
     departmentId: varchar('departmentId', { length: 191 }).references(() => departments.id),
@@ -98,6 +160,7 @@ export const tasks = mysqlTable(
     index('Task_status_createdAt_idx').on(table.status, table.createdAt),
     index('Task_category_status_createdAt_idx').on(table.category, table.status, table.createdAt),
     index('Task_parentTaskId_idx').on(table.parentTaskId),
+    index('Task_seriesId_idx').on(table.seriesId),
     index('Task_createdAt_idx').on(table.createdAt),
     index('Task_dueDate_idx').on(table.dueDate),
     index('Task_submittedAt_idx').on(table.submittedAt),

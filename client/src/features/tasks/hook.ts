@@ -7,7 +7,7 @@ import { userApi } from "../../api/users";
 import { taskChecklistApi } from "../../api/taskChecklist";
 import { smartTaskConversationApi } from "../../api/smartTaskConversation";
 import type { SmartTaskConversationMessage, PatchSmartTaskConversationPayload } from "../../api/smartTaskConversation";
-import type { CreateTaskPayload, UpdateTaskPayload, VerifyTaskPayload, Task, TaskListPage, TaskListQuery } from "../../api/task";
+import type { CreateTaskPayload, CreatedTask, UpdateTaskPayload, VerifyTaskPayload, Task, TaskListPage, TaskListQuery } from "../../api/task";
 import type {
     UpdateTaskChecklistItemPayload,
     CaptureMethod,
@@ -245,7 +245,7 @@ export const useTaskQuery = (id: string, enabled = true) => {
 
 export const useCreateTaskWithAttachmentsMutation = () =>
     useEntityMutation({
-        mutationFn: async ({ payload, files }: { payload: CreateTaskPayload; files: File[] }): Promise<Task & { filesFailed: boolean }> => {
+        mutationFn: async ({ payload, files }: { payload: CreateTaskPayload; files: File[] }): Promise<CreatedTask & { filesFailed: boolean }> => {
             const created = await taskApi.create(payload);
             let filesFailed = false;
             if (files.length) {
@@ -360,6 +360,14 @@ export const useDeleteTaskMutation = () =>
         successMessage: 'Delegation deleted',
         retryable: true,
         errorFallback: "Couldn't delete the delegation. Try again.",
+    });
+
+export const useStopRepeatMutation = () =>
+    useEntityMutation({
+        mutationFn: (seriesId: string) => taskApi.cancelSeries(seriesId),
+        invalidateKeys: [['tasks']],
+        successMessage: 'Repeat stopped. Delegations already made stay as they are.',
+        errorFallback: "Couldn't stop the repeat. Try again.",
     });
 
 export const useDiscardDraftMutation = () =>

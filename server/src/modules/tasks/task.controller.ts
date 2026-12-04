@@ -1,6 +1,7 @@
 import { runWithCover, mergePendingApprovals } from "../approvalCover/coverAuthority.js"
 import type { Request , Response } from "express"
 import { taskService } from "./task.service.js"
+import { taskSeriesService } from "../taskSeries/taskSeries.service.js"
 import { createTaskSchema , updateTaskSchema, verifyTaskSchema, declineTaskSchema, redirectTaskSchema, removeTeamSchema, complianceReportQuerySchema, listTasksQuerySchema, taskOwnerStatsQuerySchema, taskSummaryQuerySchema } from "./task.validation.js"
 import { asyncHandler } from "../../utils/asyncHandler.js"
 import { resolveReportScope, resolveDepartmentIdsForStore } from "../../utils/reportScope.js"
@@ -25,8 +26,10 @@ export const taskController = {
     }),
 
     create : asyncHandler(async (req : Request , res : Response) => {
-        const input = createTaskSchema.parse(req.body);
-        const task = await taskService.create(input , req.user!)
+        const { recurrence, ...input } = createTaskSchema.parse(req.body);
+        const task = recurrence
+            ? await taskSeriesService.create({ ...input, recurrence }, req.user!)
+            : await taskService.create(input , req.user!)
         res.status(201).json({ success : true, data : task })
     }),
 

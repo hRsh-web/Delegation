@@ -19,6 +19,7 @@ import { startChecklistAlarms } from "./src/jobs/checklistAlarm.job.js";
 import { startChecklistDraftReminder, startChecklistApprovalReminder } from "./src/jobs/checklistDraftReminder.job.js";
 import { startTaskDeadlineReminder } from "./src/jobs/taskDeadlineReminder.job.js";
 import { startDueReminders } from "./src/jobs/dueReminders.job.js";
+import { startTaskSeriesGenerator } from "./src/jobs/taskSeriesGenerator.job.js";
 import { startAuditRetention } from "./src/jobs/auditRetention.job.js";
 import { startDataBackup } from "./src/jobs/dataBackup.job.js";
 import { runOneTimeLongRunCleanup } from "./src/jobs/oneTimeLongRunCleanup.js";
@@ -76,6 +77,7 @@ class ServerBootstrap {
       startChecklistApprovalReminder();
       startTaskDeadlineReminder();
       startDueReminders();
+      startTaskSeriesGenerator();
       startAuditRetention();
       startDataBackup();
       startRiskWatch();

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { clearKept, readKept, writeKept } from '../../lib/keptForm';
 import { haptic } from '../../lib/haptics';
@@ -8,7 +8,7 @@ import { endOfDay } from './taskDisplay';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { CheckSquare, Check, FileEdit, Type, AlignLeft, Building2, UserCheck, CalendarDays, Flag, AlertCircle, ShieldQuestion } from 'lucide-react';
+import { CheckSquare, Check, FileEdit, Type, AlignLeft, Building2, UserCheck, CalendarDays, Repeat, Flag, AlertCircle, ShieldQuestion } from 'lucide-react';
 import { Input, Modal, DateRangePicker, Button, NoticeBanner, useConfirm } from '../../components';
 import type { DateRangeValue } from '../../components';
 import { useCreateTaskWithAttachmentsMutation, useAssignableUsersQuery } from './hook';
@@ -33,6 +33,8 @@ import { FormField, StepHeading } from '../tickets/form/FormField';
 import { FIELD_TRIGGER_CLASS } from '../tickets/form/formConstants';
 import { FIELD_CARD_CLASS } from './taskFormFieldStyles';
 import { errorMessage } from '../../lib/queryHelpers';
+import { RepeatPicker } from './recurrence/RepeatPicker';
+import { createRepeatDraft, dateKeyOf, draftToRule, type RepeatDraft } from './recurrence/repeatDraft';
 
 const baseSchema = z.object({
   title:        z.string().trim().min(1, 'Title is required'),
@@ -53,6 +55,12 @@ const focusDepartmentField = () => {
 };
 
 const QUIET_FIELD_CLASS = 'font-display border-transparent bg-surface-hover/50 hover:bg-surface-hover focus:bg-surface';
+
+/** A day picked with no time means the end of that day, as the delegation form has always done. */
+const dueMomentOf = (day: Date | null): Date | undefined =>
+  day ? (day.getHours() || day.getMinutes() ? day : endOfDay(day)) : undefined;
+
+const repeatSavedMessage = (count: number) => `Repeat set up · ${count} ${count === 1 ? 'delegation' : 'delegations'}`;
 interface TaskFormProps {
   onClose: () => void;
   onCreated?: (task: Task) => void;
@@ -83,6 +91,10 @@ export const TaskForm = ({ onClose, onCreated, defaultDueDate, prefill }: TaskFo
     from: kept?.from ? new Date(kept.from) : null,
     to: kept?.to ? new Date(kept.to) : defaultDueDate ?? null,
   });
+  const [repeatOn, setRepeatOn] = useState(false);
+  const [repeat, setRepeat] = useState<RepeatDraft>(() => createRepeatDraft(dateKeyOf(dateRange.to ?? new Date())));
+  const repeatResult = useMemo(() => draftToRule(repeat), [repeat]);
+  const dueIso = dueMomentOf(dateRange.to)?.toISOString();
   const [files, setFiles] = useState<File[]>([]);
   const [saveAsDraft, setSaveAsDraft] = useState(false);
   const [autoFocusTitle] = useState(() => !window.matchMedia('(pointer: coarse)').matches);
@@ -198,6 +210,7 @@ export const TaskForm = ({ onClose, onCreated, defaultDueDate, prefill }: TaskFo
     || extraDepartmentIds.length > 0
     || tagIds.length > 0
     || files.length > 0
+    || repeatOn
     || dateRange.from !== null
     || (dateRange.to?.getTime() ?? null) !== (defaultDueDate?.getTime() ?? null);
 
@@ -223,6 +236,11 @@ export const TaskForm = ({ onClose, onCreated, defaultDueDate, prefill }: TaskFo
       focusDepartmentField();
       return;
     }
+    if (repeatOn && 'error' in repeatResult) {
+      haptic('error');
+      toast.error(repeatResult.error);
+      return;
+    }
     mutation.mutate(
       {
         payload: {
@@ -231,24 +249,26 @@ export const TaskForm = ({ onClose, onCreated, defaultDueDate, prefill }: TaskFo
           status:                saveAsDraft ? 'draft' : undefined,
           priority:              data.priority,
           startDate:             dateRange.from ? dateRange.from.toISOString() : undefined,
-          dueDate:               dateRange.to ? (dateRange.to.getHours() || dateRange.to.getMinutes() ? dateRange.to : endOfDay(dateRange.to)).toISOString() : undefined,
+          dueDate:               dueIso,
           assigneeId:            assigneeIds[0],
           additionalAssigneeIds: assigneeIds.slice(1),
           departmentId:          data.departmentId !== '' ? data.departmentId : undefined,
           tagIds:                tagIds.length ? tagIds : undefined,
+          recurrence:            repeatOn && 'rule' in repeatResult ? repeatResult.rule : undefined,
         },
         files,
       },
       {
         onSuccess: ({ filesFailed, ...createdTask }) => {
           const isDraft = createdTask.status === 'draft';
+          const series = createdTask.series;
           const action = isDraft
             ? { label: 'View drafts', onClick: () => navigate('/tasks/draft') }
             : { label: 'Open', onClick: () => navigate(`/tasks?open=${createdTask.id}`) };
           if (filesFailed) {
             toast.warning("Delegation created, but the files didn't upload. Open it to add them again.", { action });
           } else {
-            toast.success(isDraft ? 'Saved as draft' : 'Delegation created', { action });
+            toast.success(isDraft ? 'Saved as draft' : series ? repeatSavedMessage(series.plannedCount) : 'Delegation created', { action });
           }
           clearKept(keptKey);
           onCreated?.(createdTask);
@@ -471,6 +491,23 @@ export const TaskForm = ({ onClose, onCreated, defaultDueDate, prefill }: TaskFo
               hidePresets
               placeholder="Choose a due day"
               minDate={new Date()}
+            />
+          </FormField>
+
+          <FormField
+            label="Repeat"
+            icon={<Repeat size={14} className="text-text-light" />}
+            optional
+            hint="Make it come back weekly or monthly, on the days you choose, at the due time above."
+          >
+            <RepeatPicker
+              enabled={repeatOn}
+              onEnabledChange={setRepeatOn}
+              draft={repeat}
+              onDraftChange={setRepeat}
+              result={repeatResult}
+              dueDate={dueIso}
+              disabled={isBusy}
             />
           </FormField>
 

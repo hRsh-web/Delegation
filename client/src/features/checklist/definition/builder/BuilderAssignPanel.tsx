@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
-import { Building2, Check, Copy, PauseCircle, Trash2, UserRound, Users } from 'lucide-react';
+import { Check, Copy, PauseCircle, Trash2, UserRound, Users } from 'lucide-react';
 import { Link } from 'react-router';
 import { Button, IconChip, NoticeBanner, Skeleton } from '../../../../components';
-import { StatCard as DashboardStatCard } from '../../../dashboard';
 import { cn } from '@/lib/utils';
 import { useAssignableUsersQuery, useDepartmentsQuery } from '../../hook';
 import { UserBulkPicker } from '../../UserBulkPicker';
@@ -68,11 +67,19 @@ export const BuilderAssignPanel = ({ storeIds, assigneeIds, onAssigneeIdsChange,
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-3" aria-label="Assignment summary">
-        <DashboardStatCard modern compact label="People" value={peopleTotal} icon={Users} iconTint="text-primary-600" caption={peopleTotal === 0 ? 'Nobody yet' : 'will fill it in'} />
-        <DashboardStatCard modern compact label="Departments" value={departmentTotal} icon={Building2} iconTint="text-primary-600" caption={departmentTotal === 1 ? 'department' : 'departments'} />
-        <DashboardStatCard modern compact label="Copies" value={copies} icon={Copy} iconTint={copies === 0 ? 'text-text-muted' : 'text-success'} caption="per run" />
-      </div>
+      <dl aria-label="Assignment summary" className="grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-border/60 bg-border/60">
+        {[
+          { label: 'People', value: peopleTotal, caption: peopleTotal === 0 ? 'nobody yet' : 'to fill it in' },
+          { label: 'Departments', value: departmentTotal, caption: departmentTotal === 0 ? 'none yet' : departmentTotal === 1 ? 'department' : 'departments' },
+          { label: 'Copies', value: copies, caption: copies === 0 ? 'none yet' : 'per run' },
+        ].map((tile) => (
+          <div key={tile.label} className="flex min-w-0 flex-col gap-1.5 bg-surface p-3 sm:p-4">
+            <dt className="truncate t-meta font-display font-medium text-text-muted">{tile.label}</dt>
+            <dd className="t-stat font-display leading-none tabular-nums text-text">{tile.value}</dd>
+            <dd className="t-meta font-display text-text-secondary">{tile.caption}</dd>
+          </div>
+        ))}
+      </dl>
 
       {peopleTotal === 0 && (
         <NoticeBanner tone="warning" icon={PauseCircle}>

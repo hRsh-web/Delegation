@@ -56,6 +56,8 @@ export type Task = {
     additionalAssigneeIds: string[];
     departmentId: string | null;
     userId:       string;
+    /** Set when this delegation was created by a repeat. */
+    seriesId?:    string | null;
     createdAt:    string;
     updatedAt:    string;
     verifiedBy:       string | null;
@@ -112,6 +114,35 @@ export type CreateTaskPayload = {
     departmentId?: string;
     tagIds?: string[];
     reviewerIds?: string[];
+    recurrence?: RecurrenceRule;
+};
+
+/** Mirrors server/src/modules/taskSeries/taskRecurrence.ts. Weekdays are ISO (1 = Mon … 7 = Sun); `weeks` and `months` are omitted for "all". */
+export type RecurrenceRange = { startDate: string; endDate: string; weeks?: number[]; months?: number[] };
+
+export type RecurrenceRule =
+    | ({ pattern: 'WEEKLY'; weekdays: number[] } & RecurrenceRange)
+    | ({ pattern: 'MONTHLY_DAYS'; monthDays: number[]; lastDay: boolean } & RecurrenceRange)
+    | ({ pattern: 'MONTHLY_WEEKDAY'; ordinal: 1 | 2 | 3 | 4 | -1; weekday: number } & RecurrenceRange)
+    | { pattern: 'SPECIFIC_DATES'; dates: string[] };
+
+export type CreatedTaskSeries = {
+    id: string;
+    summary: string;
+    dueTime: string;
+    plannedCount: number;
+    createdCount: number;
+    endsOn: string;
+};
+
+export type CreatedTask = Task & { series?: CreatedTaskSeries };
+
+export type RecurrencePreview = {
+    summary: string;
+    dueTime: string;
+    total: number;
+    truncated: boolean;
+    occurrences: { date: string; due: string }[];
 };
 
 export type SmartTaskParseResult = {
@@ -311,7 +342,13 @@ export const taskApi = {
             .then(r => ({ rows: r.data, total: r.meta?.total ?? r.data.length, over24h: r.meta?.over24h ?? 0 })),
 
     create: (payload: CreateTaskPayload) =>
-        apiFetch<ApiResponse<Task>>('/tasks', { method: 'POST', body: JSON.stringify(payload) }).then(r => normalizeTask(r.data)),
+        apiFetch<ApiResponse<CreatedTask>>('/tasks', { method: 'POST', body: JSON.stringify(payload) }).then(r => normalizeTask(r.data) as CreatedTask),
+
+    previewRecurrence: (recurrence: RecurrenceRule, dueDate?: string) =>
+        apiFetch<ApiResponse<RecurrencePreview>>('/tasks/recurrence/preview', { method: 'POST', body: JSON.stringify({ recurrence, dueDate }) }).then(r => r.data),
+
+    cancelSeries: (seriesId: string) =>
+        apiFetch<ApiResponse<unknown>>(`/tasks/series/${seriesId}/cancel`, { method: 'POST' }),
 
     update: (id: string, payload: UpdateTaskPayload) =>
         apiFetch<ApiResponse<Task>>(`/tasks/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }).then(r => normalizeTask(r.data)),

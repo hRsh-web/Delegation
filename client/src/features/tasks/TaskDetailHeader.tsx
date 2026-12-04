@@ -1,4 +1,4 @@
-import { Trash2, Loader2, X, MoreHorizontal, History, Pencil, Check } from 'lucide-react';
+import { Trash2, Loader2, X, MoreHorizontal, History, Pencil, Check, Repeat } from 'lucide-react';
 import { SheetHeader, SheetDescription, SheetTitle, SheetClose } from '@/components/ui/sheet';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { TaskCodeChip } from './TaskCodeChip';
@@ -13,13 +13,14 @@ interface TaskDetailHeaderProps {
   editing?: boolean;
   onDelete?: () => void;
   isDeleting?: boolean;
+  onStopRepeat?: () => void;
 }
 
 const ICON_BUTTON =
   'relative flex items-center justify-center size-8 sm:size-9 rounded-lg text-text-muted hover:text-text hover:bg-surface-hover transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 after:absolute after:-inset-1.5 sm:after:hidden';
 const MENU_ITEM = 'gap-2 min-h-11 sm:min-h-9 t-meta font-display font-semibold cursor-pointer';
 
-export const TaskDetailHeader = ({ task, raisedBy, onShowActivity, onEdit, editing = false, onDelete, isDeleting = false }: TaskDetailHeaderProps) => (
+export const TaskDetailHeader = ({ task, raisedBy, onShowActivity, onEdit, editing = false, onDelete, isDeleting = false, onStopRepeat }: TaskDetailHeaderProps) => (
   <SheetHeader className="gap-1.5 border-b-0 pl-4 pr-2 pt-2.5 pb-1 sm:pl-6 sm:pr-4 sm:pt-3 sm:pb-1.5 lg:pl-8 lg:pr-6 text-left">
     <div className="flex items-center gap-2">
       <div className="flex flex-1 min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
@@ -50,6 +51,12 @@ export const TaskDetailHeader = ({ task, raisedBy, onShowActivity, onEdit, editi
               <History size={15} className="text-text-muted" />
               Activity and change log
             </DropdownMenuItem>
+            {onStopRepeat && (
+              <DropdownMenuItem onClick={onStopRepeat} className={MENU_ITEM}>
+                <Repeat size={15} className="text-text-muted" />
+                Stop the repeat
+              </DropdownMenuItem>
+            )}
             {onDelete && (
               <>
                 <DropdownMenuSeparator />

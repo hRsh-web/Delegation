@@ -7,6 +7,7 @@ import { taskCommentController } from "../taskComments/taskComment.controller.js
 import { taskAttachmentUpload, taskCommentAttachmentUpload, voiceNoteUpload, checklistBulkImportUpload } from "../../config/upload.js"
 import { taskAiController } from "./ai/task.ai.controller.js"
 import { taskBulkImportController } from "./taskBulkImport.controller.js"
+import { taskSeriesController } from "../taskSeries/taskSeries.controller.js"
 
 export const taskRouter = Router()
 
@@ -29,6 +30,8 @@ taskRouter.delete("/:id" , taskController.remove)
 taskRouter.patch("/:id/restore", requireRole("ADMIN"), taskController.restore)
 
 taskRouter.post("/", taskController.create)
+taskRouter.post("/recurrence/preview", taskSeriesController.preview)
+taskRouter.post("/series/:id/cancel", taskSeriesController.cancel)
 
 taskRouter.post("/bulk-import/preview", requireRole("ADMIN", "PC"), checklistBulkImportUpload, taskBulkImportController.preview)
 taskRouter.post("/bulk-import/publish", requireRole("ADMIN", "PC"), taskBulkImportController.publish)
