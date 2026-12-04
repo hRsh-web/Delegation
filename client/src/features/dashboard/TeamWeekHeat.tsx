@@ -84,7 +84,7 @@ export const TeamWeekHeat = () => {
             onOpen={(row, bucketIndex) => setDetail({ row, bucketIndex })}
           />
           {hiddenRows > 0 && (
-            <DashCardLink to={scoresHref} label={`See all ${scoredRows} ${subject}`}>And {hiddenRows} more {subject}</DashCardLink>
+            <DashCardLink to={scoresHref} label={`See all ${scoredRows} ${subject}`}><span className="sm:hidden">+{hiddenRows}</span><span className="max-sm:hidden">And {hiddenRows} more {subject}</span></DashCardLink>
           )}
           </>
         )}

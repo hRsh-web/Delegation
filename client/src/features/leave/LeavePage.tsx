@@ -6,6 +6,7 @@ import { Combobox, EmptyState, Fab, InlineError, SearchField, Skeleton, ViewTogg
 import { StatusFigureStats, type StatusFigureItem } from '../dashboard/StatusFigureStats';
 import { PeriodTabControl } from '../dashboard/PeriodTabControl';
 import { useAuth } from '../../context/AuthContext';
+import { useMediaQuery } from '../../lib/useMediaQuery';
 import { LEAVE_RECORDER_ROLES } from '../../api/auth';
 import { useIsReadOnlyViewer } from '../owner/useReadOnlyViewer';
 import { useOrgToday } from '../checklist/useOrgToday';
@@ -70,7 +71,10 @@ export const LeavePage = () => {
   const rawStatus = params.get('status');
   const status: StatusFilter = isOneOf(STATUS_FILTERS, rawStatus) ? rawStatus : 'all';
   const rawView = params.get('view');
-  const view: LeaveView = isOneOf(VIEW_KEYS, rawView) ? rawView : 'cards';
+  const chosenView: LeaveView = isOneOf(VIEW_KEYS, rawView) ? rawView : 'cards';
+  // Phones always show the list, so the view switch is desktop-only.
+  const phone = useMediaQuery('(max-width: 639px)');
+  const view: LeaveView = phone ? 'list' : chosenView;
   const [query, setQueryState] = useState(() => params.get('q') ?? '');
 
   const setParam = useCallback((key: string, value: string, fallback = '') => {
@@ -237,13 +241,9 @@ export const LeavePage = () => {
       {ready && listed.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <div className="flex w-full items-center gap-2 sm:contents">
-            <SearchField value={query} onChange={setQuery} label="Search leave by name, department or reason" placeholder="Search name, department or reason" className="min-w-0 flex-1 sm:w-56 sm:flex-none" />
-            <div className="shrink-0 sm:ml-auto">
-              <ViewToggle tabs={VIEW_TABS} value={view} onChange={setView} storageKey="view:leave" />
-            </div>
-          </div>
-          {departmentOptions.length > 1 && (
-            <div className="w-full sm:w-60">
+            <SearchField value={query} onChange={setQuery} label="Search leave by name, department or reason" placeholder="Search name, department or reason" className="min-w-0 flex-[3] sm:w-56 sm:flex-none" />
+            {departmentOptions.length > 1 && (
+              <div className="min-w-0 flex-[2] sm:w-60 sm:flex-none">
               <Combobox
                 id="leave-department"
                 label="Department"
@@ -253,9 +253,13 @@ export const LeavePage = () => {
                 emptyOptionLabel="All departments"
                 placeholder="All departments"
               />
-            </div>
-          )}
+              </div>
+            )}
+          </div>
           <PeriodTabControl value={status} options={STATUS_FILTERS} labels={pillLabels} onChange={pickStatus} />
+          <div className="hidden sm:ml-auto sm:block">
+            <ViewToggle tabs={VIEW_TABS} value={view} onChange={setView} storageKey="view:leave" />
+          </div>
         </div>
       )}
 
@@ -283,7 +287,7 @@ export const LeavePage = () => {
             key: 'leave',
             label: createLabel,
             description: canRecordOthers ? 'Skip their checklists for the days they are away' : 'Your manager approves it',
-            icon: canRecordOthers ? CalendarOff : CalendarPlus,
+            icon: CalendarPlus,
             onClick: openForm,
           }]}
         />

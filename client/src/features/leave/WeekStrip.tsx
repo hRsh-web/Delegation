@@ -30,7 +30,7 @@ export const WeekStrip = memo(({ entries, today }: { entries: LeaveEntry[]; toda
           </li>
         ))}
       </ul>
-      <p className="t-meta text-text-muted">The number is how many people are away that day.</p>
+      <p className="t-meta text-text-muted">Away each day</p>
     </section>
   );
 });

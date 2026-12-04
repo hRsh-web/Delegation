@@ -145,11 +145,14 @@ export const StreakGoalCard = () => {
               <span className="t-meta font-medium text-text-muted">
                 {current > 0 ? (
                   <>
-                    <span title={`Best streak ${summary.best} days. Goal hit on ${met} of ${counted} days.`}>Best {summary.best} · Hit {met}/{counted}</span>
+                    <span title={`Best streak ${summary.best} days. Goal hit on ${met} of ${counted} days.`}>
+                      <span className="sm:hidden">Best {summary.best}</span>
+                      <span className="max-sm:hidden">Best {summary.best} · Hit {met}/{counted}</span>
+                    </span>
                   </>
                 ) : (
                   <>
-                    <span className="sm:hidden">Hit your goal to start one.</span>
+                    <span className="sm:hidden">Hit goal to start</span>
                     <span className="max-sm:hidden">Hit your goal on your next working day to start one.</span>
                   </>
                 )}
@@ -163,7 +166,7 @@ export const StreakGoalCard = () => {
             </StepButton>
             <span className="flex min-w-12 flex-col items-center leading-none" aria-live="polite">
               <span className="t-card font-display font-bold tabular-nums text-text">{goal}%</span>
-              <span className="t-meta text-text-muted">goal</span>
+              <span className="t-meta text-text-muted max-sm:hidden">goal</span>
             </span>
             <StepButton label={`Raise the goal to ${goal + GOAL_STEP} percent`} onClick={() => setGoal(goal + GOAL_STEP)} disabled={goal >= GOAL_MAX}>
               <Plus size={14} aria-hidden="true" />
@@ -177,10 +180,7 @@ export const StreakGoalCard = () => {
               <span className="sm:hidden">{days.length} days</span>
               <span className="max-sm:hidden">Last {days.length} days</span>
             </h3>
-            <span className="t-meta text-text-muted">
-              <span className="sm:hidden">Tap a day</span>
-              <span className="max-sm:hidden">Tap a day for details</span>
-            </span>
+            <span className="t-meta text-text-muted max-sm:hidden">Tap a day for details</span>
           </div>
 
           <div className="grid grid-cols-7 gap-1 sm:gap-1.5" aria-hidden="true">
