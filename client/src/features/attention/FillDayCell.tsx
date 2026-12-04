@@ -11,12 +11,12 @@ import { answerText } from '../checklist/instance/answerText';
 import { DAY_LOOK, dayMonthOf } from './attentionDisplay';
 
 // Every day is a ring so the grid reads as one set of circles. Filled, partly filled and missed days
-// get a coloured tick, dash or cross; open days are a dashed ring; days with nothing due are a faint ring.
+// get a coloured tick, dash or cross; open days are a primary-tinted ring; days with nothing due are a faint ring.
 const RING: Record<DayState, string> = {
   done: DAY_LOOK.done.cell,
   partial: DAY_LOOK.partial.cell,
   missed: DAY_LOOK.missed.cell,
-  open: 'rounded-full border-2 border-dashed border-primary-500/60 text-primary-600 dark:text-primary-300',
+  open: 'rounded-full border-2 border-primary-500/60 bg-primary-500/5 text-primary-600 dark:text-primary-300',
   none: 'rounded-full border border-border/70 text-text-light',
 };
 

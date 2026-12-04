@@ -87,7 +87,7 @@ export const ScoresTable = memo(({ view, rows, ranks, modules, sortKey, ascendin
           const target = isForeignDepartment(r, scope) ? undefined : drillTargets(r)[0];
           return (
             <tr key={`${r.kind}:${r.id}`} onClick={() => onOpen(r)} className={cn('group cursor-pointer border-t border-border/60', isHomeDepartment(r, scope) && 'bg-primary-500/5')}>
-              <NumCell meta className="font-display font-bold text-text-secondary transition-colors group-hover:bg-surface-hover">{ranks.get(r.id) ?? '-'}</NumCell>
+              <NumCell meta className="font-display font-bold text-text-secondary transition-colors group-hover:bg-surface-hover">{ranks.get(r.id) ?? <span className="sr-only">Not ranked</span>}</NumCell>
               <th scope="row" className="sticky left-0 z-10 bg-surface px-3 py-2 font-normal transition-colors group-hover:bg-surface-hover">
                 <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(r); }} className="flex min-h-9 pointer-coarse:min-h-11 items-center text-left outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40">
                   <NameBlock row={r} view={view} scope={scope} />

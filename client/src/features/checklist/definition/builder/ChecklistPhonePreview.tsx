@@ -57,7 +57,7 @@ export const ChecklistPhonePreview = ({ name, itemDrafts, activeKey, className }
 
       <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain">
         {visible.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border/70 px-5 py-10 text-center">
+          <div className="flex flex-col items-center gap-3 rounded-2xl border border-border/70 px-5 py-10 text-center">
             <ListTodo size={28} className="text-text-light" aria-hidden />
             <p className="t-meta font-display font-medium text-text-muted">Your questions show up here as you add them.</p>
           </div>

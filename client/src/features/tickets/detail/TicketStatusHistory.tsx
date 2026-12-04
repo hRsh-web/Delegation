@@ -181,7 +181,7 @@ export const TicketStatusHistory = ({ ticket, departmentName, onPreview }: Ticke
           return (
             <li key={step.id} className="relative">
               <span
-                className={`absolute -left-11 top-2.5 z-10 flex size-8 items-center justify-center rounded-full text-white ring-4 ring-surface ${step.pending ? 'bg-surface-hover text-warning border border-dashed border-warning/60' : TONE[step.tone]}`}
+                className={`absolute -left-11 top-2.5 z-10 flex size-8 items-center justify-center rounded-full text-white ring-4 ring-surface ${step.pending ? 'bg-surface-hover text-warning border border-warning/60' : TONE[step.tone]}`}
                 aria-hidden
               >
                 <Icon size={14} strokeWidth={2.5} />

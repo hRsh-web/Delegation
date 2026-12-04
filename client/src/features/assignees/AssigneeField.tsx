@@ -122,7 +122,7 @@ export const AssigneeField = ({ selectedIds, onChange, users, isLoading = false,
           {getInitials(nameOf(picked))}
         </span>
       ) : (
-        <span className="flex items-center justify-center size-7 rounded-full border border-dashed border-border-hover text-text-muted shrink-0" aria-hidden="true">
+        <span className="flex items-center justify-center size-7 rounded-full border border-border-hover text-text-muted shrink-0" aria-hidden="true">
           <UserPlus size={13} strokeWidth={2.25} />
         </span>
       )}

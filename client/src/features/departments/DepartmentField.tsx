@@ -31,7 +31,7 @@ export const DepartmentTile = ({ name, size }: { name: string | null; size: 'sm'
     className={cn(
       'flex shrink-0 items-center justify-center rounded-lg text-white',
       size === 'md' ? 'size-8' : 'size-7',
-      name ? avatarColorClass(name) : 'border border-dashed border-border-hover bg-transparent text-text-muted',
+      name ? avatarColorClass(name) : 'border border-border-hover bg-transparent text-text-muted',
     )}
   >
     <Building2 size={size === 'md' ? 16 : 14} strokeWidth={2.25} />

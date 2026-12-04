@@ -88,7 +88,7 @@ const ApprovalWaitingStripBase = ({ from: rawFrom, to: rawTo }: ApprovalWaitingS
         count={waitingTotal}
         countLabel={waitingTotal != null ? `${waitingTotal} waiting now` : undefined}
         alert={!!over24 && over24 > 0}
-        subtitle={`Waiting counts are live. Decision time covers ${periodLabel}.`}
+        subtitle="Waiting counts are live. Decision time follows the period picked above."
         action={
           <div className="flex items-center gap-1.5">
             <SectionExport

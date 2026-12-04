@@ -63,7 +63,7 @@ const TILE: Record<StepState, string> = {
   done: 'bg-success text-white',
   current: 'bg-primary-800 text-white ring-4 ring-primary-500/20',
   waiting: 'bg-surface-hover text-text-light border border-border',
-  skipped: 'bg-surface-hover text-text-muted border border-dashed border-border-hover',
+  skipped: 'bg-surface-hover text-text-muted border border-border-hover',
 };
 
 export const ApprovalTrail = (props: ApprovalTrailProps) => {

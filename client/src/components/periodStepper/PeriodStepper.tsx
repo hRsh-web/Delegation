@@ -18,7 +18,7 @@ export const PeriodStepper = ({ label, onPrev, onNext, todayLabel, onToday, prev
     <Button variant="outline" size="sm" className="size-11 sm:size-8 px-0" onClick={onPrev} disabled={prevDisabled} aria-label={prevLabel}>
       <ChevronLeft size={16} />
     </Button>
-    <span className="min-w-36 text-center text-sm font-display font-semibold text-text tabular-nums">{label}</span>
+    <span className="min-w-0 flex-1 text-center text-sm font-display font-semibold text-text tabular-nums sm:flex-none sm:min-w-36">{label}</span>
     <Button variant="outline" size="sm" className="size-11 sm:size-8 px-0" onClick={onNext} disabled={nextDisabled} aria-label={nextLabel}>
       <ChevronRight size={16} />
     </Button>

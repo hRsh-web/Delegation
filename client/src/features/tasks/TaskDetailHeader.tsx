@@ -17,7 +17,7 @@ interface TaskDetailHeaderProps {
 }
 
 const ICON_BUTTON =
-  'relative flex items-center justify-center size-8 sm:size-9 rounded-lg text-text-muted hover:text-text hover:bg-surface-hover transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 after:absolute after:-inset-1.5 sm:after:hidden';
+  'flex items-center justify-center size-11 sm:size-9 rounded-lg text-text-muted hover:text-text hover:bg-surface-hover transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40';
 const MENU_ITEM = 'gap-2 min-h-11 sm:min-h-9 t-meta font-display font-semibold cursor-pointer';
 
 export const TaskDetailHeader = ({ task, raisedBy, onShowActivity, onEdit, editing = false, onDelete, isDeleting = false, onStopRepeat }: TaskDetailHeaderProps) => (
@@ -28,7 +28,7 @@ export const TaskDetailHeader = ({ task, raisedBy, onShowActivity, onEdit, editi
         <TaskStatusChip status={task.status} declined={!!task.declinedAt} />
       </div>
 
-      <div className="flex shrink-0 items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-2">
         {onEdit && (
           <button
             type="button"
