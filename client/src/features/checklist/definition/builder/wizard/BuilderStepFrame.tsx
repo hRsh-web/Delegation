@@ -24,11 +24,11 @@ export const BuilderStepFrame = ({ stepIndex, stepCount, icon: Icon, title, desc
     <div ref={frameRef} className="flex flex-col gap-4">
       <div className="sr-only sm:not-sr-only flex items-center gap-3 rounded-2xl border border-border/60 bg-surface-hover/50 px-4 py-3 sm:px-5">
         {Icon && (
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-800 text-white" aria-hidden="true">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sky-brand text-sky-brand-ink" aria-hidden="true">
             <Icon size={18} strokeWidth={2.25} />
           </span>
         )}
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h2 ref={headingRef} tabIndex={-1} className="font-display t-section font-bold text-text outline-none">
             {title}
           </h2>

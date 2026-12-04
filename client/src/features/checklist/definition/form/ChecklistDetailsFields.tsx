@@ -62,7 +62,7 @@ export const ChecklistDetailsFields = ({
                     type="button"
                     aria-label="Name ideas"
                     title="Name ideas"
-                    className="flex size-9 cursor-pointer items-center justify-center rounded-full border border-border/60 bg-surface text-text-secondary outline-none transition-colors duration-150 hover:border-vivid-sky/60 hover:text-vivid-sky-text focus-visible:ring-2 focus-visible:ring-vivid-sky/40 data-[state=open]:border-vivid-sky/60 data-[state=open]:bg-vivid-sky/10 data-[state=open]:text-vivid-sky-text pointer-coarse:size-11"
+                    className="flex size-9 cursor-pointer items-center justify-center rounded-full border border-border/60 bg-surface text-text-secondary outline-none transition-colors duration-150 hover:border-sky-brand/60 hover:text-sky-brand-text focus-visible:ring-2 focus-visible:ring-sky-brand/40 data-[state=open]:border-sky-brand/60 data-[state=open]:bg-sky-brand/10 data-[state=open]:text-sky-brand-text pointer-coarse:size-11"
                   >
                     <ListFilter size={16} aria-hidden="true" />
                   </button>
@@ -73,7 +73,7 @@ export const ChecklistDetailsFields = ({
                     const SuggestionIcon = CHECKLIST_ICON_MAP[s.icon];
                     return (
                       <DropdownMenuItem key={s.name} onSelect={() => { onNameChange(s.name); onIconChange(s.icon); }} className="min-h-10 gap-2.5">
-                        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-vivid-sky/10 text-vivid-sky-text" aria-hidden="true">
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-sky-brand/10 text-sky-brand-text" aria-hidden="true">
                           <SuggestionIcon size={14} />
                         </span>
                         <span className="flex min-w-0 flex-col">
