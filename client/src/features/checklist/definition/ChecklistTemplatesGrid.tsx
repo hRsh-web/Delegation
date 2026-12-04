@@ -7,7 +7,7 @@ import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { toast } from 'sonner';
 import { DraftsDialog } from '../../drafts/DraftsDialog';
 import { useDraftsQuery } from '../../drafts/hook';
-import { CheckCircle2, ListChecks, PauseCircle, Plus, ClipboardList, FileClock, FileDown, Upload, UserPlus, ListChecks as SelectIcon, X, Trash2, Repeat, ArrowUpDown, Settings2, Store, Building2, User, Calendar } from 'lucide-react';
+import { CheckCircle2, ListChecks, PauseCircle, Plus, ClipboardList, FileClock, FileDown, Upload, UserPlus, ListChecks as SelectIcon, X, Trash2, Repeat, ArrowUpDown, Settings2, Store, Building2, User, Calendar, Layers } from 'lucide-react';
 import { Button, SlidingTabs, ToggleChip, Skeleton, EmptyState, InlineError, PageHeader, ENTITY_CARD_CLASS, SearchField, AppliedFilters, type AppliedFilter, type SlidingTabOption } from '../../../components';
 import { ChoiceChip, ChoiceClear, ChoiceIcon, ChoiceWrap, OptionSection, OptionsSheet } from '../../../components/optionsSheet';
 import { StatusFigureStats, type StatusFigureItem } from '../../dashboard/StatusFigureStats';
@@ -418,6 +418,17 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
               ))}
             </ChoiceWrap>
           </OptionSection>
+          <OptionSection icon={Layers} label="Group">
+            <ChoiceWrap>
+              <ChoiceChip
+                active={groupByStore}
+                onClick={() => setFilter('group', groupByStore ? '' : 'store')}
+                lead={<ChoiceIcon icon={Store} tone="bg-primary-600" />}
+              >
+                By store
+              </ChoiceChip>
+            </ChoiceWrap>
+          </OptionSection>
           <SearchField
             value={sheetQuery}
             onChange={setSheetQuery}
@@ -477,7 +488,8 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
         </OptionsSheet>
           <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>
         </div>
-        <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-3">
+        {/* From sm up only. On phones Period and By store live in the filter sheet, so the toolbar stays one search row. */}
+        <div className="hidden items-center justify-between gap-2 border-t border-border/60 pt-3 sm:flex">
           <SlidingTabs label="Period" value={period} options={PERIOD_TABS} onChange={(next) => setFilter('period', next)} size="sm" />
           <div className="flex items-center gap-2">
             {view !== 'table' && (
@@ -530,14 +542,15 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
         )
       )}
 
+      {/* A saved table view still shows the list on phones: the table scrolls sideways there. */}
       {definitions.length > 0 && view === 'table' && (
-        <div className={cn('transition-opacity', isRefreshing && 'opacity-60')}>
+        <div className={cn('hidden transition-opacity sm:block', isRefreshing && 'opacity-60')}>
           <ChecklistDefinitionTable definitions={definitions} selectionMode={selectMode} selection={selection} onToggleSelected={toggleSelected} onOpen={openEditor} />
         </div>
       )}
 
-      {definitions.length > 0 && view === 'list' && (
-        <div className={cn('flex flex-col gap-5 transition-opacity', isRefreshing && 'opacity-60')}>
+      {definitions.length > 0 && (view === 'list' || view === 'table') && (
+        <div className={cn('flex flex-col gap-5 transition-opacity', view === 'table' && 'sm:hidden', isRefreshing && 'opacity-60')}>
           {storeSections ? (
             storeSections.map((section) => (
               <div key={section.id} className="flex flex-col gap-2">

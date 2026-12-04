@@ -1,5 +1,5 @@
 import { memo, type ReactNode } from 'react';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight, Check, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button, DepartmentChip } from '../../../components';
 import { TABLE_FRAME_CLASS, TH_CLASS, TH_CORNER_CLASS, TD_CLASS, TR_CLASS, TD_STICKY_CLASS, NUM_CLASS, FIRST_COL_WIDTH_CLASS } from '../../../components/dataTable';
@@ -171,17 +171,21 @@ const ListRow = memo(({ definition, selectionMode, selected, onToggle, onOpen }:
 
       <div className="flex items-center justify-between gap-2">
         <DefinitionStatePill state={state} />
+        {/* The whole card opens the editor, so on phones the card needs only a chevron, not a second button. */}
         {!selectionMode && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => onOpen(definition.id)}
-            className="group/edit relative z-10 rounded-full px-4 font-display font-semibold hover:border-primary-400 hover:bg-primary-500/5 hover:text-text"
-          >
-            Edit
-            <ArrowRight size={13} aria-hidden className="transition-transform duration-200 ease-out group-hover/edit:translate-x-0.5" />
-          </Button>
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onOpen(definition.id)}
+              className="group/edit relative z-10 max-sm:hidden rounded-full px-4 font-display font-semibold hover:border-primary-400 hover:bg-primary-500/5 hover:text-text"
+            >
+              Edit
+              <ArrowRight size={13} aria-hidden className="transition-transform duration-200 ease-out group-hover/edit:translate-x-0.5" />
+            </Button>
+            <ChevronRight size={18} strokeWidth={2.25} aria-hidden className="shrink-0 text-text-light sm:hidden" />
+          </>
         )}
       </div>
     </li>

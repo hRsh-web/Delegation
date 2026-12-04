@@ -21,11 +21,16 @@ export interface FabProps {
   sheetTitle?: string;
   'aria-label'?: string;
   raised?: boolean;
+  /**
+   * One button for everything: a tap opens the action sheet and there is no separate "more" control.
+   * Use it when several actions are equally common, so the screen shows a single floating button.
+   */
+  sheetOnTap?: boolean;
 }
 
 const tap = () => haptic('tap');
 
-export const Fab = ({ actions, icon: Icon = Plus, sheetTitle = 'Create', 'aria-label': ariaLabel, raised = false }: FabProps) => {
+export const Fab = ({ actions, icon: Icon = Plus, sheetTitle = 'Create', 'aria-label': ariaLabel, raised = false, sheetOnTap = false }: FabProps) => {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const lastY = useRef(0);
@@ -35,7 +40,7 @@ export const Fab = ({ actions, icon: Icon = Plus, sheetTitle = 'Create', 'aria-l
   const holdTimer = useRef<number | null>(null);
   const held = useRef(false);
   const startHold = () => {
-    if (!hasMore) return;
+    if (!hasMore || sheetOnTap) return;
     held.current = false;
     holdTimer.current = window.setTimeout(() => { held.current = true; haptic('success'); setSheetOpen(true); }, 450);
   };
@@ -74,6 +79,7 @@ export const Fab = ({ actions, icon: Icon = Plus, sheetTitle = 'Create', 'aria-l
   const handleMainClick = () => {
     if (held.current) { held.current = false; return; }
     tap();
+    if (sheetOnTap && hasMore) { setSheetOpen(true); return; }
     if (primary && !primary.disabled) primary.onClick();
   };
 
@@ -93,7 +99,7 @@ export const Fab = ({ actions, icon: Icon = Plus, sheetTitle = 'Create', 'aria-l
         )}
         style={{ bottom: raised ? 'calc(13rem + env(safe-area-inset-bottom))' : 'calc(6.25rem + env(safe-area-inset-bottom))' }}
       >
-        {hasMore && (
+        {hasMore && !sheetOnTap && (
           <button
             type="button"
             onClick={() => { tap(); setSheetOpen(true); }}
@@ -115,6 +121,8 @@ export const Fab = ({ actions, icon: Icon = Plus, sheetTitle = 'Create', 'aria-l
           onContextMenu={(e) => { if (hasMore) e.preventDefault(); }}
           disabled={primary?.disabled}
           aria-label={ariaLabel ?? primary?.label ?? sheetTitle}
+          aria-haspopup={sheetOnTap && hasMore ? 'dialog' : undefined}
+          aria-expanded={sheetOnTap && hasMore ? sheetOpen : undefined}
           className={cn(
             'flex items-center justify-center size-14 rounded-full bg-primary-800 text-white cursor-pointer transition-transform duration-150 ease-out',
             'ring-4 ring-background active:scale-95 focus-visible:outline-none focus-visible:ring-primary-500/40',

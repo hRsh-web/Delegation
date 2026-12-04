@@ -1,6 +1,6 @@
-import { Fragment, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useId, useMemo, useState, type ReactNode } from 'react';
 import {
-  AlertTriangle, Camera, Check, CalendarDays, CheckCircle2, Copy, Flag, Info, Layers, ListChecks, type LucideIcon,
+  AlertTriangle, Camera, Check, CalendarDays, CheckCircle2, ChevronDown, Copy, Flag, Info, Layers, ListChecks, type LucideIcon,
   Pencil, PauseCircle, Repeat, ShieldCheck, Smartphone, Store, Type, Users, Zap, CalendarClock, CalendarRange,
 } from 'lucide-react';
 import { Button, IconChip, InlineError, NoticeBanner, Skeleton, formatWeekdays } from '../../../../../components';
@@ -74,48 +74,72 @@ const clock = (value: string) => {
   return Number.isFinite(h) && Number.isFinite(m) ? `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}` : value;
 };
 
-const ReviewCard = ({ label, icon: Icon, valid, onEdit, aside, children }: {
+/**
+ * A review section. On phones it folds to its header and a one-line summary, and opens by itself when it
+ * needs attention. From sm up every section is open and the fold control is hidden.
+ */
+const ReviewCard = ({ label, icon: Icon, valid, onEdit, summary, aside, children }: {
   label: string;
   icon: LucideIcon;
   valid: boolean;
   onEdit: () => void;
+  summary?: string;
   aside?: ReactNode;
   children: ReactNode;
-}) => (
-  <section aria-label={label} className={cn('flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-surface', valid ? 'border-border/60' : 'border-warning/50')}>
-    <header
-      className={cn(
-        'flex flex-wrap items-center justify-between gap-3 border-b px-3.5 py-3 sm:px-4',
-        valid ? 'border-border/60 bg-surface-hover/50' : 'border-warning/30 bg-warning/8',
-      )}
-    >
-      <span className="flex min-w-0 items-center gap-3">
-        <span
-          className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg', valid ? 'bg-primary-500/10 text-primary-700 dark:text-primary-300' : 'bg-warning text-white')}
-          aria-hidden="true"
-        >
-          <Icon size={16} strokeWidth={2.25} />
+}) => {
+  const [open, setOpen] = useState(!valid);
+  const bodyId = useId();
+  return (
+    <section aria-label={label} className={cn('flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-surface', valid ? 'border-border/60' : 'border-warning/50')}>
+      <header
+        className={cn(
+          'flex items-center justify-between gap-3 px-3.5 py-2.5 sm:px-4 sm:py-3',
+          open ? 'border-b' : 'sm:border-b',
+          valid ? 'border-border/60 bg-surface-hover/50' : 'border-warning/30 bg-warning/8',
+        )}
+      >
+        <span className="flex min-w-0 flex-1 items-center gap-3">
+          <span
+            className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg', valid ? 'bg-primary-500/10 text-primary-700 dark:text-primary-300' : 'bg-warning text-white')}
+            aria-hidden="true"
+          >
+            <Icon size={16} strokeWidth={2.25} />
+          </span>
+          <h3 className="min-w-0 flex-1 font-display text-text">
+            <button
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              aria-expanded={open}
+              aria-controls={bodyId}
+              className="flex min-h-11 w-full min-w-0 cursor-pointer items-center gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:pointer-events-none sm:min-h-0 sm:cursor-default"
+            >
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate t-card font-bold">{label}</span>
+                {summary && !open && <span className="truncate t-meta font-medium text-text-muted sm:hidden">{summary}</span>}
+              </span>
+              <ChevronDown size={16} strokeWidth={2.25} aria-hidden="true" className={cn('shrink-0 text-text-muted transition-transform duration-200 ease-out sm:hidden', open && 'rotate-180')} />
+            </button>
+          </h3>
         </span>
-        <h3 className="t-card font-display font-bold text-text">{label}</h3>
-        {aside}
-      </span>
-      <span className="flex shrink-0 items-center gap-2">
-        {!valid && <IconChip icon={AlertTriangle} tone="bg-warning" label="Needs attention" labelClassName="text-warning" />}
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onEdit}
-          aria-label={`Edit ${label}`}
-          className="gap-1.5 border-primary-300/60 text-primary-400 transition-colors duration-200 hover:border-primary-300 hover:bg-primary-300/15 dark:text-primary-300 pointer-coarse:h-11"
-        >
-          <Pencil size={12} aria-hidden />
-          Edit
-        </Button>
-      </span>
-    </header>
-    <div className="flex flex-1 flex-col gap-4 p-3.5 sm:p-4">{children}</div>
-  </section>
-);
+        <span className="flex shrink-0 items-center gap-2">
+          {aside && <span className="hidden sm:flex">{aside}</span>}
+          {!valid && <IconChip icon={AlertTriangle} tone="bg-warning" label="Needs attention" labelClassName="text-warning" />}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onEdit}
+            aria-label={`Edit ${label}`}
+            className="gap-1.5 border-primary-300/60 text-primary-400 transition-colors duration-200 hover:border-primary-300 hover:bg-primary-300/15 dark:text-primary-300 max-sm:size-11 max-sm:min-w-11 max-sm:px-0 pointer-coarse:h-11"
+          >
+            <Pencil size={13} aria-hidden />
+            <span className="max-sm:sr-only">Edit</span>
+          </Button>
+        </span>
+      </header>
+      <div id={bodyId} className={cn('flex flex-1 flex-col gap-4 p-3.5 sm:p-4', !open && 'max-sm:hidden')}>{children}</div>
+    </section>
+  );
+};
 
 /** One label/value line. Stacks on phones, sits in a fixed label column from sm up so every card lines up. */
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (
@@ -198,7 +222,7 @@ export const BuilderReviewStep = ({
       <section
         aria-label="Readiness"
         className={cn(
-          'flex flex-col gap-4 rounded-2xl border bg-surface p-4 sm:p-5',
+          embedded ? 'flex flex-col gap-3 rounded-xl border bg-surface p-3.5' : 'flex flex-col gap-4 rounded-2xl border bg-surface p-4 sm:p-5',
           outcome.tone === 'warning' && 'border-warning/50',
           outcome.tone === 'success' && 'border-success/40',
           outcome.tone === 'neutral' && 'border-border/60',
@@ -215,13 +239,14 @@ export const BuilderReviewStep = ({
             >
               <Outcome size={16} strokeWidth={2.25} />
             </span>
-            <h3 className="t-section font-display font-bold text-text">{outcome.title}</h3>
+            <h3 className={cn('font-display font-bold text-text', embedded ? 't-card' : 't-section')}>{outcome.title}</h3>
           </div>
           <span className={cn('inline-flex items-center rounded-full px-2.5 py-1 t-meta font-display font-semibold', PILL_TONE[outcome.tone])}>
             {outcome.pill}
           </span>
         </div>
-        <p className="text-sm font-display leading-relaxed text-text-secondary">{outcome.text}</p>
+        {/* In the dialog the readiness row is a status line; the explanation only shows when something needs fixing. */}
+        {(!embedded || !ready) && <p className="text-sm font-display leading-relaxed text-text-secondary">{outcome.text}</p>}
 
         {!ready && (
           <ol aria-label="Steps to fix" className="flex flex-wrap gap-2">
@@ -267,7 +292,7 @@ export const BuilderReviewStep = ({
       <div className="flex flex-col gap-4">
         {/* Row 1: Basics & Schedule */}
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          <ReviewCard label="Basics" icon={Type} valid={sectionValidity[0]} onEdit={() => onEditSection(0)}>
+          <ReviewCard label="Basics" icon={Type} valid={sectionValidity[0]} onEdit={() => onEditSection(0)} summary={name.trim() || 'Untitled checklist'}>
             <dl className="flex flex-col">
               <Row label="Name">
                 <span className="font-bold break-words">{name.trim() || <span className="font-medium italic text-text-muted">Untitled checklist</span>}</span>
@@ -280,7 +305,13 @@ export const BuilderReviewStep = ({
             </dl>
           </ReviewCard>
 
-          <ReviewCard label="Schedule" icon={CalendarClock} valid={sectionValidity[1]} onEdit={() => onEditSection(1)}>
+          <ReviewCard
+            label="Schedule"
+            icon={CalendarClock}
+            valid={sectionValidity[1]}
+            onEdit={() => onEditSection(1)}
+            summary={storeIds.length === 0 ? 'No stores selected' : `${plural(storeIds.length, 'store', 'stores')} · ${RECURRENCE_LABEL[recurrence] ?? recurrence}`}
+          >
             <dl className="flex flex-col">
               <Row label="Stores">
                 {storeIds.length === 0 ? (
@@ -346,7 +377,13 @@ export const BuilderReviewStep = ({
 
         {/* Row 2: Reviewers & Assign */}
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          <ReviewCard label="Reviewers" icon={ShieldCheck} valid={sectionValidity[3] ?? true} onEdit={() => onEditSection(3)}>
+          <ReviewCard
+            label="Reviewers"
+            icon={ShieldCheck}
+            valid={sectionValidity[3] ?? true}
+            onEdit={() => onEditSection(3)}
+            summary={activeReviewers.length === 0 ? 'No extra reviewers' : plural(activeReviewers.length, 'reviewer', 'reviewers')}
+          >
             <dl className="flex flex-col">
               <Row label="Reviewers">
                 <div className="flex flex-col gap-2">
@@ -375,6 +412,7 @@ export const BuilderReviewStep = ({
             icon={Users}
             valid={sectionValidity[4] ?? true}
             onEdit={() => onEditSection(4)}
+            summary={keptAssignees.length === 0 ? 'Nobody yet' : `${plural(keptAssignees.length, 'person', 'people')} · ${RESPONSE_MODE_LABEL[responseMode]}`}
             aside={<IconChip icon={RESPONSE_MODE_ICON[responseMode]} tone="bg-primary-600" label={RESPONSE_MODE_LABEL[responseMode]} />}
           >
             <dl className="flex flex-col">
@@ -407,6 +445,7 @@ export const BuilderReviewStep = ({
           icon={ListChecks}
           valid={sectionValidity[2]}
           onEdit={() => onEditSection(2)}
+          summary={named.length === 0 ? 'No questions yet' : plural(named.length, 'question', 'questions')}
           aside={<IconChip icon={false} label={plural(named.length, 'question', 'questions')} labelClassName="tabular-nums" />}
         >
           {named.length === 0 ? (

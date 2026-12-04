@@ -73,15 +73,17 @@ const QuickBody = ({ definition, initialTab, onClose }: { definition: ChecklistD
   const [tab, setTab] = useState<QuickTab>(initialTab);
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="flex flex-none flex-wrap items-center gap-x-3 gap-y-2.5 border-b border-border/60 px-4 py-3.5 pr-14 sm:px-5 sm:py-4 sm:pr-16">
+      <div className="flex flex-none flex-wrap items-center gap-x-3 gap-y-2.5 border-b border-border/60 px-4 py-3.5 sm:px-5 sm:py-4 sm:pr-16">
         <ChecklistIconTile icon={CHECKLIST_ICON_MAP[definition.icon]} name={definition.name} size="dot" />
-        <div className="min-w-0 flex-1">
+        {/* The close button sits on this row, so only the name keeps clear of it; the switch can use the full width below. */}
+        <div className="min-w-0 flex-1 max-sm:pr-10">
           <DialogTitle className="line-clamp-2 font-display text-base font-bold leading-snug text-text" title={definition.name}>
             {definition.name}
           </DialogTitle>
           <DialogDescription className="sr-only">Scores and edit for {definition.name}</DialogDescription>
         </div>
-        <SlidingTabs<QuickTab> label="Checklist view" value={tab} options={TABS} onChange={setTab} size="sm" />
+        {/* Phones: the switch takes a full row under the name, so the name is never cut short beside it. */}
+        <SlidingTabs<QuickTab> label="Checklist view" value={tab} options={TABS} onChange={setTab} size="sm" fill="phone" />
       </div>
       {/* The only scroll area. The header above stays put, and the editor's own header and save bar stick inside it. */}
       <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">

@@ -17,8 +17,11 @@ interface BuilderStepperProps {
   isStepValid: (index: number) => boolean;
   onSelect: (index: number) => void;
   onExit?: () => void;
-  /** `list`: the numbered step card for wide screens. `timeline`: the compact vertical timeline for phones. */
-  variant: 'list' | 'timeline';
+  /**
+   * `list`: the numbered step card for wide screens. `timeline`: the compact vertical timeline for phones.
+   * `strip`: one row of progress bars, for the edit dialog, where the dialog header is the only sticky part.
+   */
+  variant: 'list' | 'timeline' | 'strip';
   className?: string;
 }
 
@@ -193,11 +196,67 @@ const StepTimeline = ({ steps, current, states, onSelect, onExit, className }: {
   );
 };
 
+const BAR_TONE: Record<StepState, string> = {
+  current: 'bg-sky-brand',
+  done: 'bg-sky-brand/70',
+  attention: 'bg-warning',
+  locked: 'bg-border',
+  upcoming: 'bg-border',
+};
+
+/**
+ * Edit dialog: one row of progress bars that scrolls with the form, so the dialog keeps a single
+ * sticky header. Each bar is a 44px tap target. The step name shows above the bars on phones and
+ * under each bar from sm up.
+ */
+const StepStrip = ({ steps, current, states, onSelect, className }: { steps: readonly StepItem[]; current: number; states: StepState[]; onSelect: (i: number) => void; className?: string }) => (
+  <nav aria-label="Checklist builder progress" className={cn('flex min-w-0 flex-col gap-1', className)}>
+    <p className="t-meta font-display text-text-muted sm:hidden">
+      Step {current + 1} of {steps.length} · <span className="font-bold text-text">{steps[current]?.label}</span>
+    </p>
+    <ol className="grid gap-1 sm:gap-2" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+      {steps.map((step, index) => {
+        const state = states[index];
+        const locked = state === 'locked';
+        const isCurrent = state === 'current';
+        return (
+          <li key={step.label} className="min-w-0">
+            <button
+              type="button"
+              onClick={() => !locked && onSelect(index)}
+              disabled={locked}
+              aria-current={isCurrent ? 'step' : undefined}
+              aria-label={`Step ${index + 1}: ${step.label}. ${STATE_LABEL[state]}`}
+              title={step.summary}
+              className={cn(
+                'flex h-11 w-full flex-col justify-center gap-1.5 rounded-lg outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-sky-brand/40',
+                locked ? 'cursor-not-allowed' : 'cursor-pointer',
+              )}
+            >
+              <span aria-hidden="true" className={cn('block h-1 w-full rounded-full transition-colors duration-200', BAR_TONE[state])} />
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'hidden truncate t-meta font-display sm:block',
+                  isCurrent ? 'font-bold text-text' : state === 'attention' ? 'font-semibold text-warning' : 'text-text-muted',
+                )}
+              >
+                {step.label}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+    <p className="sr-only" aria-live="polite">{states.filter((s) => s === 'done').length} of {steps.length} steps complete</p>
+  </nav>
+);
+
 export const BuilderStepper = ({
   steps, current, maxReached, allUnlocked, isStepValid, onSelect, onExit, variant, className,
 }: BuilderStepperProps) => {
   const states = steps.map((_, index) => stateOf(index, current, maxReached, allUnlocked, isStepValid(index)));
-  return variant === 'list'
-    ? <StepList steps={steps} states={states} onSelect={onSelect} className={className} />
-    : <StepTimeline steps={steps} current={current} states={states} onSelect={onSelect} onExit={onExit} className={className} />;
+  if (variant === 'list') return <StepList steps={steps} states={states} onSelect={onSelect} className={className} />;
+  if (variant === 'strip') return <StepStrip steps={steps} current={current} states={states} onSelect={onSelect} className={className} />;
+  return <StepTimeline steps={steps} current={current} states={states} onSelect={onSelect} onExit={onExit} className={className} />;
 };

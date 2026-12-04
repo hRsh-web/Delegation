@@ -562,8 +562,11 @@ export const TaskList = ({ userId, hideHeader = false, lockCategory, title, empt
                   ] : undefined}
                 />
 
+                {/* One floating button: verifiers tap it to pick between the three ways to create. */}
                 <Fab
                   sheetTitle="Create"
+                  aria-label="Create a delegation"
+                  sheetOnTap={isVerifier}
                   actions={[
                     { key: 'new', label: 'New delegation', description: 'Give someone a piece of work', icon: Plus, onClick: () => setShowForm(true) },
                     ...(isVerifier ? [

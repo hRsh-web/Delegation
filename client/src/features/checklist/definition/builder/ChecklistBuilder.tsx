@@ -815,7 +815,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
         <div
           className={cn(
             embedded
-              ? 'sticky top-0 z-20 flex flex-col gap-3 border-b border-border/60 bg-surface px-4 py-3 sm:px-5'
+              ? 'flex flex-col gap-3 border-b border-border/60 px-4 pb-1 pt-3.5 sm:px-5'
               : 'flex flex-col gap-3 px-4 sm:px-6 pt-2 sm:pt-5 pb-2 sm:pb-4 border-b border-border/60 bg-muted/20 rounded-t-2xl lg:hidden',
           )}
         >
@@ -833,7 +833,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
             isStepValid={isStepValid}
             onSelect={goToStep}
             onExit={embedded ? undefined : () => leave('/admin/scheduled-checklists')}
-            variant="timeline"
+            variant={embedded ? 'strip' : 'timeline'}
           />
         </div>
 
