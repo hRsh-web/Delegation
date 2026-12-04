@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Repeat } from 'lucide-react';
 import type { DateRangeValue } from '../../../components';
 
 const dayAt = (addDays: number) => {
@@ -13,8 +14,21 @@ const OPTIONS = [
   { label: 'Next week', days: 7 },
 ];
 
-export const TaskQuickDue = ({ value, onChange }: { value: DateRangeValue; onChange: (v: DateRangeValue) => void }) => {
+interface TaskQuickDueProps {
+  value: DateRangeValue;
+  onChange: (v: DateRangeValue) => void;
+  /** The Repeat chip sits in the same row, so repeating is one tap away from the due day. */
+  repeat?: { on: boolean; onToggle: () => void };
+}
+
+export const TaskQuickDue = ({ value, onChange, repeat }: TaskQuickDueProps) => {
   const options = useMemo(() => OPTIONS.map((o) => ({ label: o.label, date: dayAt(o.days) })), []);
+  const chipClass = (selected: boolean) =>
+    `h-8 pointer-coarse:h-11 px-3 rounded-full border t-meta font-display transition-colors duration-150 ease-out cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 [-webkit-tap-highlight-color:transparent] inline-flex items-center gap-1.5 ${
+      selected
+        ? 'border-border-hover bg-surface-hover text-text font-bold'
+        : 'border-border/60 bg-surface text-text-secondary font-semibold hover:border-border-hover'
+    }`;
 
   return (
     <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick due days">
@@ -36,6 +50,12 @@ export const TaskQuickDue = ({ value, onChange }: { value: DateRangeValue; onCha
           </button>
         );
       })}
+      {repeat && (
+        <button type="button" aria-pressed={repeat.on} onClick={repeat.onToggle} className={chipClass(repeat.on)}>
+          <Repeat size={13} aria-hidden />
+          Repeat
+        </button>
+      )}
     </div>
   );
 };

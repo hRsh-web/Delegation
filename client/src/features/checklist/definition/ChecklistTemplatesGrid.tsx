@@ -486,7 +486,10 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
                 <span className="max-sm:sr-only">By store</span>
               </ToggleChip>
             )}
-            <SlidingTabs label="View" value={view} options={VIEW_TABS} onChange={(next) => setFilter('view', next)} size="sm" />
+            {/* Phones get the list only: a checklist table scrolls sideways there. */}
+            <div className="hidden sm:block">
+              <SlidingTabs label="View" value={view} options={VIEW_TABS} onChange={(next) => setFilter('view', next)} size="sm" />
+            </div>
           </div>
         </div>
       </div>
