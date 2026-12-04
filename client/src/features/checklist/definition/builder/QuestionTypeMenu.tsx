@@ -29,7 +29,8 @@ export const QuestionTypeMenu = ({ draft, onPick }: QuestionTypeMenuProps) => {
           <ChevronDown size={13} strokeWidth={2.5} className="text-text-light" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64 max-h-[min(70vh,28rem)] overflow-y-auto">
+      {/* collisionPadding keeps the menu inside the 16px phone gutter when the trigger sits near the left edge. */}
+      <DropdownMenuContent align="end" collisionPadding={16} className="w-[min(16rem,calc(100vw-2rem))] max-h-[min(70vh,28rem,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto">
         {QUESTION_GROUPS.map((group, gi) => (
           <div key={group.id}>
             {gi > 0 && <DropdownMenuSeparator />}

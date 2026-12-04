@@ -213,6 +213,8 @@ export const EventList = () => {
             onChange={(v) => setParam('type', v === 'ALL' ? null : v)}
             options={EVENT_TYPE_FILTER_OPTIONS}
             aria-label="Filter events by type"
+            /* Phones: the view toggle beside it is 52px tall (44px touch targets in a padded track), so match it. */
+            triggerClassName="h-13 sm:h-11"
           />
         </div>
         <ViewToggle tabs={EVENT_VIEW_TABS} value={view} onChange={(v) => setParam('view', v === 'cards' ? null : v)} storageKey={`view:events:${user?.id ?? 'anon'}`} />

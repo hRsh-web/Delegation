@@ -43,9 +43,9 @@ export const SectionSettingsDialog = ({ open, section, value, storeIds, onClose,
       title={`Settings for ${section}`}
       description="The floor this section sits on, and who answers for it. Both apply to every question in the section."
       footer={
-        <div className="flex w-full items-center justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button onClick={save}>Save section</Button>
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:items-center sm:justify-end">
+          <Button variant="ghost" onClick={onClose} className="w-full sm:w-auto pointer-coarse:h-11">Cancel</Button>
+          <Button onClick={save} className="w-full sm:w-auto pointer-coarse:h-11">Save section</Button>
         </div>
       }
     >

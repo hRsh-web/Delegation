@@ -180,7 +180,7 @@ export const CalendarPage = () => {
           <h1 className="t-section font-display font-bold text-text">Calendar</h1>
         </div>
 
-        <nav aria-label="Month" className="flex items-center gap-2">
+        <nav aria-label="Month" className="flex items-stretch gap-2">
           <div className="flex flex-1 items-center gap-0.5 rounded-xl border border-border/60 bg-surface p-0.5 sm:flex-none">
             <button type="button" onClick={() => goToMonth(-1)} aria-label="Previous month" className={NAV_BUTTON}>
               <ChevronLeft size={18} strokeWidth={2.5} />
@@ -193,7 +193,7 @@ export const CalendarPage = () => {
           <button
             type="button"
             onClick={goToToday}
-            className="h-11 shrink-0 cursor-pointer touch-manipulation rounded-xl border border-primary-500/25 bg-primary-500/10 px-4 t-meta font-display font-semibold text-primary-700 transition-[background-color,border-color,transform] duration-150 ease-out hover:border-primary-500/40 hover:bg-primary-500/15 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:opacity-50 dark:text-primary-300 sm:h-10"
+            className="min-h-11 shrink-0 self-stretch cursor-pointer touch-manipulation rounded-xl border border-primary-500/25 bg-primary-500/10 px-4 t-meta font-display font-semibold text-primary-700 transition-[background-color,border-color,transform] duration-150 ease-out hover:border-primary-500/40 hover:bg-primary-500/15 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:opacity-50 dark:text-primary-300"
           >
             Today
           </button>
