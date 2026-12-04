@@ -251,71 +251,74 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
       <section aria-label="Filters" className="flex flex-wrap items-center gap-2">
         {/* The period is the main choice on this page, so it stays visible instead of hiding inside Filters. */}
         <PeriodTabControl value={scope} options={FILL_SCOPES} labels={FILL_SCOPE_LABEL} onChange={setScope} className="min-w-0 flex-1 sm:flex-none" fill />
-        {scope !== 'all' && (
-          <div className="w-full sm:hidden">
-            <PeriodStepper
-              label={win.label}
-              onPrev={() => setOffset((o) => o - 1)}
-              onNext={() => setOffset((o) => Math.min(0, o + 1))}
-              nextDisabled={offset >= 0}
-              prevLabel={`Previous ${FILL_SCOPE_LABEL[scope].toLowerCase()}`}
-              nextLabel={`Next ${FILL_SCOPE_LABEL[scope].toLowerCase()}`}
-              todayLabel={offset !== 0 ? `This ${FILL_SCOPE_LABEL[scope].toLowerCase()}` : undefined}
-              onToday={offset !== 0 ? () => setOffset(0) : undefined}
-            />
-          </div>
-        )}
-        <FilterPanel
-          label={win.label}
-          count={activeFilterCount}
-          onReset={resetFilters}
-          step={scope === 'all' ? undefined : {
-            onPrev: () => setOffset((o) => o - 1),
-            onNext: () => setOffset((o) => Math.min(0, o + 1)),
-            nextDisabled: offset >= 0,
-            prevLabel: `Previous ${FILL_SCOPE_LABEL[scope].toLowerCase()}`,
-            nextLabel: `Next ${FILL_SCOPE_LABEL[scope].toLowerCase()}`,
-          }}
-        >
-          {leading && <FilterSection title="View">{leading}</FilterSection>}
-          {orgWide && (
-            <FilterSection title="Where">
-              <Combobox
-                id="fill-department"
-                label="Department"
-                value={departmentId}
-                onChange={setDepartmentId}
-                isLoading={departments.isPending}
-                placeholder="All departments"
-                emptyOptionLabel="All departments"
-                options={(departments.data ?? []).map((d) => ({ value: d.id, label: d.name }))}
+        {/* On phones the stepper and Filters share one full-width row. From sm up, contents keeps them in the main row. */}
+        <div className="flex w-full items-center gap-2 sm:contents">
+          {scope !== 'all' && (
+            <div className="min-w-0 flex-1 sm:hidden">
+              <PeriodStepper
+                label={win.label}
+                onPrev={() => setOffset((o) => o - 1)}
+                onNext={() => setOffset((o) => Math.min(0, o + 1))}
+                nextDisabled={offset >= 0}
+                prevLabel={`Previous ${FILL_SCOPE_LABEL[scope].toLowerCase()}`}
+                nextLabel={`Next ${FILL_SCOPE_LABEL[scope].toLowerCase()}`}
+                todayLabel={offset !== 0 ? `This ${FILL_SCOPE_LABEL[scope].toLowerCase()}` : undefined}
+                onToday={offset !== 0 ? () => setOffset(0) : undefined}
               />
-              <Combobox
-                id="fill-store"
-                label="Store"
-                value={storeId}
-                onChange={setStoreId}
-                isLoading={stores.isPending}
-                placeholder="All stores"
-                emptyOptionLabel="All stores"
-                options={(stores.data ?? []).map((s) => ({ value: s.id, label: s.name }))}
-              />
-            </FilterSection>
+            </div>
           )}
-          {isDayScope && (
-            <FilterSection title="Show">
-              <ChoiceWrap>
-                {fillFilterOptions(filterCounts).map((o) => (
-                  <ChoiceChip key={o.value} active={filter === o.value} onClick={() => setFilter(o.value)}>
-                    {o.label}
-                    <span className={cn('tabular-nums', o.badgeTone === 'danger' && filter !== o.value && 'text-danger')}>{o.badge}</span>
-                  </ChoiceChip>
-                ))}
-              </ChoiceWrap>
-              <SelectDropdown aria-label="Sort" label="Sort" value={sort} options={FILL_SORT_OPTIONS} onChange={setSort} />
-            </FilterSection>
-          )}
-        </FilterPanel>
+          <FilterPanel
+            label={win.label}
+            count={activeFilterCount}
+            onReset={resetFilters}
+            step={scope === 'all' ? undefined : {
+              onPrev: () => setOffset((o) => o - 1),
+              onNext: () => setOffset((o) => Math.min(0, o + 1)),
+              nextDisabled: offset >= 0,
+              prevLabel: `Previous ${FILL_SCOPE_LABEL[scope].toLowerCase()}`,
+              nextLabel: `Next ${FILL_SCOPE_LABEL[scope].toLowerCase()}`,
+            }}
+          >
+            {leading && <FilterSection title="View">{leading}</FilterSection>}
+            {orgWide && (
+              <FilterSection title="Where">
+                <Combobox
+                  id="fill-department"
+                  label="Department"
+                  value={departmentId}
+                  onChange={setDepartmentId}
+                  isLoading={departments.isPending}
+                  placeholder="All departments"
+                  emptyOptionLabel="All departments"
+                  options={(departments.data ?? []).map((d) => ({ value: d.id, label: d.name }))}
+                />
+                <Combobox
+                  id="fill-store"
+                  label="Store"
+                  value={storeId}
+                  onChange={setStoreId}
+                  isLoading={stores.isPending}
+                  placeholder="All stores"
+                  emptyOptionLabel="All stores"
+                  options={(stores.data ?? []).map((s) => ({ value: s.id, label: s.name }))}
+                />
+              </FilterSection>
+            )}
+            {isDayScope && (
+              <FilterSection title="Show">
+                <ChoiceWrap>
+                  {fillFilterOptions(filterCounts).map((o) => (
+                    <ChoiceChip key={o.value} active={filter === o.value} onClick={() => setFilter(o.value)}>
+                      {o.label}
+                      <span className={cn('tabular-nums', o.badgeTone === 'danger' && filter !== o.value && 'text-danger')}>{o.badge}</span>
+                    </ChoiceChip>
+                  ))}
+                </ChoiceWrap>
+                <SelectDropdown aria-label="Sort" label="Sort" value={sort} options={FILL_SORT_OPTIONS} onChange={setSort} />
+              </FilterSection>
+            )}
+          </FilterPanel>
+        </div>
         <FilterChips chips={chips} />
         {scope !== 'all' && offset !== 0 && (
           <button type="button" onClick={() => setOffset(0)} className="hidden h-11 cursor-pointer items-center rounded-lg px-2 t-meta font-display font-semibold text-primary-700 outline-none hover:text-primary-900 focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:inline-flex dark:text-primary-300">
@@ -353,7 +356,7 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
             <div className="flex flex-wrap items-center gap-3">
               <ul className="flex flex-wrap items-center gap-x-3 gap-y-1" aria-label="Legend">
                 {LEGEND.map((s) => (
-                  <li key={s} className="flex items-center gap-1.5 t-meta font-medium text-text-muted">
+                  <li key={s} className="flex items-center gap-1.5 whitespace-nowrap t-meta font-medium text-text-muted">
                     <span className={cn('size-3 rounded', DAY_LOOK[s].cell)} aria-hidden />
                     {DAY_LOOK[s].label}
                   </li>
@@ -366,7 +369,7 @@ export const FillHeatmapPage = ({ leading }: { leading?: ReactNode } = {}) => {
                 {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-10 w-full rounded-lg" />)}
               </div>
             ) : rows.length === 0 ? (
-              <EmptyState size="compact" icon={Grid3x3} title={query ? 'Nobody matches' : 'No daily checklists in this month'} description={query ? 'Try another name.' : 'Pick another month or check who the daily checklists are assigned to.'} />
+              <EmptyState size="compact" icon={Grid3x3} title={query ? 'Nobody matches' : `No daily checklists this ${FILL_SCOPE_LABEL[scope].toLowerCase()}`} description={query ? 'Try another name.' : `Pick another ${FILL_SCOPE_LABEL[scope].toLowerCase()} or check who the daily checklists are assigned to.`} />
             ) : shown.length === 0 ? (
               <EmptyState size="compact" icon={Trophy} title="Nobody here" description="Try another filter." action={{ label: 'Show everyone', onClick: () => setFilter('all') }} />
             ) : (

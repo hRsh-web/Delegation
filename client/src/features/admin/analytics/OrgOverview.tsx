@@ -237,7 +237,7 @@ export const OrgOverview = () => {
         <button
           type="button"
           onClick={() => patch({ classic: classic ? null : '1' })}
-          className="inline-flex min-h-11 items-center rounded-md px-2 t-meta font-display font-medium text-text-muted underline-offset-4 outline-none transition-colors duration-150 ease-out cursor-pointer hover:text-text hover:underline focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-fine:min-h-8"
+          className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 t-meta font-display font-semibold text-primary-700 outline-none transition-colors duration-150 ease-out cursor-pointer hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.985] pointer-fine:min-h-8 dark:text-primary-300"
         >
           {classic ? 'Switch to charts view' : 'Switch to classic view'}
         </button>
