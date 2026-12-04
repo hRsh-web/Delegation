@@ -26,7 +26,7 @@ export const WeekStrip = memo(({ entries, today }: { entries: LeaveEntry[]; toda
           >
             <span className="t-meta font-display font-semibold text-text-muted">{WEEKDAY_SHORT.format(asUtc(date))}</span>
             <span className="t-card font-display font-bold tabular-nums text-text">{asUtc(date).getUTCDate()}</span>
-            <span className={cn('t-meta font-display font-bold tabular-nums', away.length ? 'text-vivid-blue-text' : 'text-text-light')}>{away.length || '-'}</span>
+            <span className={cn('t-meta font-display font-bold tabular-nums', away.length ? 'text-vivid-blue-text' : 'text-text-muted')} aria-label={`${away.length} away`}>{away.length}</span>
           </li>
         ))}
       </ul>
