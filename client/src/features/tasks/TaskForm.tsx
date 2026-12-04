@@ -8,7 +8,7 @@ import { endOfDay } from './taskDisplay';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { CheckSquare, Check, FileEdit, Type, AlignLeft, Building2, UserCheck, CalendarDays, Flag, AlertCircle, ShieldQuestion } from 'lucide-react';
+import { CheckSquare, Check, FileEdit, Type, AlignLeft, Building2, UserCheck, CalendarDays, Repeat, Flag, AlertCircle, ShieldQuestion } from 'lucide-react';
 import { Input, Modal, DateRangePicker, Button, NoticeBanner, useConfirm } from '../../components';
 import type { DateRangeValue } from '../../components';
 import { useCreateTaskWithAttachmentsMutation, useAssignableUsersQuery } from './hook';
@@ -498,15 +498,22 @@ export const TaskForm = ({ onClose, onCreated, defaultDueDate, prefill }: TaskFo
             />
           </FormField>
 
-          {repeatOn && (
+          <FormField
+            label="Repeat"
+            icon={<Repeat size={14} className="text-text-light" />}
+            optional
+            hint="Make it come back weekly or monthly, on the days you choose, at the due time above."
+          >
             <RepeatPicker
+              enabled={repeatOn}
+              onEnabledChange={setRepeatOn}
               draft={repeat}
               onDraftChange={setRepeat}
               result={repeatResult}
               dueDate={dueIso}
               disabled={isBusy}
             />
-          )}
+          </FormField>
 
           <FormField
             label="Priority"
