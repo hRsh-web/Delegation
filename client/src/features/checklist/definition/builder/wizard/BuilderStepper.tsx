@@ -63,8 +63,8 @@ const StepTile = ({ step, index, state }: { step: StepItem; index: number; state
   const Badge = BADGE_ICON[state];
   return (
     <span className="relative inline-flex shrink-0">
-      <span className={cn('flex size-10 items-center justify-center rounded-full t-meta font-display font-bold transition-colors duration-200', TILE_TONE[state])}>
-        {Icon ? <Icon size={18} strokeWidth={2.25} aria-hidden="true" /> : index + 1}
+      <span className={cn('flex size-8 items-center justify-center rounded-full t-meta sm:size-10 font-display font-bold transition-colors duration-200', TILE_TONE[state])}>
+        {Icon ? <Icon className="size-4 sm:size-[18px]" strokeWidth={2.25} aria-hidden="true" /> : index + 1}
       </span>
       {Badge && (
         <span
@@ -140,12 +140,12 @@ export const BuilderStepper = ({
               <li
                 key={step.label}
                 ref={(el) => { itemRefs.current[index] = el; }}
-                className="relative flex w-28 shrink-0 sm:w-auto sm:min-w-28 sm:flex-1 sm:basis-0"
+                className="relative flex w-20 shrink-0 sm:w-auto sm:min-w-28 sm:flex-1 sm:basis-0"
               >
                 {!isLast && (
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-[calc(50%+1.75rem)] top-[1.625rem] h-1 w-[calc(100%-3.5rem)] -translate-y-1/2 overflow-hidden rounded-full bg-border/70"
+                    className="pointer-events-none absolute left-[calc(50%+1.5rem)] top-5 h-1 w-[calc(100%-3rem)] sm:left-[calc(50%+1.75rem)] sm:top-[1.625rem] sm:w-[calc(100%-3.5rem)] -translate-y-1/2 overflow-hidden rounded-full bg-border/70"
                   >
                     <span className={cn('block h-full rounded-full bg-vivid-sky transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)]', connectorFilled ? 'w-full' : 'w-0')} />
                   </span>
@@ -158,7 +158,7 @@ export const BuilderStepper = ({
                   aria-label={`Step ${index + 1}: ${step.label}. ${STATE_LABEL[state]}`}
                   title={step.summary}
                   className={cn(
-                    'group flex w-full min-w-0 flex-col items-center gap-1.5 rounded-2xl px-1.5 py-1.5 text-center outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-primary-500/50',
+                    'group flex w-full min-w-0 flex-col items-center gap-1 rounded-2xl px-1 py-1 sm:gap-1.5 sm:px-1.5 sm:py-1.5 text-center outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-primary-500/50',
                     locked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:bg-surface-hover',
                     state === 'current' && 'bg-vivid-sky/10 ring-1 ring-vivid-sky/30',
                   )}
@@ -177,7 +177,7 @@ export const BuilderStepper = ({
                   </span>
                   <span
                     className={cn(
-                      't-meta font-display line-clamp-2 break-words leading-4',
+                      'max-sm:hidden t-meta font-display line-clamp-2 break-words leading-4',
                       state === 'attention' ? 'text-warning' : 'text-text-muted',
                     )}
                   >
