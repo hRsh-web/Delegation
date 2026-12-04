@@ -365,7 +365,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
             value={search}
             onChange={setSearch}
             label="Search checklists, stores or people"
-            placeholder="Search checklists"
+            placeholder="Search"
             className="basis-40 sm:max-w-sm"
           />
         <OptionsSheet
