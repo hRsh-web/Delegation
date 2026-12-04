@@ -39,6 +39,8 @@ interface StatusFigureStatsProps<K extends string> {
   phoneDense?: boolean;
   /** Phones get one row of icon, number and a short label stacked in each tile, instead of two rows of wide cards. */
   phoneCompact?: boolean;
+  /** Phones drop the icon and set the number larger, so the label and figure are all that show. */
+  phoneNoIcon?: boolean;
   active?: K | null;
   onToggle?: (key: K) => void;
   isLoading?: boolean;
@@ -84,7 +86,7 @@ const gridClass = (count: number, phoneCompact: boolean): string =>
   (phoneCompact ? COMPACT_GRID[count] : undefined) ?? GRID[count] ?? 'grid-cols-2 sm:grid-cols-4';
 
 export const StatusFigureStats = <K extends string>({
-  items, counts, display, alerts, active, onToggle, isLoading = false, error = false, onRetry, label, phoneDense = false, phoneCompact = false,
+  items, counts, display, alerts, active, onToggle, isLoading = false, error = false, onRetry, label, phoneDense = false, phoneCompact = false, phoneNoIcon = false,
 }: StatusFigureStatsProps<K>) => {
   const failed = error && !isLoading;
   const formatCount = useStatCountFormat();
@@ -104,7 +106,7 @@ export const StatusFigureStats = <K extends string>({
 
         const body = (
           <>
-            <span className={cn('flex shrink-0 items-center justify-center rounded-lg text-white', phoneDense || oneRowPhone ? 'size-7 sm:size-9' : 'size-8 sm:size-9', look.tile, alert && 'live-dot')} aria-hidden="true">
+            <span className={cn('flex shrink-0 items-center justify-center rounded-lg text-white', phoneDense || oneRowPhone ? 'size-7 sm:size-9' : 'size-8 sm:size-9', phoneNoIcon && 'max-sm:hidden', look.tile, alert && 'live-dot')} aria-hidden="true">
               <Icon size={15} strokeWidth={2.5} />
             </span>
             <span className={cn('flex min-w-0 flex-col gap-0.5', oneRowPhone && 'max-sm:flex-col-reverse max-sm:items-center max-sm:gap-0')}>
@@ -115,7 +117,7 @@ export const StatusFigureStats = <K extends string>({
               {isLoading ? (
                 <Skeleton className="h-6 w-10" />
               ) : (
-                <span className={cn('t-section sm:t-stat', STAT_FIGURE, failed ? 'text-text-light' : alert ? 'text-danger' : 'text-text')}>
+                <span className={cn(phoneNoIcon ? 't-figure sm:t-stat' : 't-section sm:t-stat', STAT_FIGURE, failed ? 'text-text-light' : alert ? 'text-danger' : 'text-text')}>
                   {failed ? '-' : shown}
                 </span>
               )}

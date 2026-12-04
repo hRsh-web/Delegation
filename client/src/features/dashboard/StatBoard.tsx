@@ -89,7 +89,7 @@ export const StatBoard = memo(({ summary, columns, label, note }: StatBoardProps
         {note && <p className="t-meta text-white/60">{note}</p>}
       </section>
 
-      <div className={cn('grid grid-cols-2 gap-3', COLS[columns.length] ?? COLS[4])}>
+      <div className={cn('grid grid-cols-2 gap-2 sm:gap-3', COLS[columns.length] ?? COLS[4])}>
         {columns.map((column, index) => (
           <ModuleStatCard
             key={column.key}
