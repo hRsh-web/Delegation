@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router';
 import { motion, useReducedMotion } from 'framer-motion';
 import { toast } from 'sonner';
-import { ArrowLeft, ClipboardX, Smartphone } from 'lucide-react';
+import { ArrowLeft, ClipboardX } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   EmptyState, IconChip, InlineError, PANEL_CLASS,
@@ -694,24 +694,12 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
                     if (row?.dataset.questionKey) setActiveQuestionKey(row.dataset.questionKey);
                   }}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="t-card font-display font-semibold text-text">
-                      Questions <span className="font-normal text-text-muted tabular-nums">· {namedItemCount}</span>
-                      {itemDrafts.length > namedItemCount && (
-                        <span className="font-normal text-text-light"> · {itemDrafts.length - namedItemCount} unnamed</span>
-                      )}
-                    </h3>
-                    <div className="flex items-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setPreviewingAll(true)}
-                        className="inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-full border border-border/70 bg-surface px-3 t-meta font-display font-semibold text-text-secondary cursor-pointer transition-colors duration-150 hover:border-primary-400 hover:text-text outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 xl:hidden"
-                      >
-                        <Smartphone size={13} aria-hidden />
-                        Preview all
-                      </button>
-                    </div>
-                  </div>
+                  <h3 className="t-card font-display font-semibold text-text">
+                    Questions <span className="font-normal text-text-muted tabular-nums">· {namedItemCount}</span>
+                    {itemDrafts.length > namedItemCount && (
+                      <span className="font-normal text-text-light"> · {itemDrafts.length - namedItemCount} unnamed</span>
+                    )}
+                  </h3>
 
                   <BuilderItemsList
                     itemDrafts={itemDrafts}
@@ -724,6 +712,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
                     setActiveSection={setActiveSection}
                     storeIds={storeIds}
                     validPersonIds={storePersonIds}
+                    onPreviewAll={() => setPreviewingAll(true)}
                   />
                 </div>
               </div>
@@ -819,12 +808,23 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
               : 'flex flex-col gap-3 px-4 sm:px-6 pt-2 sm:pt-5 pb-2 sm:pb-4 border-b border-border/60 bg-muted/20 rounded-t-2xl lg:hidden',
           )}
         >
-          {!embedded && <div className="flex items-center gap-2 sm:hidden min-w-0">
-            <span className="line-clamp-1 t-card font-display font-bold text-text">{name.trim() || (isEditing ? existing?.name : 'New checklist')}</span>
-            {isEditing && existing && (
-              <IconChip icon={false} label={STATE_LABEL[definitionState(existing)]} labelClassName={existing.isActive ? 'text-success' : 'text-warning'} className="shrink-0" />
-            )}
-          </div>}
+          {/* Phones: the back control and the name share one row, so the step list below starts on the same edge as the name. */}
+          {!embedded && (
+            <div className="flex items-center gap-2 sm:hidden min-w-0">
+              <button
+                type="button"
+                onClick={() => leave('/admin/scheduled-checklists')}
+                aria-label="Back to Recurring Checklists"
+                className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-full text-text-secondary outline-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-primary-500/40"
+              >
+                <ArrowLeft size={18} aria-hidden="true" />
+              </button>
+              <span className="min-w-0 flex-1 line-clamp-2 t-card font-display font-bold leading-snug text-text">{name.trim() || (isEditing ? existing?.name : 'New checklist')}</span>
+              {isEditing && existing && (
+                <IconChip icon={false} label={STATE_LABEL[definitionState(existing)]} labelClassName={existing.isActive ? 'text-success' : 'text-warning'} className="shrink-0" />
+              )}
+            </div>
+          )}
           <BuilderStepper
             steps={stepItems}
             current={step}
@@ -832,7 +832,6 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
             allUnlocked={isEditing || isCopying}
             isStepValid={isStepValid}
             onSelect={goToStep}
-            onExit={embedded ? undefined : () => leave('/admin/scheduled-checklists')}
             variant={embedded ? 'strip' : 'timeline'}
           />
         </div>

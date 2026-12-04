@@ -16,7 +16,7 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy, sortableKeyboardCoordinates, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Building2, GripVertical, Trash2, Copy, Plus, Pencil, Check, Layers, ChevronUp, ChevronDown, MoreHorizontal } from 'lucide-react';
+import { Building2, GripVertical, Trash2, Copy, Plus, Pencil, Check, Layers, ChevronUp, ChevronDown, MoreHorizontal, Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirmDialog';
 import { cn } from '@/lib/utils';
@@ -47,6 +47,7 @@ interface BuilderItemsListProps {
   setActiveSection: Dispatch<SetStateAction<string | null>>;
   storeIds?: string[];
   validPersonIds?: ReadonlySet<string> | null;
+  onPreviewAll: () => void;
 }
 
 const SortableItemRowImpl = ({
@@ -373,6 +374,7 @@ export const BuilderItemsList = ({
   setActiveSection,
   storeIds,
   validPersonIds,
+  onPreviewAll,
 }: BuilderItemsListProps) => {
   const confirm = useConfirm();
   const [newSectionName, setNewSectionName] = useState('');
@@ -568,19 +570,30 @@ export const BuilderItemsList = ({
 
   return (
     <div className="flex flex-col gap-3">
-      {itemDrafts.length > 1 && (
-        <div className="flex items-center justify-between gap-3">
-          <span className="hidden t-meta font-display text-text-muted sm:inline">Drag to reorder</span>
+      {/* One toolbar row for every phone size: the page-level preview and the open/close toggle sit side by side. */}
+      <div className="flex items-center justify-between gap-2">
+        {itemDrafts.length > 1 && <span className="hidden t-meta font-display text-text-muted sm:inline">Drag to reorder</span>}
+        <div className="ml-auto flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setOpenKeys(allOpen ? new Set() : new Set(itemDrafts.map((d) => d.key)))}
-            className="inline-flex min-h-9 pointer-coarse:min-h-11 w-fit items-center gap-1.5 rounded-full border border-border/70 bg-surface px-3 t-meta font-display font-semibold text-text-secondary cursor-pointer transition-colors duration-150 hover:border-primary-400 hover:text-text outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 max-sm:ml-auto"
+            onClick={onPreviewAll}
+            className="inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-full border border-border/70 bg-surface px-3 t-meta font-display font-semibold text-text-secondary cursor-pointer transition-colors duration-150 hover:border-primary-400 hover:text-text outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 xl:hidden"
           >
-            {allOpen ? <ChevronUp size={13} aria-hidden /> : <ChevronDown size={13} aria-hidden />}
-            {allOpen ? 'Close all' : 'Open all'}
+            <Smartphone size={13} aria-hidden />
+            Preview all
           </button>
+          {itemDrafts.length > 1 && (
+            <button
+              type="button"
+              onClick={() => setOpenKeys(allOpen ? new Set() : new Set(itemDrafts.map((d) => d.key)))}
+              className="inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-full border border-border/70 bg-surface px-3 t-meta font-display font-semibold text-text-secondary cursor-pointer transition-colors duration-150 hover:border-primary-400 hover:text-text outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+            >
+              {allOpen ? <ChevronUp size={13} aria-hidden /> : <ChevronDown size={13} aria-hidden />}
+              {allOpen ? 'Close all' : 'Open all'}
+            </button>
+          )}
         </div>
-      )}
+      </div>
       <DndContext
         sensors={sensors}
         collisionDetection={collisionDetection}

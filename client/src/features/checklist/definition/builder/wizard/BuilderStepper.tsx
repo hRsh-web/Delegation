@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, Check, ChevronDown, Lock, type LucideIcon } from 'lucide-react';
+import { Check, ChevronDown, Lock, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export interface StepItem {
@@ -16,7 +16,6 @@ interface BuilderStepperProps {
   allUnlocked: boolean;
   isStepValid: (index: number) => boolean;
   onSelect: (index: number) => void;
-  onExit?: () => void;
   /**
    * `list`: the numbered step card for wide screens. `timeline`: the compact vertical timeline for phones.
    * `strip`: one row of progress bars, for the edit dialog, where the dialog header is the only sticky part.
@@ -112,22 +111,13 @@ const StepList = ({ steps, states, onSelect, className }: { steps: readonly Step
  * Phones: a vertical timeline. The current step is a soft raised card with its description; the
  * other steps are quiet lines. It starts collapsed to just that card so the form stays in view.
  */
-const StepTimeline = ({ steps, current, states, onSelect, onExit, className }: { steps: readonly StepItem[]; current: number; states: StepState[]; onSelect: (i: number) => void; onExit?: () => void; className?: string }) => {
+const StepTimeline = ({ steps, current, states, onSelect, className }: { steps: readonly StepItem[]; current: number; states: StepState[]; onSelect: (i: number) => void; className?: string }) => {
   const [open, setOpen] = useState(false);
   const progress = steps.length > 1 ? (current / (steps.length - 1)) * 100 : 0;
+  // The step column starts at the page edge, so the card lines up with the title. The rail indent only exists while the list is open.
   return (
-    <nav aria-label="Checklist builder progress" className={cn('flex min-w-0 items-start gap-2', className)}>
-      {onExit && (
-        <button
-          type="button"
-          onClick={onExit}
-          aria-label="Back to Recurring Checklists"
-          className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-full text-text-secondary hover:bg-surface-hover outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
-        >
-          <ArrowLeft size={18} aria-hidden="true" />
-        </button>
-      )}
-      <ol className="relative flex min-w-0 flex-1 flex-col gap-1">
+    <nav aria-label="Checklist builder progress" className={cn('flex min-w-0 flex-col', className)}>
+      <ol className="relative flex min-w-0 flex-col gap-1">
         {open && (
           <>
             <span aria-hidden="true" className="absolute bottom-3 left-[5px] top-3 w-0.5 rounded-full bg-border/70" />
@@ -140,7 +130,7 @@ const StepTimeline = ({ steps, current, states, onSelect, onExit, className }: {
           if (!open && !isCurrent) return null;
           const locked = state === 'locked';
           return (
-            <li key={step.label} className="relative pl-6">
+            <li key={step.label} className={cn('relative', open && 'pl-6')}>
               <span
                 aria-hidden="true"
                 className={cn(
@@ -253,10 +243,10 @@ const StepStrip = ({ steps, current, states, onSelect, className }: { steps: rea
 );
 
 export const BuilderStepper = ({
-  steps, current, maxReached, allUnlocked, isStepValid, onSelect, onExit, variant, className,
+  steps, current, maxReached, allUnlocked, isStepValid, onSelect, variant, className,
 }: BuilderStepperProps) => {
   const states = steps.map((_, index) => stateOf(index, current, maxReached, allUnlocked, isStepValid(index)));
   if (variant === 'list') return <StepList steps={steps} states={states} onSelect={onSelect} className={className} />;
   if (variant === 'strip') return <StepStrip steps={steps} current={current} states={states} onSelect={onSelect} className={className} />;
-  return <StepTimeline steps={steps} current={current} states={states} onSelect={onSelect} onExit={onExit} className={className} />;
+  return <StepTimeline steps={steps} current={current} states={states} onSelect={onSelect} className={className} />;
 };

@@ -81,7 +81,7 @@ export const AddQuestionModal = ({
       size="2xl"
       draggable
       footer={
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 w-full">
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:items-center sm:justify-end">
           <Button type="button" variant="outline" size="md" onClick={handleClose} className="w-full sm:w-auto pointer-coarse:h-11">
             Cancel
           </Button>
@@ -95,7 +95,8 @@ export const AddQuestionModal = ({
       <form onSubmit={handleSubmit} className="@container grid grid-cols-1 gap-4 py-1 @[46rem]:grid-cols-[minmax(0,1fr)_17rem] @[46rem]:items-start">
         <div className="flex min-w-0 flex-col gap-4 @[46rem]:col-start-1">
         <div className="flex items-center gap-3 rounded-2xl border border-border/60 bg-surface-hover/50 p-3">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-sky-brand text-sky-brand-ink" aria-hidden="true">
+          {/* Phones already show this type in the header, so the tile is desktop-only. */}
+          <span className="hidden size-12 shrink-0 items-center justify-center rounded-2xl bg-sky-brand text-sky-brand-ink sm:flex" aria-hidden="true">
             <Icon size={22} strokeWidth={2.25} />
           </span>
           <div className="flex min-w-0 flex-1 flex-col">
@@ -119,7 +120,7 @@ export const AddQuestionModal = ({
             className="h-12 rounded-xl px-3.5 t-card font-display font-medium border-transparent bg-surface-hover/50 placeholder:font-normal hover:bg-surface-hover focus:bg-surface"
           />
           {!hasLabel && (SUGGESTIONS[type.id]?.length ?? 0) > 0 && (
-            <div role="group" aria-label="Question ideas" className="flex flex-wrap gap-1.5">
+            <div role="group" aria-label="Question ideas" className="grid grid-cols-1 gap-1.5 sm:flex sm:flex-wrap">
               {SUGGESTIONS[type.id]?.map((idea) => (
                 <AddChip key={idea} onClick={() => patchDraft({ label: idea })}>{idea}</AddChip>
               ))}
