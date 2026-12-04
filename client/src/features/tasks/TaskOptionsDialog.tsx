@@ -123,7 +123,8 @@ export const TaskOptionsDialog = ({
         canReset={activeCount > 0 || scopeValue !== 'all'}
         onExport={canExport ? onExport : undefined}
         showLabel={`Show ${resultCount} ${resultCount === 1 ? 'delegation' : 'delegations'}`}
-        triggerLabel="Filters"
+        triggerLabel="Filter and sort"
+        iconOnly
       >
         {scope && (
           <div className="max-sm:hidden">

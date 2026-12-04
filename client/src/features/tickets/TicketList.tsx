@@ -223,13 +223,13 @@ export const TicketList = () => {
             onChange={(v) => { organizer.setSearch(v); organizer.setPage(1); }}
             label="Search tickets by title or description"
             placeholder="Search tickets"
-            className="basis-full sm:basis-48 lg:max-w-xs"
+            className="order-1 sm:order-none sm:basis-48 lg:max-w-xs"
           />
           <PhoneScopeSwitch
             options={[
               user && (user.role === 'ADMIN' || user.role === 'PC') ? { value: 'ALL', label: 'Overall', shortLabel: 'Ovr', icon: Layers } : { value: 'ALL', label: 'All', shortLabel: 'All', icon: Layers },
-              { value: 'ASSIGNED_TO_ME', label: 'Assigned to me', shortLabel: 'Mine', icon: UserCheck },
-              { value: 'CREATED_BY_ME', label: 'Created by me', shortLabel: 'By me', icon: PenLine },
+              { value: 'ASSIGNED_TO_ME', label: 'Mine', shortLabel: 'Mine', icon: UserCheck },
+              { value: 'CREATED_BY_ME', label: 'By me', shortLabel: 'By me', icon: PenLine },
               { value: 'TO_CLAIM', label: 'To claim', shortLabel: 'Claim', icon: Hand },
             ]}
             value={organizer.scopeFilter}
@@ -237,12 +237,12 @@ export const TicketList = () => {
             onChange={(v) => { organizer.setScopeFilter(v); organizer.setPage(1); }}
           />
 
-          <div className="flex items-center gap-x-3 gap-y-2 flex-wrap shrink-0 ml-auto">
+          <div className="order-2 sm:order-none flex items-center gap-x-2 gap-y-2 shrink-0 ml-auto">
             <CreatedRangePicker createdRange={createdRange} className="hidden sm:inline-flex shrink-0" />
             {draftCount > 0 && (
               <Button variant="outline" size="sm" onClick={() => setShowDrafts(true)} className="h-9 max-sm:h-11 font-display font-semibold">
                 <FileClock size={15} aria-hidden />
-                Drafts
+                <span className="max-sm:sr-only">Drafts</span>
                 <span className="t-meta font-bold tabular-nums text-primary-700 dark:text-primary-300">{draftCount}</span>
               </Button>
             )}

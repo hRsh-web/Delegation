@@ -91,7 +91,7 @@ export const TicketSettingsMenu = ({
       canReset={organizer.activeCount > 0 || organizer.scopeFilter !== 'ALL'}
       onExport={canExport ? onExport : undefined}
       showLabel={`Show ${resultCount} ${resultCount === 1 ? 'ticket' : 'tickets'}`}
-      triggerLabel="Filters"
+      triggerLabel="Filter and sort"
       iconOnly
     >
       <div className="max-sm:hidden">

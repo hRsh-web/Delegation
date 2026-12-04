@@ -152,7 +152,7 @@ export const TodoPage = () => {
           />
         </div>
 
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <SearchField
             value={search}
             onChange={setSearch}
@@ -161,6 +161,7 @@ export const TodoPage = () => {
             className="sm:max-w-64 sm:flex-none sm:basis-64"
           />
 
+          <div className="ml-auto flex shrink-0 items-center gap-2">
           <CreatedRangePicker createdRange={dueRange} label="Due date" className="hidden sm:inline-flex shrink-0" />
 
           <OptionsSheet
@@ -195,6 +196,7 @@ export const TodoPage = () => {
               />
             </OptionSection>
           </OptionsSheet>
+          </div>
 
         </div>
       </div>
