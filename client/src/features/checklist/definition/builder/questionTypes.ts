@@ -36,6 +36,16 @@ export const QUESTION_TYPES: QuestionTypeEntry[] = [
   { id: 'AUDIT', label: 'Audit', hint: 'Check a named list of people, one by one', icon: ClipboardCheck, group: 'verify', patch: { itemType: 'AUDIT' } },
 ];
 
+/** Short names for dense lists on phones. The full label stays as the tooltip. */
+const SHORT_LABEL: Record<string, string> = {
+  YES_NO: 'Y/N', PASS_FAIL: 'Pass/Fail', MULTIPLE_CHOICE: 'Choice', DROPDOWN: 'Dropdown', TEXT_BOX: 'Text',
+  NUMBER_ENTRY: 'Number', DATE_TIME: 'Date', RATING: 'Rating', CHECKBOX: 'Tick', PHOTO: 'Photo',
+  VIDEO_UPLOAD: 'Video', SIGNATURE: 'Sign', DUAL_SIGNATURE: '2 signs', QR_SCAN: 'QR', GPS: 'Location',
+  CASH_TALLY: 'Cash', AUDIT: 'Audit',
+};
+
+export const shortQuestionLabel = (entry: QuestionTypeEntry): string => SHORT_LABEL[entry.id] ?? entry.label;
+
 export const QUESTION_GROUPS: { id: QuestionGroup; label: string }[] = [
   { id: 'basic', label: 'Answers' },
   { id: 'media', label: 'Proof & signatures' },

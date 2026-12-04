@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import {
   AlertTriangle, Camera, Check, CalendarDays, CheckCircle2, Copy, Flag, Info, Layers, ListChecks, type LucideIcon,
   Pencil, PauseCircle, Repeat, ShieldCheck, Smartphone, Store, Type, Users, Zap, CalendarClock, CalendarRange,
@@ -9,7 +9,8 @@ import { useStoresQuery, useAssignableUsersQuery } from '../../../hook';
 import { RECURRENCE_LABEL, formatDate } from '../../../checklistDisplay';
 import { SelectedPeopleChips } from '../../form/SelectedPeopleChips';
 import { RESPONSE_MODE_ICON, RESPONSE_MODE_LABEL } from '../../form/formConstants';
-import { questionTypeOf } from '../questionTypes';
+import { questionTypeOf, shortQuestionLabel } from '../questionTypes';
+import { useEmbeddedBuilder } from '../embeddedBuilder';
 import { WindowTimeline } from '../WindowTimeline';
 import { isOvernightWindow } from '../scheduleWindow';
 import { pickedLabel } from '../scheduleSummary';
@@ -135,6 +136,7 @@ export const BuilderReviewStep = ({
   itemDrafts, assigneeIds, reviewerIds, sectionValidity, hasPeople, hideSubmit = false, onEditSection, canSubmit, isSubmitting,
   isEditing, isActive, onSubmit, submitError, onReloadLatest,
 }: BuilderReviewStepProps) => {
+  const embedded = useEmbeddedBuilder();
   const storesQuery = useStoresQuery();
   const storeUsers = useAssignableUsersQuery(undefined, undefined, storeIds);
   const everyone = useAssignableUsersQuery();
@@ -238,7 +240,7 @@ export const BuilderReviewStep = ({
           </ol>
         )}
 
-        <dl aria-label="At a glance" className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border/60 bg-border/60 sm:grid-cols-4">
+        <dl aria-label="At a glance" className={cn("grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border/60 bg-border/60 sm:grid-cols-4", embedded && "hidden")}>
           {tiles.map((tile) => (
             <div key={tile.label} className="flex flex-col gap-1.5 bg-surface p-3 sm:p-4">
               <dt className="t-meta font-display font-medium text-text-muted">{capitalize(tile.label)}</dt>
@@ -411,7 +413,7 @@ export const BuilderReviewStep = ({
             <p className="py-3 text-center t-meta font-display italic text-text-muted">You haven’t added any questions yet.</p>
           ) : (
             <>
-              <dl className="flex flex-col">
+              <dl className="hidden flex-col sm:flex">
                 <Row label="Summary">
                   <ul className="flex flex-wrap gap-1.5" aria-label="Question summary">
                     {stats.proof > 0 && <li><IconChip icon={Camera} tone={stats.live > 0 ? 'bg-success' : 'bg-primary-600'} label={`${plural(stats.proof, 'photo question', 'photo questions')}${stats.live > 0 ? `, ${stats.live} live` : ''}`} /></li>}
@@ -430,24 +432,27 @@ export const BuilderReviewStep = ({
                 <Smartphone size={13} aria-hidden />
                 See it as staff do
               </Button>
-              <ol aria-label="Questions in order" className="flex max-h-72 flex-col divide-y divide-border/40 overflow-y-auto pr-1">
+              {/* Inside the edit dialog the dialog body scrolls, so the list is never capped in its own box. */}
+              <ol aria-label="Questions in order" className={cn('flex flex-col', !embedded && 'max-h-72 overflow-y-auto pr-1')}>
                 {named.map((item, index) => {
                   const type = questionTypeOf(item);
                   const TypeIcon = type.icon;
+                  const startsSection = !!item.section && item.section !== named[index - 1]?.section;
                   return (
-                    <li key={item.key} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-                      <span className="w-5 shrink-0 t-meta font-display font-semibold tabular-nums text-text-light">{index + 1}</span>
-                      <span className="min-w-0 flex-1 truncate text-sm font-display font-medium text-text" title={item.label}>{item.label}</span>
-                      <span className="hidden w-28 shrink-0 sm:flex">
-                        {item.section && <IconChip icon={Layers} tone="bg-text-muted" label={item.section} className="w-full" />}
-                      </span>
-                      <span className="flex w-4 shrink-0 justify-center">
-                        {item.isCritical && <Flag size={13} className="text-danger" aria-label="Critical" />}
-                      </span>
-                      <span className="flex w-28 shrink-0 justify-end">
-                        <IconChip icon={TypeIcon} tone="bg-primary-600" label={type.label} className="w-full" />
-                      </span>
-                    </li>
+                    <Fragment key={item.key}>
+                      {startsSection && (
+                        <li className={cn('flex items-center gap-1.5 pb-1.5 t-meta font-display font-semibold text-text-muted', index > 0 && 'pt-3')}>
+                          <Layers size={12} aria-hidden />
+                          <span className="min-w-0 truncate">{item.section}</span>
+                        </li>
+                      )}
+                      <li className="flex items-center gap-3 border-b border-border/40 py-2 last:border-0">
+                        <span className="w-5 shrink-0 t-meta font-display font-semibold tabular-nums text-text-light">{index + 1}</span>
+                        <span className="min-w-0 flex-1 line-clamp-2 text-sm font-display font-medium leading-snug text-text" title={item.label}>{item.label}</span>
+                        {item.isCritical && <Flag size={13} className="shrink-0 text-danger" aria-label="Critical" />}
+                        <IconChip icon={TypeIcon} tone="bg-primary-600" label={shortQuestionLabel(type)} title={type.label} className="shrink-0" />
+                      </li>
+                    </Fragment>
                   );
                 })}
               </ol>
