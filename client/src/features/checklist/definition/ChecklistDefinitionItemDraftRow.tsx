@@ -239,15 +239,11 @@ const ChecklistDefinitionItemDraftRowImpl = ({
                 className="w-full resize-none field-sizing-content min-h-7 -mx-1.5 px-1.5 py-0.5 rounded-md bg-transparent t-card leading-snug font-display font-semibold text-text placeholder:font-medium placeholder:text-text-light hover:bg-surface-hover/60 focus:bg-surface-hover/60 focus:outline-none transition-colors duration-150"
               />
             </div>
-            <div className="hidden sm:flex shrink-0 items-center gap-1.5 pt-3">
-              <button type="button" onClick={() => setPreviewing(true)} aria-label="Preview this question on a phone" className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border/70 bg-surface px-3 t-meta font-display font-semibold text-text-secondary cursor-pointer transition-all duration-200 ease-out hover:border-primary-400 hover:bg-primary-500/5 hover:text-text active:scale-[0.96] outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"><Smartphone size={13} aria-hidden />Preview</button>
-              <QuestionTypeMenu draft={draft} onPick={pickType} />
-            </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:hidden">
+          <div className="flex flex-wrap items-center gap-2">
             <QuestionTypeMenu draft={draft} onPick={pickType} />
-            <button type="button" onClick={() => setPreviewing(true)} aria-label="Preview this question on a phone" className="inline-flex h-11 items-center gap-1.5 rounded-full border border-border/70 bg-surface px-4 t-meta font-display font-semibold text-text-secondary cursor-pointer transition-all duration-200 ease-out hover:border-primary-400 active:scale-[0.96] outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"><Smartphone size={14} aria-hidden />Preview</button>
+            <button type="button" onClick={() => setPreviewing(true)} aria-label="Preview this question on a phone" className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border/70 bg-surface px-3 t-meta font-display font-semibold text-text-secondary cursor-pointer transition-all duration-200 ease-out hover:border-primary-400 hover:bg-primary-500/5 hover:text-text active:scale-[0.96] outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:h-11 pointer-coarse:px-4"><Smartphone size={13} aria-hidden />Preview</button>
           </div>
           <QuestionSummaryChips draft={draft} />
           <ItemTypeConfigFields draft={draft} onChange={patch} storeIds={storeIds} validPersonIds={validPersonIds} />
