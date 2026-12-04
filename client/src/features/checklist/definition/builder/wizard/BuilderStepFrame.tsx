@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
+import { useEmbeddedBuilder } from '../embeddedBuilder';
 
 interface BuilderStepFrameProps {
   stepIndex: number;
@@ -10,7 +11,8 @@ interface BuilderStepFrameProps {
   children: ReactNode;
 }
 
-export const BuilderStepFrame = ({ stepIndex, stepCount, icon: Icon, title, description, children }: BuilderStepFrameProps) => {
+export const BuilderStepFrame = ({ stepIndex, stepCount, title, description, children }: BuilderStepFrameProps) => {
+  const embedded = useEmbeddedBuilder();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
 
@@ -22,23 +24,12 @@ export const BuilderStepFrame = ({ stepIndex, stepCount, icon: Icon, title, desc
 
   return (
     <div ref={frameRef} className="flex flex-col gap-4">
-      <div className="sr-only sm:not-sr-only flex items-center gap-3 rounded-2xl border border-border/60 bg-surface-hover/50 px-4 py-3 sm:px-5">
-        {Icon && (
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sky-brand text-sky-brand-ink" aria-hidden="true">
-            <Icon size={18} strokeWidth={2.25} />
-          </span>
-        )}
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h2 ref={headingRef} tabIndex={-1} className="font-display t-section font-bold text-text outline-none">
-            {title}
-          </h2>
-          {description && <p className="hidden sm:block text-sm font-display text-text-muted">{description}</p>}
-        </div>
-        {stepCount && (
-          <span className="hidden shrink-0 rounded-full border border-border/60 bg-surface px-3 py-1.5 t-meta font-display font-semibold tabular-nums text-text-secondary sm:inline-flex">
-            Step {stepIndex + 1} of {stepCount}
-          </span>
-        )}
+      <div className={embedded ? 'sr-only' : 'sr-only lg:not-sr-only lg:flex lg:flex-col lg:gap-0.5 lg:rounded-xl lg:border lg:border-border/60 lg:bg-surface lg:px-5 lg:py-3 lg:shadow-sm'}>
+        <h2 ref={headingRef} tabIndex={-1} className="font-display t-card font-bold text-text outline-none">
+          {stepCount && <span className="font-semibold text-text-muted">Step {stepIndex + 1}: </span>}
+          {title}
+        </h2>
+        {description && <p className="text-sm font-display text-text-muted">{description}</p>}
       </div>
       {children}
     </div>

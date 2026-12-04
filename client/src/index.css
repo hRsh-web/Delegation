@@ -66,9 +66,9 @@
   --color-vivid-sky: #4a77a3;
   --color-vivid-sky-text: #1c4972;
   /* Light sky blue for the checklist builder. ink sits on the solid colour, text sits on its tint. */
-  --color-sky-brand: #0ea5e9;
+  --color-sky-brand: #293681;
   --color-sky-brand-ink: #ffffff;
-  --color-sky-brand-text: #0369a1;
+  --color-sky-brand-text: #293681;
   --color-on-vivid: #07140d;
 
   --font-sans: "IBM Plex Sans Variable", "Inter Variable", "Inter Fallback", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
@@ -326,7 +326,7 @@ body {
   --color-vivid-blue-text: #8ab0ff;
   --color-vivid-sky: #38bdf8;
   --color-vivid-sky-text: #7dd3fc;
-  --color-sky-brand-text: #7dd3fc;
+  --color-sky-brand-text: #a5b4fc;
   
   --color-activity-checklist: var(--color-primary-400);
   --color-activity-delegation: #a48bf0;

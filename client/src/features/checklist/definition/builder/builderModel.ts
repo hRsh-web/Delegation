@@ -96,12 +96,12 @@ export const ALL_WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 export const DEFAULT_WORKING_WEEKDAYS = [1, 2, 3, 4, 5, 6];
 
 export const STEPS = [
-  { key: 'basics', label: 'Basics', icon: Type },
-  { key: 'schedule', label: 'Schedule', icon: CalendarClock },
-  { key: 'items', label: 'Questions', icon: ListChecks },
-  { key: 'reviewers', label: 'Reviewers', icon: ShieldCheck },
-  { key: 'assign', label: 'Assign', icon: Users },
-  { key: 'review', label: 'Review', icon: ClipboardCheck },
+  { key: 'basics', label: 'Basics', icon: Type, description: 'Give this checklist a name your team will recognize.' },
+  { key: 'schedule', label: 'Schedule', icon: CalendarClock, description: 'Choose which stores run this checklist and how often.' },
+  { key: 'items', label: 'Questions', icon: ListChecks, description: 'Add the questions your team needs to answer, in order.' },
+  { key: 'reviewers', label: 'Reviewers', icon: ShieldCheck, description: 'Pick who reviews a filled-in run and approves it.' },
+  { key: 'assign', label: 'Assign', icon: Users, description: 'Pick who fills it in. You can add people later.' },
+  { key: 'review', label: 'Review', icon: ClipboardCheck, description: 'Check everything, then save.' },
 ] as const;
 
 export const STEP_BLOCK_REASON: Record<number, string> = {
