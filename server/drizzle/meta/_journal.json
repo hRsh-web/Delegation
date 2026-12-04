@@ -841,6 +841,13 @@
       "when": 1794214800000,
       "tag": "0119_exhibition_roster",
       "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "5",
+      "when": 1794301200000,
+      "tag": "0120_task_series",
+      "breakpoints": true
     }
   ]
 }

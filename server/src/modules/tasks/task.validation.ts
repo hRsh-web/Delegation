@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { TASK_PRIORITIES , TASK_STATUSES, TASK_REMINDER_CHANNELS } from "../../db/schema/task.js" ;
 import { objectId } from "../../utils/index.js"
+import { recurrenceRuleSchema } from "../taskSeries/taskRecurrence.js"
 import { TASK_LIST_BUCKETS, TASK_LIST_CATEGORIES, TASK_LIST_SLAS, TASK_LIST_SORTS } from "./taskListParams.js"
 
 const queryFlag = z.preprocess(
@@ -8,7 +9,7 @@ const queryFlag = z.preprocess(
     z.boolean(),
 )
 
-export const createTaskSchema = z.object({
+const taskFieldsSchema = z.object({
     title : z.string().trim().min(1).max(191),
     description : z.string().optional(),
     status : z.enum(["draft", "todo"]).optional(),
@@ -23,6 +24,16 @@ export const createTaskSchema = z.object({
     departmentId : objectId.optional(),
     tagIds : z.array(objectId).max(12).optional(),
     reviewerIds : z.array(objectId).max(20).optional()
+});
+
+/** A delegation, optionally repeating. `dueDate` is the first due moment; its time of day is kept for every occurrence. */
+export const createTaskSchema = taskFieldsSchema.extend({
+    recurrence : recurrenceRuleSchema.optional(),
+});
+
+export const recurrencePreviewSchema = z.object({
+    recurrence : recurrenceRuleSchema,
+    dueDate : z.string().datetime().optional(),
 });
 
 export const confirmSmartTaskSchema = z.object({
@@ -103,7 +114,7 @@ export const taskOwnerStatsQuerySchema = z.object({
     to : z.string().datetime().optional()
 })
 
-export const updateTaskSchema = createTaskSchema.partial().extend({
+export const updateTaskSchema = taskFieldsSchema.partial().extend({
     status : z.enum(TASK_STATUSES).optional(),
     assigneeId : objectId.nullable().optional(),
     departmentId : objectId.nullable().optional(),
@@ -136,7 +147,7 @@ export const verifyTaskSchema = z.object({
 })
 
 export type ListTasksQuery = z.infer<typeof listTasksQuerySchema>;
-export type CreateTaskInput = z.infer<typeof createTaskSchema>;
+export type CreateTaskInput = z.infer<typeof taskFieldsSchema>;
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
 export type ComplianceReportQuery = z.infer<typeof complianceReportQuerySchema>;
 export type TaskOwnerStatsQuery = z.infer<typeof taskOwnerStatsQuerySchema>;

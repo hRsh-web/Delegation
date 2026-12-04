@@ -309,7 +309,7 @@ export const taskService = {
         };
     },
 
-    async create(input: CreateTaskInput, user: AccessTokenPayload) {
+    async create(input: CreateTaskInput, user: AccessTokenPayload, options: { seriesId?: string } = {}) {
         const { additionalAssigneeIds, tagIds, reviewerIds, startDate, dueDate, ...rest } = input;
         assertCanSetReviewers(reviewerIds, user);
         assertDatesInOrder(startDate, dueDate);
@@ -328,6 +328,7 @@ export const taskService = {
                 startDate: startDate ? new Date(startDate) : undefined,
                 dueDate: dueDate ? new Date(dueDate) : undefined,
                 userId: user.sub,
+                seriesId: options.seriesId ?? null,
             });
 
             if (additionalAssigneeIds?.length) {

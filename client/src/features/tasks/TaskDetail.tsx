@@ -10,7 +10,7 @@ import { isViewableKind, mediaKindFromMime, type LightboxItem } from '../../comp
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { ActivitySheet } from '../../components/activitySheet';
 import type { DateRangeValue } from '../../components';
-import { useTaskQuery, useUpdateTaskMutation, useDeleteTaskMutation, useAssignableUsersQuery } from './hook';
+import { useTaskQuery, useUpdateTaskMutation, useDeleteTaskMutation, useStopRepeatMutation, useAssignableUsersQuery } from './hook';
 import { assignableUsersQueryOptions, useDepartmentsQuery } from '../tickets/hook';
 import { useQueries } from '@tanstack/react-query';
 import { TaskVerifyActions } from './TaskVerifyActions';
@@ -767,6 +767,7 @@ export const TaskDetail = ({ task: initialTask, onClose }: TaskDetailProps) => {
   const textMutation = useUpdateTaskMutation({ silent: true, quietErrors: true });
   const statusMutation = useUpdateTaskMutation({ silent: true });
   const deleteMutation = useDeleteTaskMutation();
+  const stopRepeatMutation = useStopRepeatMutation();
   const confirm = useConfirm();
   const { data: allUsers, isLoading: isLoadingUsers } = useAssignableUsersQuery();
   const { data: departments, isLoading: isLoadingDepts } = useDepartmentsQuery();
@@ -841,6 +842,18 @@ export const TaskDetail = ({ task: initialTask, onClose }: TaskDetailProps) => {
     });
     if (ok) deleteMutation.mutate(task.id, { onSuccess: onClose });
   };
+  const canStopRepeat = !!task.seriesId && (task.userId === user?.id || user?.role === 'ADMIN' || user?.role === 'PC');
+  const askStopRepeat = async () => {
+    if (!task.seriesId) return;
+    const ok = await confirm({
+      title: 'Stop this repeat?',
+      description: 'No new delegations will be made from it. The ones already made stay as they are.',
+      confirmLabel: 'Stop repeat',
+      cancelLabel: 'Keep repeating',
+      variant: 'danger',
+    });
+    if (ok) stopRepeatMutation.mutate(task.seriesId);
+  };
   const raisedByName = task.userId === user?.id ? 'You' : allUsers?.find((u) => u.id === task.userId)?.firstName;
   const sheetRef = useRef<HTMLDivElement>(null);
 
@@ -861,6 +874,7 @@ export const TaskDetail = ({ task: initialTask, onClose }: TaskDetailProps) => {
           editing={editing}
           onDelete={user?.role === 'ADMIN' ? () => void askDelete() : undefined}
           isDeleting={deleteMutation.isPending}
+          onStopRepeat={canStopRepeat ? () => void askStopRepeat() : undefined}
         />
 
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pt-1 pb-4 sm:px-6 sm:pt-1.5 sm:pb-5 lg:px-8 lg:pt-2 lg:pb-6 custom-scrollbar">
