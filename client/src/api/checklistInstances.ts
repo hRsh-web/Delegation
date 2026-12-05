@@ -589,7 +589,10 @@ export const checklistInstanceApi = {
   restoreRun: (id: string) =>
     apiFetch<ApiResponse<{ restored: number }>>(`/checklist-instances/${id}/restore`, { method: 'POST' }).then(r => r.data),
 
-  listRecycled: (filter: { storeId?: string; q?: string } & PageParams = {}) =>
+  purgeRun: (id: string, reason: string) =>
+    apiFetch<ApiResponse<{ purged: number }>>(`/checklist-instances/${id}/purge`, { method: 'POST', body: JSON.stringify({ reason }) }).then(r => r.data),
+
+  listRecycled: (filter: { storeId?: string; departmentId?: string; assigneeId?: string; q?: string } & PageParams = {}) =>
     apiFetch<ApiResponse<RecycledRun[]> & { meta: ChecklistInstancePage }>(
       `/checklist-instances/admin/recycle${buildQuery({ ...filter })}`,
     ),
@@ -750,6 +753,8 @@ export type RecycledRun = {
   periodStart: string;
   verificationStatus: ChecklistVerificationStatus;
   deletedAt: string;
+  assigneeNames: string[];
+  departmentNames: string[];
 };
 
 export type CleanupPerson = { id: string; name: string; isActive: boolean; runs: number };

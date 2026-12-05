@@ -34,7 +34,7 @@ const KEYS = {
   instancesForDefinition: (definitionId: string) => ['checklist-instances', 'by-definition', definitionId] as const,
   instancesBoard:         (filter: { storeId?: string; assigneeId?: string; status?: ChecklistInstanceStatus }) =>
     ['checklist-instances', 'board', filter] as const,
-  recycle:                (filter: { storeId?: string; q?: string; page?: number; limit?: number }) =>
+  recycle:                (filter: { storeId?: string; departmentId?: string; assigneeId?: string; q?: string; page?: number; limit?: number }) =>
     ['checklist-instances', 'recycle', filter] as const,
 };
 
@@ -500,7 +500,7 @@ export const useChecklistInstancesBoardQuery = (
 };
 
 export const useRecycledChecklistRunsQuery = (
-  filter: { storeId?: string; q?: string; page?: number; limit?: number } = {},
+  filter: { storeId?: string; departmentId?: string; assigneeId?: string; q?: string; page?: number; limit?: number } = {},
 ) => {
   const { token } = useAuth();
   return useQuery({
@@ -850,6 +850,16 @@ export const useRestoreChecklistRunMutation = () =>
     invalidateKeys: [['checklist-instances'], ['scores']],
     successMessage: 'Run restored',
     errorFallback: "Couldn't restore the run. Try again.",
+  });
+
+export const usePurgeChecklistRunMutation = () =>
+  useEntityMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => checklistInstanceApi.purgeRun(id, reason),
+    removeKey: (_result, vars) => KEYS.instanceDetail(vars.id),
+    invalidateKeys: [['checklist-instances'], ['scores']],
+    successMessage: 'Deleted for good. Its photos are removed too.',
+    successHaptic: 'warning',
+    errorFallback: "Couldn't delete the run for good. Try again.",
   });
 
 export const useDeleteTestRunsMutation = () =>

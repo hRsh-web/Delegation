@@ -1,11 +1,12 @@
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, notInArray, sql, type SQL } from "drizzle-orm"
 import { db } from "../../config/db.js"
-import { checklistInstances, checklistInstanceAssignees, stores, users } from "../../db/schema/index.js"
+import { checklistInstances, checklistInstanceAssignees, checklistInstanceItems, checklistInstanceImages, checklistInstanceItemSubmissions, checklistInstanceItemSubmissionImages, departments, stores, users } from "../../db/schema/index.js"
 import { AppError } from "../../utils/AppError.js"
 import type { AccessTokenPayload } from "../../middleware/auth/auth.js"
 import { auditService } from "../audit/audit.service.js"
 import { emitChecklistEvent } from "../../sockets/checklistEvent.js"
-import { dropChecklistSummaries, paginate, buildMeta } from "./checklistInstanceShared.js"
+import { dropChecklistSummaries, instanceInDepartmentCondition, paginate, buildMeta } from "./checklistInstanceShared.js"
+import { removeUploadedFile } from "../../utils/uploadFiles.js"
 export { dayRange } from "./cleanupDays.js"
 
 const BATCH = 200
@@ -74,13 +75,47 @@ export const restoreRun = async (id: string, user: AccessTokenPayload) => {
     return { restored: 1 }
 }
 
-export type RecycledRunFilter = { storeId?: string; q?: string; page?: number; limit?: number }
+export type RecycledRunFilter = { storeId?: string; departmentId?: string; assigneeId?: string; q?: string; page?: number; limit?: number }
+
+type RunPeople = { assigneeNames: string[]; departmentNames: string[] }
+
+const peopleOfRuns = async (runIds: string[]): Promise<Map<string, RunPeople>> => {
+    if (!runIds.length) return new Map()
+    const rows = await db.select({
+        instanceId: checklistInstanceAssignees.instanceId,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        departmentName: departments.name,
+    })
+        .from(checklistInstanceAssignees)
+        .innerJoin(users, eq(users.id, checklistInstanceAssignees.userId))
+        .leftJoin(departments, eq(departments.id, users.departmentId))
+        .where(inArray(checklistInstanceAssignees.instanceId, runIds))
+
+    const grouped = new Map<string, { names: string[]; departments: Set<string> }>()
+    for (const row of rows) {
+        const entry = grouped.get(row.instanceId) ?? { names: [], departments: new Set<string>() }
+        entry.names.push(`${row.firstName}${row.lastName ? ` ${row.lastName}` : ""}`)
+        if (row.departmentName) entry.departments.add(row.departmentName)
+        grouped.set(row.instanceId, entry)
+    }
+    return new Map([...grouped].map(([id, entry]) => [id, {
+        assigneeNames: entry.names.sort((a, b) => a.localeCompare(b)),
+        departmentNames: [...entry.departments].sort((a, b) => a.localeCompare(b)),
+    }]))
+}
 
 export const listRecycledRuns = async (filter: RecycledRunFilter, user: AccessTokenPayload) => {
     assertAdmin(user)
     const p = paginate(filter.page, filter.limit)
     const conditions: SQL[] = [isNotNull(checklistInstances.deletedAt)]
     if (filter.storeId) conditions.push(eq(checklistInstances.storeId, filter.storeId))
+    if (filter.departmentId) conditions.push(instanceInDepartmentCondition(filter.departmentId))
+    if (filter.assigneeId) {
+        conditions.push(inArray(checklistInstances.id, db.select({ id: checklistInstanceAssignees.instanceId })
+            .from(checklistInstanceAssignees)
+            .where(eq(checklistInstanceAssignees.userId, filter.assigneeId))))
+    }
     if (filter.q?.trim()) conditions.push(sql`${checklistInstances.title} LIKE ${`%${filter.q.trim()}%`}`)
     const where = and(...conditions)
 
@@ -101,7 +136,44 @@ export const listRecycledRuns = async (filter: RecycledRunFilter, user: AccessTo
             .orderBy(desc(checklistInstances.deletedAt))
             .limit(p.limit).offset(p.offset),
     ])
-    return { data: rows, meta: buildMeta(p, Number(total)) }
+    const people = await peopleOfRuns(rows.map((r) => r.id))
+    const data = rows.map((r) => ({ ...r, ...(people.get(r.id) ?? { assigneeNames: [], departmentNames: [] }) }))
+    return { data, meta: buildMeta(p, Number(total)) }
+}
+
+const imageUrlsOfRun = async (id: string): Promise<string[]> => {
+    const [runImages, submissionImages] = await Promise.all([
+        db.select({ url: checklistInstanceImages.url })
+            .from(checklistInstanceImages)
+            .innerJoin(checklistInstanceItems, eq(checklistInstanceItems.id, checklistInstanceImages.checklistInstanceItemId))
+            .where(eq(checklistInstanceItems.instanceId, id)),
+        db.select({ url: checklistInstanceItemSubmissionImages.url })
+            .from(checklistInstanceItemSubmissionImages)
+            .innerJoin(checklistInstanceItemSubmissions, eq(checklistInstanceItemSubmissions.id, checklistInstanceItemSubmissionImages.submissionId))
+            .innerJoin(checklistInstanceItems, eq(checklistInstanceItems.id, checklistInstanceItemSubmissions.itemId))
+            .where(eq(checklistInstanceItems.instanceId, id)),
+    ])
+    return [...runImages, ...submissionImages].map((r) => r.url)
+}
+
+export const purgeRun = async (id: string, reason: string, user: AccessTokenPayload) => {
+    assertAdmin(user)
+    const [instance] = await db.select().from(checklistInstances).where(and(eq(checklistInstances.id, id), isNotNull(checklistInstances.deletedAt))).limit(1)
+    if (!instance) throw AppError.notFound("Only a run in the recycle bin can be deleted for good.")
+    const assigneeIds = await assigneesOf([id])
+    const photoUrls = await imageUrlsOfRun(id)
+
+    await db.delete(checklistInstances).where(eq(checklistInstances.id, id))
+    photoUrls.forEach(removeUploadedFile)
+
+    await auditService.record({
+        entityType: "ChecklistInstance", entityId: id, action: "PURGE", actorId: user.sub,
+        before: { title: instance.title, storeId: instance.storeId, periodStart: instance.periodStart, verificationStatus: instance.verificationStatus, submittedAt: instance.submittedAt, deletedAt: instance.deletedAt, assigneeIds, photoCount: photoUrls.length },
+        after: { reason },
+    })
+    await dropChecklistSummaries(assigneeIds)
+    emitChecklistEvent("checklist-instance:deleted", { storeId: instance.storeId }, { instanceId: id })
+    return { purged: 1 }
 }
 
 export type TestRunFilter = { userIds?: string[]; definitionIds?: string[]; from?: Date; to?: Date }

@@ -38,6 +38,7 @@ checklistInstanceRouter.post("/admin/test-runs/preview", requireRole("ADMIN"), c
 checklistInstanceRouter.post("/admin/test-runs/delete", requireRole("ADMIN"), checklistInstanceController.deleteTestRuns)
 checklistInstanceRouter.delete("/:id", requireRole("ADMIN"), checklistInstanceController.deleteRun)
 checklistInstanceRouter.post("/:id/restore", requireRole("ADMIN"), checklistInstanceController.restoreRun)
+checklistInstanceRouter.post("/:id/purge", requireRole("ADMIN"), checklistInstanceController.purgeRun)
 checklistInstanceRouter.patch("/:id/verify", checklistInstanceController.verify)
 checklistInstanceRouter.patch("/:id/send-back", checklistInstanceController.sendBack)
 checklistInstanceRouter.patch("/:id/items/:itemId/waive", checklistInstanceController.waiveItem)

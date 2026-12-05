@@ -180,5 +180,7 @@ export const recycledRunsQuerySchema = z.object({
     page: z.coerce.number().int().min(1).optional(),
     limit: z.coerce.number().int().min(1).max(200).optional(),
     storeId: objectId.optional(),
+    departmentId: objectId.optional(),
+    assigneeId: objectId.optional(),
     q: z.string().trim().max(100).optional().transform((s) => s || undefined),
 })
