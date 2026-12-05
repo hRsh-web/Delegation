@@ -17,6 +17,10 @@ type FillTab = 'person' | 'checklist' | 'compliance';
 
 const LABELS: Record<FillTab, string> = { person: 'By person', checklist: 'By checklist', compliance: 'Compliance' };
 
+const CHECKLIST_PERIODS = ['week', 'month'] as const;
+type ChecklistPeriod = (typeof CHECKLIST_PERIODS)[number];
+const PERIOD_LABELS: Record<ChecklistPeriod, string> = { week: 'Weekly', month: 'Monthly' };
+
 // The view switch lives inside each filter panel and closes it on a pick. Compliance has no panel, so there it just switches.
 const ViewSwitcher = ({ value, options, onChoose }: { value: FillTab; options: readonly FillTab[]; onChoose: (next: FillTab) => void }) => {
   const close = useCloseFilterPanel();
@@ -56,13 +60,23 @@ export const FillHub = ({ tab }: { tab?: 'compliance' }) => {
 
   // The toggle lives inside each view's filter panel. Compliance has no panel, so it keeps its own row.
   const switcher = <ViewSwitcher value={current} options={options} onChoose={choose} />;
+  const checklistPeriod: ChecklistPeriod = params.get('period') === 'month' ? 'month' : 'week';
+  const choosePeriod = (next: ChecklistPeriod) => setParams((prev) => {
+    const solo = new URLSearchParams(prev);
+    solo.set('period', next);
+    solo.set('offset', '0');
+    return solo;
+  }, { replace: true });
   return (
     <div key={current} className="flex flex-col gap-5 animate-in fade-in duration-150 motion-reduce:animate-none">
       {current === 'person' && <FillHeatmapPage leading={switcher} />}
       {current === 'checklist' && (
-        <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
-          <ChecklistWeeklyReport leading={switcher} />
-        </Suspense>
+        <>
+          <PeriodTabControl value={checklistPeriod} options={CHECKLIST_PERIODS} labels={PERIOD_LABELS} onChange={choosePeriod} className="w-full" fill />
+          <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
+            <ChecklistWeeklyReport leading={switcher} />
+          </Suspense>
+        </>
       )}
       {current === 'compliance' && (
         <>
