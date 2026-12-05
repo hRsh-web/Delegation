@@ -176,13 +176,15 @@ export const purgeRun = async (id: string, reason: string, user: AccessTokenPayl
     return { purged: 1 }
 }
 
-export type TestRunFilter = { userIds?: string[]; definitionIds?: string[]; from?: Date; to?: Date }
+export type TestRunFilter = { userIds?: string[]; definitionIds?: string[]; storeId?: string; departmentId?: string; from?: Date; to?: Date }
 
 const hasScope = (filter: TestRunFilter) => !!filter.userIds?.length || !!filter.definitionIds?.length || !!filter.to
 
 const runConditions = (filter: TestRunFilter): SQL[] => [
     isNull(checklistInstances.deletedAt),
     ...(filter.definitionIds?.length ? [inArray(checklistInstances.definitionId, filter.definitionIds)] : []),
+    ...(filter.storeId ? [eq(checklistInstances.storeId, filter.storeId)] : []),
+    ...(filter.departmentId ? [instanceInDepartmentCondition(filter.departmentId)] : []),
     ...(filter.from ? [gte(checklistInstances.periodStart, filter.from)] : []),
     ...(filter.to ? [lt(checklistInstances.periodStart, filter.to)] : []),
 ]
@@ -226,7 +228,7 @@ export const previewTestRuns = async (filter: TestRunFilter, user: AccessTokenPa
     const ids = await matchingRunIds(filter)
     assertWithinCap(ids)
     const byStatus = { notSubmitted: 0, pending: 0, approved: 0 }
-    let sample: { id: string; title: string; periodStart: Date; verificationStatus: string }[] = []
+    let latest: { id: string; title: string; periodStart: Date; verificationStatus: string; storeName: string | null }[] = []
     if (ids.length) {
         for (let i = 0; i < ids.length; i += 1000) {
             const rows = await db.select({ status: checklistInstances.verificationStatus, n: count() })
@@ -238,10 +240,14 @@ export const previewTestRuns = async (filter: TestRunFilter, user: AccessTokenPa
                 else byStatus.notSubmitted += Number(r.n)
             }
         }
-        sample = await db.select({ id: checklistInstances.id, title: checklistInstances.title, periodStart: checklistInstances.periodStart, verificationStatus: checklistInstances.verificationStatus })
-            .from(checklistInstances).where(inArray(checklistInstances.id, ids.slice(0, 1000)))
+        latest = await db.select({ id: checklistInstances.id, title: checklistInstances.title, periodStart: checklistInstances.periodStart, verificationStatus: checklistInstances.verificationStatus, storeName: stores.name })
+            .from(checklistInstances)
+            .leftJoin(stores, eq(checklistInstances.storeId, stores.id))
+            .where(inArray(checklistInstances.id, ids.slice(0, 1000)))
             .orderBy(sql`${checklistInstances.periodStart} DESC`).limit(8)
     }
+    const people = await peopleOfRuns(latest.map((r) => r.id))
+    const sample = latest.map((r) => ({ ...r, ...(people.get(r.id) ?? { assigneeNames: [], departmentNames: [] }) }))
     return { total: ids.length, ...byStatus, sample }
 }
 
@@ -264,6 +270,7 @@ export const deleteTestRuns = async (filter: TestRunFilter, expectedCount: numbe
         after: {
             reason: note, deleted: ids.length,
             userIds: filter.userIds ?? [], definitionIds: filter.definitionIds ?? [],
+            storeId: filter.storeId ?? null, departmentId: filter.departmentId ?? null,
             from: filter.from ?? null, to: filter.to ?? null, runIds: ids.slice(0, 200),
         },
     })

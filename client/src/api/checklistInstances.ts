@@ -603,6 +603,8 @@ export const checklistInstanceApi = {
   cleanupPeople: (filter: Omit<TestRunFilter, 'userIds'>) => {
     const params = new URLSearchParams();
     if (filter.definitionIds?.length) params.set('definitionIds', filter.definitionIds.join(','));
+    if (filter.storeId) params.set('storeId', filter.storeId);
+    if (filter.departmentId) params.set('departmentId', filter.departmentId);
     if (filter.fromDate) params.set('fromDate', filter.fromDate);
     if (filter.toDate) params.set('toDate', filter.toDate);
     return apiFetch<ApiResponse<CleanupPerson[]>>(`/checklist-instances/admin/test-runs/people?${params.toString()}`).then(r => r.data);
@@ -743,7 +745,7 @@ export const checklistItemHistoryApi = {
     apiFetch<ApiResponse<ChecklistItemPrevious | null>>(`/checklist-instances/${instanceId}/items/${itemId}/previous`),
 };
 
-export type TestRunFilter = { userIds?: string[]; definitionIds?: string[]; fromDate?: string; toDate?: string };
+export type TestRunFilter = { userIds?: string[]; definitionIds?: string[]; storeId?: string; departmentId?: string; fromDate?: string; toDate?: string };
 
 export type RecycledRun = {
   id: string;
@@ -766,5 +768,13 @@ export type TestRunPreview = {
   notSubmitted: number;
   pending: number;
   approved: number;
-  sample: { id: string; title: string; periodStart: string; verificationStatus: ChecklistInstance['verificationStatus'] }[];
+  sample: {
+    id: string;
+    title: string;
+    periodStart: string;
+    verificationStatus: ChecklistInstance['verificationStatus'];
+    storeName: string | null;
+    assigneeNames: string[];
+    departmentNames: string[];
+  }[];
 };

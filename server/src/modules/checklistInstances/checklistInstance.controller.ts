@@ -206,8 +206,8 @@ export const checklistInstanceController = {
     }),
 
     cleanupPeople: asyncHandler(async (req: Request, res: Response) => {
-        const { definitionIds, fromDate, toDate } = testRunPeopleSchema.parse(req.query)
-        res.json({ success: true, data: await peopleForCleanup({ definitionIds, ...dayRange(fromDate, toDate) }, req.user!) })
+        const { definitionIds, storeId, departmentId, fromDate, toDate } = testRunPeopleSchema.parse(req.query)
+        res.json({ success: true, data: await peopleForCleanup({ definitionIds, storeId, departmentId, ...dayRange(fromDate, toDate) }, req.user!) })
     }),
 
     previewTestRuns: asyncHandler(async (req: Request, res: Response) => {

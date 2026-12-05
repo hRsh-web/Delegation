@@ -152,6 +152,8 @@ const dayString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-
 const testRunFilter = {
     userIds: z.array(objectId).max(500).optional(),
     definitionIds: z.array(objectId).max(200).optional(),
+    storeId: objectId.optional(),
+    departmentId: objectId.optional(),
     fromDate: dayString.optional(),
     toDate: dayString.optional(),
 }
@@ -162,6 +164,8 @@ export const testRunPreviewSchema = z.object(testRunFilter).refine(daysInOrder, 
 
 export const testRunPeopleSchema = z.object({
     definitionIds: z.string().optional().transform((v) => (v ? v.split(",").map((s) => s.trim()).filter(Boolean) : undefined)).pipe(z.array(objectId).max(200).optional()),
+    storeId: objectId.optional(),
+    departmentId: objectId.optional(),
     fromDate: dayString.optional(),
     toDate: dayString.optional(),
 }).refine(daysInOrder, { message: "The start day has to be on or before the end day.", path: ["toDate"] })
