@@ -23,7 +23,7 @@ import { CAN_VERIFY_BY_ROLE, coverCanVerify } from "./checklistVerifyRules.js"
 import { assertCoordinatorRunReviewer, coordinatorAssigneeIds, coordinatorRunSql } from "./checklistCoordinatorRun.js"
 import { type ChecklistItem, type ItemValueInput } from "./checklistItemValidators.js"
 import { dropScoreCache } from "../scores/scoreCache.js"
-import { eq, and, inArray, isNull, asc, sql, gte, lt, type SQL } from "drizzle-orm"
+import { eq, and, inArray, isNull, asc, sql, gt, lt, type SQL } from "drizzle-orm"
 import { AppError } from "../../utils/AppError.js"
 import { notificationService } from "../notifications/notification.service.js"
 import { ticketService } from "../tickets/ticket.service.js"
@@ -550,7 +550,7 @@ export const instanceConditions = (filter: InstanceListFilter): SQL | undefined 
     if (filter.status && NOT_FINISHED_STATUSES.includes(filter.status) && !filter.from) conditions.push(inWindowExpr())
     if (filter.recurrence) conditions.push(eq(checklistInstances.recurrence, filter.recurrence))
     if (filter.verificationStatus) conditions.push(eq(checklistInstances.verificationStatus, filter.verificationStatus))
-    if (filter.from) conditions.push(gte(checklistInstances.periodStart, dayStartUtc(asOrgDay(filter.from))))
+    if (filter.from) conditions.push(gt(checklistInstances.periodEnd, dayStartUtc(asOrgDay(filter.from))))
     if (filter.to) conditions.push(lt(checklistInstances.periodStart, dayStartUtc(addDays(asOrgDay(filter.to), 1))))
     if (filter.excludeUserId) conditions.push(notOwnRunSql(filter.excludeUserId))
 
