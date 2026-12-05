@@ -33,7 +33,7 @@ import { env } from "../config/env.js"
 import { emitChecklistEvent } from "../sockets/checklistEvent.js"
 import { syncVerificationStatus, dropChecklistSummaries, deadlineExpr, localNowExpr } from "../modules/checklistInstances/checklistInstance.service.js"
 import { leaveUserIdsOn } from "../modules/leave/leaveLookup.js"
-import { exhibitionTitle, firstWorkingDate, holidayApplies, isInExhibitions, isPastEndDate, isScheduledDay, storesWithoutAssigneesOn, workingPeople, type ExhibitionRange } from "../modules/scores/workingDayRules.js"
+import { exhibitionTitle, firstWorkingDate, holidayApplies, isInExhibitions, isPastEndDate, isScheduledDay, missingIds, storesWithoutAssigneesOn, workingPeople, type ExhibitionRange } from "../modules/scores/workingDayRules.js"
 import { isOvernightWindow, windowTimesFor } from "../modules/checklistDefinitions/lateWindow.js"
 import { runDeadlineMs } from "../modules/checklistInstances/checklistRunEnd.js"
 
@@ -770,6 +770,16 @@ const syncAuditPeople = async (
     return added.length === 0 && remaining.length > 0 && remaining.every((s) => s.isDone)
 }
 
+const addMissingAssignees = async (tx: Tx, instanceId: string, userIds: string[]): Promise<string[]> => {
+    const linked = await tx.select({ userId: checklistInstanceAssignees.userId }).from(checklistInstanceAssignees)
+        .where(eq(checklistInstanceAssignees.instanceId, instanceId))
+    const joining = missingIds(userIds, linked.map((l) => l.userId))
+    if (joining.length) {
+        await tx.insert(checklistInstanceAssignees).values(joining.map((userId) => ({ instanceId, userId })))
+    }
+    return joining
+}
+
 const mergeIntoStartedRun = async (tx: Tx, run: RunRow, working: GenerationDefinition, now: Date) => {
     const runItems = await tx.select().from(checklistInstanceItems).where(eq(checklistInstanceItems.instanceId, run.id))
     const itemIds = runItems.map((i) => i.id)
@@ -881,9 +891,15 @@ export const syncLiveInstances = async (definition: GenerationDefinition, now: D
                 const scoped = working && scope ? { ...working, assigneeIds: scope.assigneeIds, name: scope.title } : null
 
                 if (await runHasProgress(tx, run)) {
-                    const editable = run.verificationStatus === "NOT_SUBMITTED" || run.verificationStatus === "REJECTED"
-                    if (!editable || !scoped || !definition.storeIds.includes(run.storeId)) {
+                    if (!scoped || !definition.storeIds.includes(run.storeId)) {
                         return { kind: "kept" as const, storeId: run.storeId }
+                    }
+                    const editable = run.verificationStatus === "NOT_SUBMITTED" || run.verificationStatus === "REJECTED"
+                    if (!editable) {
+                        const joined = await addMissingAssignees(tx, id, scoped.assigneeIds)
+                        return joined.length
+                            ? { kind: "joined" as const, storeId: run.storeId, userIds: joined }
+                            : { kind: "kept" as const, storeId: run.storeId }
                     }
                     await mergeIntoStartedRun(tx, run, scoped, now)
                     return { kind: "updated" as const, storeId: run.storeId }
@@ -907,7 +923,12 @@ export const syncLiveInstances = async (definition: GenerationDefinition, now: D
                 return { kind: "refreshed" as const, storeId: run.storeId }
             })
             if (!outcome) continue
-            summary[outcome.kind]++
+            if (outcome.kind === "joined") {
+                summary.updated++
+                await dropChecklistSummaries(outcome.userIds).catch((err) => console.error(`Clearing checklist summary cache after people joined run ${id} failed:`, err))
+            } else {
+                summary[outcome.kind]++
+            }
             if (outcome.kind === "updated") {
                 await syncVerificationStatus(id)
             }

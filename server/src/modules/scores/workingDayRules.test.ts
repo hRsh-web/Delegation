@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { exhibitionEnvelope, exhibitionTitle, exhibitionRosterProblem, isInExhibitions, MAX_EXHIBITIONS, sortExhibitions, type ExhibitionRange, extraDayCovers, firstWorkingDate, countEventRunDays, eventSpanDays, holidayApplies, isPastEndDate, MAX_EVENT_DAYS, isIdleHolidayRunFor, isScheduledDay, storesWithoutAssigneesOn, workingPeople, type ExtraDayRule } from "./workingDayRules.js"
+import { exhibitionEnvelope, exhibitionTitle, exhibitionRosterProblem, isInExhibitions, MAX_EXHIBITIONS, sortExhibitions, type ExhibitionRange, extraDayCovers, firstWorkingDate, countEventRunDays, eventSpanDays, holidayApplies, isPastEndDate, MAX_EVENT_DAYS, isIdleHolidayRunFor, isScheduledDay, missingIds, storesWithoutAssigneesOn, workingPeople, type ExtraDayRule } from "./workingDayRules.js"
 const d = (s: string) => new Date(`${s}T00:00:00.000Z`)
 
 const SUNDAY = 0
@@ -250,5 +250,17 @@ describe("exhibitionTitle", () => {
         expect(exhibitionTitle("Security", d("2026-12-09"), roster)).toBe("Security")
         expect(exhibitionTitle("Security", d("2026-12-06"), roster)).toBe("Security")
         expect(exhibitionTitle("Security", d("2026-12-02"), null)).toBe("Security")
+    })
+})
+
+describe("missingIds", () => {
+    it("returns the wanted ids that are not linked yet, in order", () => {
+        expect(missingIds(["a", "b", "c"], ["b"])).toEqual(["a", "c"])
+    })
+    it("returns nothing when everyone is already linked", () => {
+        expect(missingIds(["a", "b"], ["b", "a", "z"])).toEqual([])
+    })
+    it("returns every wanted id once when nothing is linked", () => {
+        expect(missingIds(["a", "a", "b"], [])).toEqual(["a", "b"])
     })
 })

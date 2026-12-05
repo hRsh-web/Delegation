@@ -122,6 +122,11 @@ export const workingPeople = <P extends WorkingPerson & { isActive: boolean }>(p
     })
 }
 
+export const missingIds = (wanted: Iterable<string>, linked: Iterable<string>): string[] => {
+    const have = new Set(linked)
+    return [...new Set(wanted)].filter((id) => !have.has(id))
+}
+
 export const storesWithoutAssigneesOn = (
     storeIds: readonly string[],
     extras: readonly ExtraDayRule[],
