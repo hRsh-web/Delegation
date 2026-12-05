@@ -5,7 +5,7 @@ import { countText } from './fillCount';
 
 export const STATE: Record<WeeklyCellState, { label: string; tone: string; icon: typeof Check | null }> = {
   done: { label: 'Filled on time', tone: 'text-success', icon: Check },
-  late: { label: 'Filled late', tone: 'text-warning', icon: Clock },
+  late: { label: 'Filled late', tone: 'text-late', icon: Clock },
   missed: { label: 'Not filled', tone: 'text-danger', icon: X },
   open: { label: 'In progress', tone: 'text-primary-500', icon: null },
   partial: { label: 'Some not filled', tone: 'text-vivid-sky', icon: Minus },

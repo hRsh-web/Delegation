@@ -38,7 +38,7 @@ export const ScoresFillMatrix = ({ from, to, today, windowLabel, storeId, depart
             <h3 className="t-card font-display font-bold text-text">Daily checklists</h3>
             <HintPopover label="How the fill matrix is counted">
               <p className="t-card font-display font-bold text-text">Fill matrix</p>
-              <p><span className="font-semibold text-text">Rings: </span>one ring is one daily run on one day. Green is filled on time, orange is filled late, red is not filled.</p>
+              <p><span className="font-semibold text-text">Rings: </span>one ring is one daily run on one day. Green is filled on time, amber is filled late, red is not filled.</p>
               {HOW_LINE_ORDER.map((k) => (
                 <p key={k}>
                   <span className="font-semibold text-text">{HOW_LINE_LABEL[k]}: </span>
@@ -78,7 +78,7 @@ export const ScoresFillMatrix = ({ from, to, today, windowLabel, storeId, depart
         />
       ) : data ? (
         <>
-          <FillMatrix data={data} today={today} label={windowLabel} csvTitle={csvTitle} />
+          <FillMatrix data={data} today={today} label={windowLabel} framed={false} />
           {isPlaceholderData && <p role="status" className="t-meta font-display font-semibold text-text-secondary">Updating. These rings are for the previous period until {windowLabel} loads.</p>}
         </>
       ) : null}

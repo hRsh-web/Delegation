@@ -37,6 +37,8 @@
   --color-success: #10b981;
   --color-warning: #dc2626;
   --color-danger: #ef4444;
+  /* Amber for "done, but late": sits apart from warning and danger, which are both red. */
+  --color-late: #b45309;
   --color-info: #1c4972;
   --color-status-todo: #94a3b8;
   --color-status-progress: #e0620d;
@@ -317,6 +319,7 @@ body {
   --color-success: #4caf80;
   --color-warning: #f06b6b;
   --color-danger: #d17272;
+  --color-late: #fbbf24;
   --color-info: #7aa2e8;
   --color-vivid-red: #ff4d4d;
   --color-vivid-red-text: #ff8a8a;
