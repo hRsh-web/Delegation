@@ -591,6 +591,12 @@ const generateForPeriod = async (definition: GenerationDefinition, period: Perio
     const alreadyGenerated = new Set(alreadyGeneratedRows.map((r) => `${r.storeId}|${r.scopeKey}`))
     const scopesAt = await buildScopeResolver(definition)
 
+    for (const row of alreadyGeneratedRows) {
+        if (row.deletedAt && scopesAt(row.storeId).some((sc) => sc.key === row.scopeKey)) {
+            console.warn(`Checklist run ${row.id} for definition ${definition.id}, store ${row.storeId}, period ${period.periodKey} is in the recycle bin, so no new run is generated for it. Restore it from the recycle bin to show it.`)
+        }
+    }
+
     const startedElsewhere = new Set<string>()
     const stale = alreadyGeneratedRows.filter((r) => !scopesAt(r.storeId).some((sc) => sc.key === r.scopeKey))
     if (stale.length) {
